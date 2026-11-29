@@ -194,8 +194,8 @@ export default function StatsSection() {
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h4 className="font-display text-base font-bold text-[var(--text-primary)] tracking-wide">
-                      Syed Kamran Ali
+                    <h4 className="font-display text-base font-extrabold uppercase text-[var(--text-primary)] tracking-wide">
+                      SYED KAMRAN ALI
                     </h4>
                     <span className="text-[10px] font-bold uppercase tracking-wider bg-[var(--accent-soft)] text-[var(--accent-gold)] px-2 py-0.5 rounded-full border border-[var(--border-subtle)]">
                       Owner & Founder

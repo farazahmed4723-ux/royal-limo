@@ -227,8 +227,8 @@ export default function ContactPage() {
                   <span className="text-[10px] uppercase font-bold text-[var(--accent-gold)] tracking-wider">
                     Executive Leadership
                   </span>
-                  <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
-                    Syed Kamran Ali
+                  <h3 className="font-display text-base font-extrabold uppercase text-[var(--text-primary)]">
+                    SYED KAMRAN ALI
                   </h3>
                   <p className="text-xs text-[var(--text-secondary)]">
                     Founder &amp; Lead Chauffeur, ensuring safety, punctuality, and personalized care for every passenger.

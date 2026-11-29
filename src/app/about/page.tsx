@@ -55,7 +55,7 @@ export default function AboutPage() {
                       />
                     </div>
                     <div>
-                      <h3 className="font-display text-base font-bold text-white">Syed Kamran Ali</h3>
+                      <h3 className="font-display text-base font-extrabold uppercase text-white">SYED KAMRAN ALI</h3>
                       <p className="text-xs text-[var(--accent-gold)] font-semibold">Owner &amp; Founder</p>
                       <p className="text-[11px] text-slate-300">2+ Years Luxury Livery Experience</p>
                     </div>

@@ -41,9 +41,15 @@ export default function Footer() {
             </p>
 
             {/* 24/7 Round-the-clock service badge matching screenshot 6 */}
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--bg-secondary)] border border-emerald-500/30 text-xs font-medium text-emerald-500 shadow-sm">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>24/7 Dedicated Dispatch</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--bg-secondary)] border border-emerald-500/30 text-xs font-medium text-emerald-500 shadow-sm">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span>24/7 Dedicated Dispatch</span>
+              </div>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-xs text-[var(--accent-gold)]">
+                <span className="text-[var(--text-secondary)]">Founder:</span>
+                <span className="font-bold text-[var(--text-primary)]">SYED KAMRAN ALI</span>
+              </div>
             </div>
 
             {/* Direct Contact */}
@@ -131,7 +137,7 @@ export default function Footer() {
 
         {/* Bottom Bar */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[var(--text-secondary)]">
-          <p>© 2026 Royal Twelve Limo. All rights reserved.</p>
+          <p>© 2026 Royal Twelve Limo • Founded &amp; Operated by <strong className="text-[var(--text-primary)] font-semibold">SYED KAMRAN ALI</strong>. All rights reserved.</p>
           <div className="flex items-center gap-4 text-[11px]">
             <span>Premium • Safe • Reliable</span>
             <span>•</span>
