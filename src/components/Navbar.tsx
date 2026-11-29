@@ -65,30 +65,32 @@ export default function Navbar() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-2">
           <div className="flex items-center justify-between text-[11px] py-1 px-3 sm:px-4 rounded-full bg-[var(--bg-secondary)]/80 border border-[var(--border-subtle)]/60 backdrop-blur-md">
             {/* Left: Mention all 3 vehicles */}
-            <div className="flex items-center gap-2 text-[var(--text-secondary)] truncate">
-              <span className="flex items-center gap-1 font-bold uppercase tracking-wider text-[var(--accent-gold)]">
+            <div className="flex items-center gap-1.5 sm:gap-2 text-[var(--text-secondary)] min-w-0">
+              <span className="flex items-center gap-1 font-bold uppercase tracking-wider text-[var(--accent-gold)] flex-shrink-0">
                 <Car className="w-3.5 h-3.5 text-[var(--accent-gold)] flex-shrink-0" />
-                <span>Confirmed Fleet:</span>
+                <span className="hidden sm:inline">Confirmed Fleet:</span>
+                <span className="sm:hidden text-[10px]">Fleet:</span>
               </span>
               <span className="hidden md:inline text-[var(--text-primary)]">
                 Chevrolet Suburban • GMC Yukon Denali • Cadillac Escalade
               </span>
-              <span className="md:hidden text-[var(--text-primary)]">
+              <span className="hidden sm:inline md:hidden text-[var(--text-primary)]">
                 Suburban • Yukon • Escalade
               </span>
             </div>
 
             {/* Right: Live 1-second rotating status */}
-            <div className="flex items-center gap-2 flex-shrink-0 ml-2">
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0 ml-1 sm:ml-2">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
               </span>
-              <span className="text-[10px] uppercase font-bold text-emerald-400 tracking-wider">
+              <span className="text-[9px] sm:text-[10px] uppercase font-bold text-emerald-400 tracking-wider">
                 LIVE 1s:
               </span>
-              <span className="font-extrabold text-[var(--accent-gold)] transition-all duration-300 max-w-[140px] sm:max-w-[190px] truncate">
-                {currentCar.name}
+              <span className="font-extrabold text-[var(--accent-gold)] transition-all duration-300 text-[10px] sm:text-[11px] max-w-[100px] sm:max-w-[190px] truncate">
+                <span className="hidden sm:inline">{currentCar.name}</span>
+                <span className="sm:hidden">{currentCar.short}</span>
               </span>
             </div>
           </div>
@@ -214,6 +216,7 @@ export default function Navbar() {
                   <button
                     type="button"
                     onClick={() => setMobileMenuOpen(false)}
+                    aria-label="Close menu"
                     className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   >
                     <X className="w-6 h-6" />

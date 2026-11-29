@@ -302,6 +302,34 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
 
       const data = await res.json();
       if (data.success) {
+        // Also dispatch directly to Formspree for client-side delivery guarantee
+        fetch("https://formspree.io/f/myewalgy", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({
+            type: "CONFIRMED_BOOKING_RESERVATION",
+            bookingRef: data.bookingRef || generatedRef,
+            customerName,
+            customerEmail,
+            customerPhone,
+            pickup,
+            dropoff,
+            date,
+            time,
+            vehicle,
+            passengers: String(passengers),
+            luggage: String(luggage),
+            flightNumber: flightNumber || "N/A",
+            fareTotal: `$${finalPayableTotal.toFixed(2)} CAD`,
+            paymentMethod,
+            specialRequests: specialRequests || "None",
+            _subject: `New Confirmed Booking ${data.bookingRef || generatedRef} - ${customerName} ($${finalPayableTotal.toFixed(2)} CAD)`,
+          }),
+        }).catch((e) => console.warn("Formspree client reservation dispatch:", e));
+
         setBookingRef(data.bookingRef || generatedRef);
         setStep(4);
       } else {

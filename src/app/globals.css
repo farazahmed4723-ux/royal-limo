@@ -126,9 +126,23 @@ html.light-mode section:not(#hero-section) {
   background-color: var(--bg-primary);
 }
 
-html[data-theme="day"] .text-white,
-html.day .text-white,
-html.light-mode .text-white {
+/* Dark Photographic Hero typography protection */
+#hero-section .text-white,
+#hero-section h1,
+#hero-section h1 span.text-white,
+#hero-section p.text-white,
+#hero-section div.text-white,
+#hero-section span.text-white {
+  color: #FFFFFF !important;
+}
+
+#hero-section .text-\[\#CBD5E1\] {
+  color: #CBD5E1 !important;
+}
+
+html[data-theme="day"] :not(#hero-section) .text-white,
+html.day :not(#hero-section) .text-white,
+html.light-mode :not(#hero-section) .text-white {
   color: #121418 !important;
 }
 
@@ -229,9 +243,17 @@ html.day textarea,
 html.light-mode input:not([type="checkbox"]):not([type="radio"]),
 html.light-mode select,
 html.light-mode textarea {
-  background-color: #F8F6F0 !important;
+  background-color: #FFFFFF !important;
   color: #121418 !important;
-  border-color: rgba(179, 142, 56, 0.35) !important;
+  border-color: rgba(179, 142, 56, 0.4) !important;
+  color-scheme: light !important;
+}
+
+html[data-theme="day"] option,
+html.day option,
+html.light-mode option {
+  background-color: #FFFFFF !important;
+  color: #121418 !important;
 }
 
 input[type="checkbox"],

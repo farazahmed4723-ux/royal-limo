@@ -154,7 +154,7 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
   };
 
   return (
-    <section id="hero-section" className="relative min-h-[90vh] lg:min-h-screen pt-20 pb-8 lg:pt-28 lg:pb-8 overflow-hidden flex flex-col justify-between">
+    <section id="hero-section" className="relative min-h-[90vh] lg:min-h-screen pt-28 sm:pt-32 lg:pt-36 pb-8 lg:pb-8 overflow-hidden flex flex-col justify-between">
       {/* 4K Background Master: Suburban (Right) & Private Jet (Left) on Airport Runway */}
       <div className="absolute inset-0 z-0">
         <Image

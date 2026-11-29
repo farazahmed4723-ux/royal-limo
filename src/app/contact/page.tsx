@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Phone, Mail, MapPin, Clock, ShieldCheck, ChevronRight, MessageSquare, Send } from "lucide-react";
 import FaqAccordion, { FaqItem } from "@/components/FaqAccordion";
+import ContactPageForm from "@/components/ContactPageForm";
 
 export const metadata: Metadata = {
   title: "Contact Royal Twelve Limo | 24/7 Dispatch Mississauga & Toronto",
@@ -251,77 +252,7 @@ export default function ContactPage() {
                 </p>
               </div>
 
-              <form action="/api/contact" method="POST" className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
-                      Your Full Name
-                    </label>
-                    <input
-                      type="text"
-                      name="name"
-                      required
-                      placeholder="e.g. John Smith"
-                      className="w-full px-4 py-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] text-xs sm:text-sm text-[var(--text-primary)] focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
-                      Phone Number
-                    </label>
-                    <input
-                      type="tel"
-                      name="phone"
-                      required
-                      placeholder="+1 (437) 000-0000"
-                      className="w-full px-4 py-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] text-xs sm:text-sm text-[var(--text-primary)] focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
-                    Email Address
-                  </label>
-                  <input
-                    type="email"
-                    name="email"
-                    required
-                    placeholder="name@example.com"
-                    className="w-full px-4 py-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] text-xs sm:text-sm text-[var(--text-primary)] focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
-                    Inquiry Details / Message
-                  </label>
-                  <textarea
-                    name="message"
-                    rows={4}
-                    required
-                    placeholder="Describe your travel itinerary, dates, or questions..."
-                    className="w-full px-4 py-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] text-xs sm:text-sm text-[var(--text-primary)] focus:outline-none"
-                  />
-                </div>
-
-                <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4">
-                  <button
-                    type="submit"
-                    className="w-full sm:w-auto px-8 py-3.5 rounded-full text-xs font-bold uppercase tracking-wider gold-button shadow-lg flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <span>Send Message to Dispatch</span>
-                    <Send className="w-3.5 h-3.5" />
-                  </button>
-                  <Link
-                    href="/get-a-quote/"
-                    className="text-xs text-[var(--accent-gold)] hover:underline font-semibold"
-                  >
-                    Looking for a fast rate quote? Click here →
-                  </Link>
-                </div>
-              </form>
+              <ContactPageForm />
             </div>
           </div>
         </div>
