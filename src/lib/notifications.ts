@@ -155,6 +155,34 @@ export async function sendEmailNotification(options: {
   return { ok: false, error: "Email credentials (GMAIL_APP_PASSWORD or RESEND_API_KEY) not configured." };
 }
 
+// Formspree guaranteed delivery (works without Gmail App Password)
+export const FORMSPREE_ENDPOINT = "https://formspree.io/f/myewalgy";
+
+export async function sendFormspree(formData: Record<string, string>): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch(FORMSPREE_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(formData),
+    });
+
+    if (!res.ok) {
+      const errText = await res.text();
+      console.error("Formspree error:", res.status, errText);
+      return { ok: false, error: `Formspree HTTP ${res.status}` };
+    }
+
+    return { ok: true };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "Formspree request failed";
+    console.error("Formspree exception:", msg);
+    return { ok: false, error: msg };
+  }
+}
+
 export interface BookingNotificationPayload {
   bookingRef: string;
   customerName: string;
@@ -258,6 +286,25 @@ export async function notifyBookingCreated(data: BookingNotificationPayload) {
   `;
 
   const tasks: Promise<unknown>[] = [
+    // 1. Formspree guaranteed delivery
+    sendFormspree({
+      type: "BOOKING_RESERVATION",
+      bookingRef: data.bookingRef,
+      customerName: data.customerName,
+      customerPhone: data.customerPhone,
+      customerEmail: data.customerEmail,
+      pickup: data.pickup,
+      dropoff: data.dropoff,
+      schedule: `${data.date} at ${data.time}`,
+      vehicle: data.vehicle,
+      passengers: String(data.passengers ?? 1),
+      luggage: String(data.luggage ?? 1),
+      flightNumber: data.flightNumber || "N/A",
+      fareAmount: formattedFare,
+      paymentMethod: data.paymentMethod,
+      specialRequests: data.specialRequests || "None",
+      _subject: `New Limo Booking ${data.bookingRef} — ${data.customerName} (${formattedFare})`,
+    }),
     sendWhatsAppMessage(ownerWhatsapp, ownerWaText),
     sendEmailNotification({
       to: ownerEmail,
@@ -329,6 +376,24 @@ export async function notifyQuoteRequested(data: {
   ].join("\n");
 
   return Promise.allSettled([
+    // 1. Formspree guaranteed delivery
+    sendFormspree({
+      type: "QUOTE_REQUEST",
+      quoteId: data.quoteId,
+      name: data.name,
+      phone: data.phone,
+      email: data.email,
+      pickup: data.pickup,
+      dropoff: data.dropoff,
+      dateTime: `${data.date || "Flexible"} ${data.time || ""}`,
+      vehicle: data.vehicle || "Chevrolet Suburban Premier",
+      passengers: String(data.passengers || 1),
+      luggage: String(data.luggage || 1),
+      flightNumber: data.flightNumber || "N/A",
+      serviceName: data.serviceName || "Chauffeur Service",
+      notes: data.notes || "None",
+      _subject: `New Quote Request ${data.quoteId} — ${data.name}`,
+    }),
     sendWhatsAppMessage(ownerWhatsapp, ownerWaText),
     sendWhatsAppMessage(data.phone, customerWaText),
     sendEmailNotification({
@@ -368,7 +433,18 @@ export async function notifyContactInquiry(data: {
   ].join("\n");
 
   return Promise.allSettled([
+    // 1. Formspree — guaranteed delivery (no credentials needed)
+    sendFormspree({
+      name: data.name,
+      email: data.email,
+      phone: data.phone || "N/A",
+      serviceType: data.serviceType || "General Inquiry",
+      message: data.message,
+      _subject: `New Inquiry from ${data.name} — Royal Twelve Limo`,
+    }),
+    // 2. WhatsApp via Twilio
     sendWhatsAppMessage(ownerWhatsapp, ownerText),
+    // 3. Gmail / Resend email
     sendEmailNotification({
       to: ownerEmail,
       replyTo: data.email,

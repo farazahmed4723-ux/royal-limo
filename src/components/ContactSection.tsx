@@ -19,20 +19,40 @@ export default function ContactSection() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
+    const payload = {
+      name: formData.name,
+      email: formData.email,
+      phone: formData.phone,
+      serviceType: formData.service,
+      message: formData.message,
+    };
+
     try {
+      // 1. Primary delivery via internal API (Supabase & backend notifications)
       await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+    } catch (err) {
+      console.warn("API contact error:", err);
+    }
+
+    try {
+      // 2. Direct Formspree delivery (guaranteed email delivery)
+      await fetch("https://formspree.io/f/myewalgy", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
         body: JSON.stringify({
-          name: formData.name,
-          email: formData.email,
-          phone: formData.phone,
-          serviceType: formData.service,
-          message: formData.message,
+          ...payload,
+          _subject: `New Royal 12 Livery Inquiry from ${formData.name}`,
         }),
       });
-    } catch {
-      // Graceful fallback
+    } catch (fsErr) {
+      console.warn("Formspree delivery warning:", fsErr);
     } finally {
       setIsSubmitting(false);
       setFormSubmitted(true);

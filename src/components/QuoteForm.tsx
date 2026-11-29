@@ -42,19 +42,34 @@ export default function QuoteForm({
     setErrorMsg("");
 
     try {
+      const payload = {
+        ...formData,
+        serviceName: defaultService,
+      };
+
       const res = await fetch("/api/quote", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...formData,
-          serviceName: defaultService,
-        }),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json();
       if (!res.ok || !data.success) {
         throw new Error(data.error || "Failed to submit quote request.");
       }
+
+      // Also ensure Formspree direct dispatch delivery
+      fetch("https://formspree.io/f/myewalgy", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          ...payload,
+          _subject: `New Flat-Rate Quote Request from ${formData.name} (${data.quoteId || "Quote"})`,
+        }),
+      }).catch((e) => console.warn("Formspree direct notice:", e));
 
       setQuoteId(data.quoteId || "Q-CONFIRMED");
       setSubmitted(true);
