@@ -217,8 +217,8 @@ export default function ContactPage() {
               <div className="p-6 rounded-3xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] flex items-center gap-5">
                 <div className="relative w-20 h-20 rounded-2xl overflow-hidden flex-shrink-0 border border-[var(--accent-gold)]/40">
                   <Image
-                    src="/images/royal12/sayed-kamran-ali.jpg"
-                    alt="Sayed Kamran Ali - Founder & Executive Chauffeur of Royal Twelve Limo"
+                    src="/images/royal12/syed-kamran-ali.jpg"
+                    alt="Syed Kamran Ali - Founder & Executive Chauffeur of Royal Twelve Limo"
                     fill
                     className="object-cover"
                   />
@@ -228,7 +228,7 @@ export default function ContactPage() {
                     Executive Leadership
                   </span>
                   <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
-                    Sayed Kamran Ali
+                    Syed Kamran Ali
                   </h3>
                   <p className="text-xs text-[var(--text-secondary)]">
                     Founder &amp; Lead Chauffeur, ensuring safety, punctuality, and personalized care for every passenger.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   MapPin,
   Clock,
@@ -110,7 +110,8 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
   const [routeError, setRouteError] = useState<string | null>(null);
 
   // Pricing calculations
-  const [tipPercent, setTipPercent] = useState<0 | 10 | 20>(0);
+  const [tipOption, setTipOption] = useState<"0" | "10" | "15" | "20" | "custom">("0");
+  const [customTip, setCustomTip] = useState("");
   const [couponCode, setCouponCode] = useState("");
   const [couponApplied, setCouponApplied] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"stripe" | "paypal" | "interac">("stripe");
@@ -178,7 +179,16 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
   const taxableFare = baseJourneyFare - discountAmount;
   const hstTax = taxableFare * 0.13; // Ontario 13% HST
   const subtotalWithTax = taxableFare + hstTax;
-  const tipAmount = subtotalWithTax * (tipPercent / 100);
+
+  const tipAmount = useMemo(() => {
+    if (tipOption === "custom") {
+      const parsed = parseFloat(customTip);
+      return !isNaN(parsed) && parsed > 0 ? parsed : 0;
+    }
+    const pct = parseInt(tipOption, 10);
+    return !isNaN(pct) && pct > 0 ? (subtotalWithTax * pct) / 100 : 0;
+  }, [tipOption, customTip, subtotalWithTax]);
+
   const finalPayableTotal = subtotalWithTax + tipAmount;
   
   const handleApplyCoupon = (e: React.FormEvent) => {
@@ -214,9 +224,9 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
       alert("Please accept the 24/7 service terms and 24-hour cancellation policy to proceed.");
       return;
     }
-    if (!user || !isVerified) {
-      alert("Account verification required. Please sign in or verify your account to confirm this reservation.");
-      handleSignInAndReview();
+    if (!customerName?.trim() || !customerEmail?.trim() || !customerPhone?.trim()) {
+      alert("Please enter your name, email, and phone number to complete reservation.");
+      setStep(2);
       return;
     }
 
@@ -229,8 +239,8 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          userId: user.id,
-          isVerified: true,
+          userId: user?.id || null,
+          isVerified: Boolean(user?.isVerified),
           bookingRef: generatedRef,
           pickup,
           dropoff,
@@ -514,19 +524,21 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                     <div className="pt-2 border-t border-[var(--border-subtle)]">
                       <div className="flex items-center justify-between mb-2 text-xs">
                         <span className="text-[var(--accent-gold)] font-semibold">Optional Gratuity:</span>
-                        <span className="text-[var(--text-primary)]">${tipAmount.toFixed(2)}</span>
+                        <span className="text-[var(--text-primary)] font-bold">${tipAmount.toFixed(2)} CAD</span>
                       </div>
-                      <div className="grid grid-cols-3 gap-2">
+                      <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
                         {[
-                          { label: "No Tip", value: 0 },
-                          { label: "10% Tip", value: 10 },
-                          { label: "20% Tip", value: 20 },
+                          { label: "No Tip", value: "0" },
+                          { label: "10%", value: "10" },
+                          { label: "15%", value: "15" },
+                          { label: "20%", value: "20" },
+                          { label: "Custom", value: "custom" },
                         ].map((t) => (
                           <button
                             key={t.value}
                             type="button"
-                            onClick={() => setTipPercent(t.value as 0 | 10 | 20)}
-                            className={`py-1.5 px-2 rounded-lg text-xs font-medium transition-colors ${tipPercent === t.value
+                            onClick={() => setTipOption(t.value as "0" | "10" | "15" | "20" | "custom")}
+                            className={`py-1.5 px-1 sm:px-2 rounded-lg text-xs font-medium transition-colors ${tipOption === t.value
                               ? "bg-[var(--accent-gold)] text-black font-bold shadow-sm"
                               : "bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]"
                               }`}
@@ -535,6 +547,26 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                           </button>
                         ))}
                       </div>
+
+                      {tipOption === "custom" && (
+                        <div className="mt-2.5 flex items-center gap-2">
+                          <span className="text-xs text-[var(--text-secondary)] font-medium whitespace-nowrap">
+                            Custom Tip ($):
+                          </span>
+                          <div className="relative flex-1">
+                            <span className="absolute left-3 top-2 text-xs text-[var(--accent-gold)] font-bold">$</span>
+                            <input
+                              type="number"
+                              min="0"
+                              step="1"
+                              placeholder="e.g. 15"
+                              value={customTip}
+                              onChange={(e) => setCustomTip(e.target.value)}
+                              className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] rounded-lg pl-7 pr-3 py-1.5 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-gold)]"
+                            />
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     {/* Total Amount */}
@@ -585,34 +617,8 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
         {/* STEP 2: PASSENGER INFORMATION */}
         {step === 2 && (
           <div className="rounded-3xl bg-[var(--bg-card)] border border-[var(--border-subtle)] p-6 sm:p-10 shadow-[var(--shadow-luxury)] max-w-2xl mx-auto transition-colors duration-300">
-            {/* Top Banner: Mandatory Account Verification Gate */}
-            {!isVerified ? (
-              <div className="mb-6 p-4 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--accent-gold)]/40 shadow-lg shadow-[var(--accent-gold)]/5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent-gold)]/50 flex items-center justify-center text-[var(--accent-gold)] flex-shrink-0">
-                    <ShieldCheck className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
-                      <span>Account Sign-In Required</span>
-                      <span className="text-[10px] uppercase font-semibold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-500 border border-amber-500/30">
-                        Anti-Fake Booking Gate
-                      </span>
-                    </div>
-                    <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">
-                      All bookings are securely tied to your verified passenger account.
-                    </div>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleSignInAndReview}
-                  className="px-4 py-2 rounded-xl text-xs font-bold gold-button whitespace-nowrap shadow-md cursor-pointer"
-                >
-                  Sign In / Register
-                </button>
-              </div>
-            ) : (
+            {/* Top Banner: Direct Guest & Verified Passenger Info */}
+            {user && isVerified ? (
               <div className="mb-6 p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3 text-xs">
                 <div className="flex items-center gap-2.5">
                   <div className="w-7 h-7 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">
@@ -626,6 +632,20 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                 <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
                   Verified
                 </span>
+              </div>
+            ) : (
+              <div className="mb-6 p-4 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[var(--accent-soft)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent-gold)] flex-shrink-0">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="text-xs font-bold text-[var(--text-primary)]">
+                    Direct Executive Reservation
+                  </div>
+                  <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                    No account registration required. Your trip request is directly submitted to executive dispatch.
+                  </div>
+                </div>
               </div>
             )}
 
@@ -722,31 +742,20 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                   ← Back to Quote
                 </button>
 
-                {!isVerified ? (
-                  <button
-                    type="button"
-                    onClick={handleSignInAndReview}
-                    className="px-7 py-3 rounded-xl text-xs sm:text-sm font-bold uppercase tracking-wider gold-button flex items-center gap-2 shadow-xl shadow-[var(--accent-gold)]/25 cursor-pointer"
-                  >
-                    <Lock className="w-4 h-4" />
-                    <span>Sign In & Review Fare</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!customerName || !customerEmail || !customerPhone) {
-                        alert("Please provide your name, email, and phone number.");
-                        return;
-                      }
-                      setStep(3);
-                    }}
-                    className="px-7 py-3 rounded-xl text-xs sm:text-sm font-bold uppercase tracking-wider gold-button flex items-center gap-2 shadow-xl shadow-[var(--accent-gold)]/25 cursor-pointer"
-                  >
-                    <span>Review Fare & Confirm Booking</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!customerName || !customerEmail || !customerPhone) {
+                      alert("Please provide your name, email, and phone number.");
+                      return;
+                    }
+                    setStep(3);
+                  }}
+                  className="px-7 py-3 rounded-xl text-xs sm:text-sm font-bold uppercase tracking-wider gold-button flex items-center gap-2 shadow-xl shadow-[var(--accent-gold)]/25 cursor-pointer"
+                >
+                  <span>Review Fare & Payment</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
               </div>
             </div>
           </div>
@@ -815,7 +824,7 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                 </div>
                 {tipAmount > 0 && (
                   <div className="flex justify-between text-[var(--accent-gold)]">
-                    <span>Optional Gratuity ({tipPercent}%)</span>
+                    <span>Optional Gratuity ({tipOption === "custom" ? "Custom" : `${tipOption}%`})</span>
                     <span>${tipAmount.toFixed(2)} CAD</span>
                   </div>
                 )}

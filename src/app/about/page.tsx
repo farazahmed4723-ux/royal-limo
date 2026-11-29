@@ -4,9 +4,9 @@ import Link from "next/link";
 import { ShieldCheck, Award, Phone, Mail, ArrowRight, Clock, Users } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "About Us & Leadership | Royal 12 Limo - Sayed Kamran Ali",
+  title: "About Us & Leadership | Royal 12 Limo - Syed Kamran Ali",
   description:
-    "Learn about Royal 12 Limo, founded by Sayed Kamran Ali with 2+ years of luxury livery experience in Mississauga and the Greater Toronto Area. Operating exclusively black Chevrolet Suburbans.",
+    "Learn about Royal 12 Limo, founded by Syed Kamran Ali with 2+ years of luxury livery experience in Mississauga and the Greater Toronto Area. Operating exclusively black Chevrolet Suburbans.",
 };
 
 export default function AboutPage() {
@@ -23,7 +23,7 @@ export default function AboutPage() {
             About Royal 12 Limo
           </h1>
           <p className="text-sm sm:text-base text-[var(--text-secondary)] max-w-2xl mx-auto mt-3">
-            Ultra-premium executive transportation across Mississauga, Toronto, and the GTA, founded by Sayed Kamran Ali.
+            Ultra-premium executive transportation across Mississauga, Toronto, and the GTA, founded by Syed Kamran Ali.
           </p>
         </div>
       </div>
@@ -36,8 +36,8 @@ export default function AboutPage() {
             <div className="lg:col-span-5 relative">
               <div className="relative aspect-[4/5] w-full rounded-2xl overflow-hidden border-2 border-[var(--accent-gold)] shadow-2xl bg-black">
                 <Image
-                  src="/images/royal12/sayed-kamran-ali.jpg"
-                  alt="Sayed Kamran Ali - Royal 12 Limo Owner & Founder"
+                  src="/images/royal12/syed-kamran-ali.jpg"
+                  alt="Syed Kamran Ali - Royal 12 Limo Owner & Founder"
                   fill
                   priority
                   sizes="(max-width: 1024px) 100vw, 500px"
@@ -48,14 +48,14 @@ export default function AboutPage() {
                   <div className="flex items-center gap-3">
                     <div className="w-12 h-12 rounded-full border-2 border-[var(--accent-gold)] overflow-hidden relative flex-shrink-0">
                       <Image
-                        src="/images/royal12/sayed-kamran-ali.jpg"
-                        alt="Sayed Kamran Ali"
+                        src="/images/royal12/syed-kamran-ali.jpg"
+                        alt="Syed Kamran Ali"
                         fill
                         className="object-cover object-top"
                       />
                     </div>
                     <div>
-                      <h3 className="font-display text-base font-bold text-white">Sayed Kamran Ali</h3>
+                      <h3 className="font-display text-base font-bold text-white">Syed Kamran Ali</h3>
                       <p className="text-xs text-[var(--accent-gold)] font-semibold">Owner &amp; Founder</p>
                       <p className="text-[11px] text-slate-300">2+ Years Luxury Livery Experience</p>
                     </div>
@@ -71,12 +71,12 @@ export default function AboutPage() {
               </div>
 
               <h2 className="font-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
-                Personalized Chauffeur Excellence by Sayed Kamran Ali
+                Personalized Chauffeur Excellence by Syed Kamran Ali
               </h2>
 
               <p className="text-sm sm:text-base text-[var(--text-primary)]/90 leading-relaxed">
                 With <strong>over 2 years of dedicated luxury chauffeured livery experience</strong> in Mississauga and the Greater Toronto Area,
-                Sayed Kamran Ali established Royal 12 Limo with a singular standard: providing executives, diplomats, and international travelers
+                Syed Kamran Ali established Royal 12 Limo with a singular standard: providing executives, diplomats, and international travelers
                 with an uncompromised level of punctuality, privacy, and vehicle excellence.
               </p>
 
@@ -148,7 +148,7 @@ export default function AboutPage() {
             href="/#booking-quote-engine"
             className="px-8 py-4 rounded-full text-xs font-bold uppercase tracking-wider gold-button shadow-xl shadow-[var(--accent-gold)]/25 inline-flex items-center gap-2"
           >
-            <span>Reserve Your Chauffeur With Sayed Kamran Ali</span>
+            <span>Reserve Your Chauffeur With Syed Kamran Ali</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>

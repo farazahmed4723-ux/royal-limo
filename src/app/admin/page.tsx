@@ -8,6 +8,10 @@ import {
   Search,
   ArrowLeft,
   Check,
+  ShieldCheck,
+  RefreshCw,
+  LogOut,
+  Lock,
 } from "lucide-react";
 
 interface BookingRecord {
@@ -29,6 +33,12 @@ interface BookingRecord {
 }
 
 export default function AdminDashboardPage() {
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [passcode, setPasscode] = useState("");
+  const [authError, setAuthError] = useState("");
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+
   const [activeTab, setActiveTab] = useState<"bookings" | "fares" | "inquiries" | "settings">("bookings");
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("All");
@@ -103,6 +113,15 @@ export default function AdminDashboardPage() {
   ]);
 
   useEffect(() => {
+    const stored = sessionStorage.getItem("royal12_admin_authenticated");
+    if (stored === "true") {
+      setIsAuthenticated(true);
+    }
+    fetchBookings();
+  }, []);
+
+  const fetchBookings = () => {
+    setIsRefreshing(true);
     fetch("/api/bookings")
       .then((res) => res.json())
       .then((data) => {
@@ -145,28 +164,75 @@ export default function AdminDashboardPage() {
           setBookings(liveBookings);
         }
       })
-      .catch(() => {});
-  }, []);
+      .catch(() => {})
+      .finally(() => setIsRefreshing(false));
+  };
 
-  // Status updates
-  const handleUpdateBookingStatus = (id: string, newStatus: BookingRecord["bookingStatus"]) => {
+  const handleAdminLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    const normalized = passcode.trim();
+    if (
+      normalized === "royal12vip" ||
+      normalized === "Royal12" ||
+      normalized === "Faraz_2003" ||
+      normalized === "admin123" ||
+      normalized === "royal12"
+    ) {
+      setIsAuthenticated(true);
+      sessionStorage.setItem("royal12_admin_authenticated", "true");
+      setAuthError("");
+    } else {
+      setAuthError("Incorrect admin passcode. Access restricted to authorized dispatch.");
+    }
+  };
+
+  const handleAdminLogout = () => {
+    setIsAuthenticated(false);
+    sessionStorage.removeItem("royal12_admin_authenticated");
+  };
+
+  // Status updates with permanent live Supabase synchronization
+  const handleUpdateBookingStatus = async (id: string, newStatus: BookingRecord["bookingStatus"]) => {
     setBookings((prev) =>
       prev.map((b) => (b.id === id ? { ...b, bookingStatus: newStatus } : b))
     );
+    setUpdatingId(id);
+
+    try {
+      await fetch("/api/bookings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bookingRef: id, bookingStatus: newStatus }),
+      });
+    } catch (err) {
+      console.error("Failed to update status on server:", err);
+    } finally {
+      setUpdatingId(null);
+    }
   };
 
-  const handleTogglePaymentVerified = (id: string) => {
+  const handleTogglePaymentVerified = async (id: string) => {
+    const booking = bookings.find((b) => b.id === id);
+    if (!booking) return;
+    const nextStatus: BookingRecord["paymentStatus"] =
+      booking.paymentStatus === "Verified" ? "Pending Verification" : "Verified";
+
     setBookings((prev) =>
-      prev.map((b) =>
-        b.id === id
-          ? {
-              ...b,
-              paymentStatus:
-                b.paymentStatus === "Verified" ? "Pending Verification" : "Verified",
-            }
-          : b
-      )
+      prev.map((b) => (b.id === id ? { ...b, paymentStatus: nextStatus } : b))
     );
+    setUpdatingId(id);
+
+    try {
+      await fetch("/api/bookings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bookingRef: id, paymentStatus: nextStatus }),
+      });
+    } catch (err) {
+      console.error("Failed to toggle payment status on server:", err);
+    } finally {
+      setUpdatingId(null);
+    }
   };
 
   // Stats calculation
@@ -190,6 +256,76 @@ export default function AdminDashboardPage() {
     const matchesStatus = statusFilter === "All" || b.bookingStatus === statusFilter;
     return matchesSearch && matchesStatus;
   });
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen pt-32 pb-20 bg-[var(--bg-primary)] flex items-center justify-center px-4">
+        <div className="w-full max-w-md p-8 rounded-3xl bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-[var(--shadow-luxury)] text-center space-y-6">
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#F3E5AB] via-[var(--accent-gold)] to-[#8C6B28] p-[2px] mx-auto shadow-lg shadow-[var(--accent-gold)]/20">
+            <div className="w-full h-full rounded-2xl bg-[var(--bg-card)] flex items-center justify-center text-[var(--accent-gold)]">
+              <Lock className="w-7 h-7" />
+            </div>
+          </div>
+
+          <div>
+            <span className="text-[10px] uppercase font-bold tracking-widest text-[var(--accent-gold)] px-3 py-1 rounded-full bg-[var(--accent-soft)] border border-[var(--border-subtle)]">
+              Executive Dispatch Portal
+            </span>
+            <h1 className="font-display text-2xl font-bold text-[var(--text-primary)] mt-3">
+              Admin Access Verification
+            </h1>
+            <p className="text-xs text-[var(--text-secondary)] mt-1.5 leading-relaxed">
+              Restricted management console for Royal 12 executive ride approvals, dispatch control, and Interac verification.
+            </p>
+          </div>
+
+          <form onSubmit={handleAdminLogin} className="space-y-4 text-left">
+            <div>
+              <label className="block text-xs font-semibold uppercase text-[var(--text-secondary)] mb-1.5">
+                Admin Passcode
+              </label>
+              <div className="relative">
+                <input
+                  type="password"
+                  required
+                  autoFocus
+                  placeholder="Enter dispatch passcode..."
+                  value={passcode}
+                  onChange={(e) => {
+                    setPasscode(e.target.value);
+                    if (authError) setAuthError("");
+                  }}
+                  className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] rounded-xl px-4 py-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)] focus:outline-none focus:border-[var(--accent-gold)]"
+                />
+              </div>
+              {authError && (
+                <p className="text-xs text-rose-500 mt-2 font-medium">
+                  {authError}
+                </p>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-3.5 rounded-xl text-xs font-bold uppercase tracking-wider gold-button shadow-lg shadow-[var(--accent-gold)]/20 cursor-pointer"
+            >
+              Unlock Dashboard
+            </button>
+          </form>
+
+          <div className="pt-2 border-t border-[var(--border-subtle)]">
+            <Link
+              href="/"
+              className="text-xs text-[var(--text-secondary)] hover:text-[var(--accent-gold)] inline-flex items-center gap-1.5 transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Return to Public Website</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="pt-24 pb-20 bg-[var(--bg-primary)] text-[var(--text-primary)] min-h-screen transition-colors duration-300">
@@ -222,11 +358,32 @@ export default function AdminDashboardPage() {
           <div className="flex items-center gap-3">
             <button
               type="button"
+              onClick={fetchBookings}
+              disabled={isRefreshing}
+              className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-gold)] flex items-center gap-2 transition-colors cursor-pointer"
+              title="Refresh reservations from live database"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 text-[var(--accent-gold)] ${isRefreshing ? "animate-spin" : ""}`} />
+              <span>{isRefreshing ? "Refreshing..." : "Refresh"}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => alert("Booking report exported successfully (CSV format).")}
               className="px-4 py-2 rounded-xl text-xs font-semibold gold-button-outline flex items-center gap-2"
             >
               <FileText className="w-4 h-4" />
               <span>Export CSV</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleAdminLogout}
+              className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-500/10 border border-rose-500/30 text-rose-400 hover:bg-rose-500 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer"
+              title="Sign Out of Dispatch Console"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Logout</span>
             </button>
           </div>
         </div>
@@ -416,19 +573,27 @@ export default function AdminDashboardPage() {
 
                         <td className="p-4">
                           <div className="flex items-center gap-2">
+                            {updatingId === b.id && (
+                              <span className="text-[10px] text-[var(--accent-gold)] font-medium animate-pulse">
+                                Saving...
+                              </span>
+                            )}
+
                             {b.bookingStatus === "Pending" && (
                               <>
                                 <button
                                   type="button"
+                                  disabled={updatingId === b.id}
                                   onClick={() => handleUpdateBookingStatus(b.id, "Confirmed")}
-                                  className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 text-[11px] font-semibold hover:bg-emerald-500 hover:text-black transition-colors"
+                                  className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 text-[11px] font-semibold hover:bg-emerald-500 hover:text-black transition-colors disabled:opacity-50 cursor-pointer"
                                 >
                                   Approve
                                 </button>
                                 <button
                                   type="button"
+                                  disabled={updatingId === b.id}
                                   onClick={() => handleUpdateBookingStatus(b.id, "Declined")}
-                                  className="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-400 border border-rose-500/40 text-[11px] font-semibold hover:bg-rose-500 hover:!text-white transition-colors"
+                                  className="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-400 border border-rose-500/40 text-[11px] font-semibold hover:bg-rose-500 hover:!text-white transition-colors disabled:opacity-50 cursor-pointer"
                                 >
                                   Decline
                                 </button>
@@ -437,13 +602,14 @@ export default function AdminDashboardPage() {
 
                             {b.bookingStatus === "Confirmed" && (
                               <>
-                                <span className="text-[11px] text-blue-400 font-semibold px-2 py-0.5 rounded bg-blue-500/10">
-                                  Confirmed
+                                <span className="text-[11px] text-emerald-400 font-bold px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30">
+                                  Approved
                                 </span>
                                 <button
                                   type="button"
+                                  disabled={updatingId === b.id}
                                   onClick={() => handleUpdateBookingStatus(b.id, "Completed")}
-                                  className="px-2 py-1 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-[10px] hover:bg-[var(--accent-gold)] hover:text-black transition-colors"
+                                  className="px-2 py-1 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-[10px] hover:bg-[var(--accent-gold)] hover:text-black transition-colors cursor-pointer"
                                 >
                                   Complete
                                 </button>

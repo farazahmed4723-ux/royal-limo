@@ -50,7 +50,7 @@ export default function ContactSection() {
             Contact Royal 12 Limo
           </h2>
           <p className="text-sm sm:text-base text-[var(--text-secondary)] mt-3 leading-relaxed">
-            Speak directly with executive dispatch or founder Sayed Kamran Ali for tailored corporate itineraries, Pearson airport meet-and-greets, and bespoke chauffeur bookings.
+            Speak directly with executive dispatch or founder Syed Kamran Ali for tailored corporate itineraries, Pearson airport meet-and-greets, and bespoke chauffeur bookings.
           </p>
         </ScrollReveal>
 
@@ -63,8 +63,8 @@ export default function ContactSection() {
                 <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[#F3E5AB] via-[var(--accent-gold)] to-[#8C6B28] p-[2px] flex-shrink-0 shadow-md">
                   <div className="relative w-full h-full rounded-full overflow-hidden">
                     <Image
-                      src="/images/royal12/sayed-kamran-ali.jpg"
-                      alt="Sayed Kamran Ali - Owner & Founder"
+                      src="/images/royal12/syed-kamran-ali.jpg"
+                      alt="Syed Kamran Ali - Owner & Founder"
                       fill
                       className="object-cover object-top"
                     />
@@ -72,7 +72,7 @@ export default function ContactSection() {
                 </div>
                 <div>
                   <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
-                    Sayed Kamran Ali
+                    Syed Kamran Ali
                   </h3>
                   <div className="flex items-center gap-1.5 mt-0.5">
                     <span className="text-[10px] font-bold uppercase tracking-wider bg-[var(--accent-soft)] text-[var(--accent-gold)] px-2.5 py-0.5 rounded-full border border-[var(--border-subtle)]">
@@ -161,7 +161,7 @@ export default function ContactSection() {
                     Inquiry Transmitted to Dispatch
                   </h4>
                   <p className="text-xs sm:text-sm text-[var(--text-secondary)] max-w-md mx-auto">
-                    Thank you. Sayed Kamran Ali and our executive dispatch team have received your request and will contact you at{" "}
+                    Thank you. Syed Kamran Ali and our executive dispatch team have received your request and will contact you at{" "}
                     <span className="text-[var(--accent-gold)] font-bold">{formData.email || "your email"}</span> promptly.
                   </p>
                   <button

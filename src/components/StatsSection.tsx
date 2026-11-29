@@ -41,7 +41,7 @@ export default function StatsSection() {
     {
       value: "2+ Years",
       label: "Luxury Livery Experience",
-      subtext: "Sayed Kamran Ali, Founder",
+      subtext: "Syed Kamran Ali, Founder",
       icon: Award,
     },
     {
@@ -82,7 +82,7 @@ export default function StatsSection() {
             About Royal Twelve Limo
           </h2>
           <p className="text-sm sm:text-base text-[var(--text-secondary)] mt-2">
-            Founded and led by <strong>Sayed Kamran Ali</strong>, providing 2+ years of personalized, ultra-premium chauffeured black SUV service across Mississauga and the Greater Toronto Area.
+            Founded and led by <strong>Syed Kamran Ali</strong>, providing 2+ years of personalized, ultra-premium chauffeured black SUV service across Mississauga and the Greater Toronto Area.
           </p>
         </ScrollReveal>
 
@@ -185,8 +185,8 @@ export default function StatsSection() {
                 <div className="relative w-14 h-14 rounded-full p-[2px] bg-gradient-to-br from-[#F3E5AB] via-[var(--accent-gold)] to-[#8C6B28] flex-shrink-0 shadow-lg shadow-[var(--accent-gold)]/40">
                   <div className="relative w-full h-full rounded-full overflow-hidden">
                     <Image
-                      src="/images/royal12/sayed-kamran-ali.jpg"
-                      alt="Sayed Kamran Ali - Owner & Founder"
+                      src="/images/royal12/syed-kamran-ali.jpg"
+                      alt="Syed Kamran Ali - Owner & Founder"
                       fill
                       className="object-cover object-top"
                     />
@@ -195,7 +195,7 @@ export default function StatsSection() {
                 <div>
                   <div className="flex items-center gap-2">
                     <h4 className="font-display text-base font-bold text-[var(--text-primary)] tracking-wide">
-                      Sayed Kamran Ali
+                      Syed Kamran Ali
                     </h4>
                     <span className="text-[10px] font-bold uppercase tracking-wider bg-[var(--accent-soft)] text-[var(--accent-gold)] px-2 py-0.5 rounded-full border border-[var(--border-subtle)]">
                       Owner & Founder

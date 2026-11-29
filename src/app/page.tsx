@@ -33,13 +33,13 @@ export default function HomePage() {
       {/* 1. Cinematic Hero Section with Booking Widget */}
       <HeroSection onFindRide={handleFindRide} />
 
-      {/* 2. Numerical & Qualitative Statistics + Sayed Kamran Ali Founder Spotlight (Screenshot 1) */}
+      {/* 2. Numerical & Qualitative Statistics + Syed Kamran Ali Founder Spotlight (Screenshot 1) */}
       <StatsSection />
 
       {/* 3. Detailed About Royal 12 */}
       <AboutSection />
 
-      {/* 4. Dedicated Owner & Leadership Spotlight (Sayed Kamran Ali) */}
+      {/* 4. Dedicated Owner & Leadership Spotlight (Syed Kamran Ali) */}
       <FounderSection />
 
       {/* 4. Why Choose Royal 12 / Safety Standards (Screenshot 2) */}

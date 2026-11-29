@@ -9,7 +9,7 @@ export default function FounderSection() {
   const pillars = [
     {
       title: "Direct Founder Oversight",
-      desc: "Sayed Kamran Ali personally monitors dispatch schedules, flight tracking, and vehicle preparation for every trip.",
+      desc: "Syed Kamran Ali personally monitors dispatch schedules, flight tracking, and vehicle preparation for every trip.",
       icon: Award,
     },
     {
@@ -42,7 +42,7 @@ export default function FounderSection() {
             <span>Executive Leadership & Proven Accountability</span>
           </span>
           <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-[var(--text-primary)] mt-3">
-            Meet Sayed Kamran Ali
+            Meet Syed Kamran Ali
           </h2>
           <p className="text-sm sm:text-base text-[var(--text-secondary)] mt-2">
             Owner, Founder &amp; Lead Chauffeur of Royal Twelve Limo — Bringing 2+ years of personalized executive livery excellence across Mississauga and the Greater Toronto Area.
@@ -57,8 +57,8 @@ export default function FounderSection() {
               {/* Founder Portrait Photo */}
               <div className="relative aspect-[4/5] w-full overflow-hidden bg-gradient-to-b from-[#1C2028] to-[#0A0E17]">
                 <Image
-                  src="/images/royal12/sayed-kamran-ali.jpg"
-                  alt="Sayed Kamran Ali - Owner & Founder of Royal 12 Limo"
+                  src="/images/royal12/syed-kamran-ali.jpg"
+                  alt="Syed Kamran Ali - Owner & Founder of Royal 12 Limo"
                   fill
                   priority
                   sizes="(max-width: 1024px) 100vw, 500px"
@@ -86,7 +86,7 @@ export default function FounderSection() {
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="font-display text-xl font-bold text-[var(--text-primary)]">
-                      Sayed Kamran Ali
+                      Syed Kamran Ali
                     </h3>
                     <p className="text-xs font-semibold text-[var(--accent-gold)] mt-0.5">
                       Direct Livery Dispatch • Mississauga, ON
@@ -120,7 +120,7 @@ export default function FounderSection() {
               </blockquote>
               <div className="mt-4 pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between">
                 <div>
-                  <div className="font-display text-sm font-bold text-[var(--text-primary)]">Sayed Kamran Ali</div>
+                  <div className="font-display text-sm font-bold text-[var(--text-primary)]">Syed Kamran Ali</div>
                   <div className="text-xs text-[var(--text-secondary)]">Founder, Royal 12 Limousine Service</div>
                 </div>
                 <div className="text-xs font-bold text-[var(--accent-gold)] tracking-wider uppercase">
@@ -156,7 +156,7 @@ export default function FounderSection() {
                 className="px-6 py-3 rounded-full text-xs sm:text-sm font-bold uppercase tracking-wider bg-[var(--accent-gold)] text-black inline-flex items-center gap-2 shadow-lg shadow-[var(--accent-gold)]/25 hover:brightness-110 active:scale-95 transition-all cursor-pointer"
               >
                 <Phone className="w-4 h-4 text-black" />
-                <span>Call Sayed Directly: (437) 214-9283</span>
+                <span>Call Syed Directly: (437) 214-9283</span>
               </a>
 
               <a

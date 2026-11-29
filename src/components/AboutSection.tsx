@@ -182,7 +182,7 @@ export default function AboutSection() {
               </h2>
             </div>
 
-            {/* Sayed Kamran Ali - Founder Profile Card with PopCard */}
+            {/* Syed Kamran Ali - Founder Profile Card with PopCard */}
             <PopCard
               delay={0.15}
               yDistance={35}
@@ -192,8 +192,8 @@ export default function AboutSection() {
               <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[#F3E5AB] via-[var(--accent-gold)] to-[#8C6B28] p-[2px] flex-shrink-0 shadow-lg shadow-[var(--accent-gold)]/20">
                 <div className="relative w-full h-full rounded-full overflow-hidden">
                   <Image
-                    src="/images/royal12/sayed-kamran-ali.jpg"
-                    alt="Sayed Kamran Ali - Owner & Founder"
+                    src="/images/royal12/syed-kamran-ali.jpg"
+                    alt="Syed Kamran Ali - Owner & Founder"
                     fill
                     className="object-cover object-top"
                   />
@@ -201,7 +201,7 @@ export default function AboutSection() {
               </div>
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <h3 className="font-display text-base font-bold text-[var(--text-primary)] tracking-wide">Sayed Kamran Ali</h3>
+                  <h3 className="font-display text-base font-bold text-[var(--text-primary)] tracking-wide">Syed Kamran Ali</h3>
                   <span className="text-[10px] font-bold uppercase tracking-wider bg-[var(--accent-soft)] text-[var(--accent-gold)] px-2.5 py-0.5 rounded-full border border-[var(--border-subtle)]">
                     Owner & Founder
                   </span>

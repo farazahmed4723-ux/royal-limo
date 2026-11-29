@@ -253,7 +253,7 @@ function AuthModalContent({ initialMode }: { initialMode: "signin" | "signup" | 
                     required
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
-                    placeholder="e.g. Sayed"
+                    placeholder="e.g. Syed"
                     className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] rounded-xl pl-9 pr-3 py-2 text-xs text-[var(--text-primary)] placeholder-[var(--text-secondary)]/50 focus:outline-none transition-colors"
                   />
                 </div>

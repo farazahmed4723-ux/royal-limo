@@ -183,15 +183,16 @@ export default function AskRoyal12Chat() {
       lower.includes("who owns") ||
       lower.includes("who is the owner") ||
       lower.includes("kamran") ||
+      lower.includes("syed") ||
       lower.includes("sayed") ||
       lower.includes("experience") ||
       lower.includes("management")
     ) {
       reply =
-        "Royal 12 Limo is owned and founded by Sayed Kamran Ali, bringing 2+ years of dedicated luxury chauffeured livery experience in Mississauga and the Greater Toronto Area. Every reservation receives personal administrative oversight to ensure flawless chauffeur dispatch, punctuality, and executive VIP safety.";
+        "Royal 12 Limo is owned and founded by Syed Kamran Ali, bringing 2+ years of dedicated luxury chauffeured livery experience in Mississauga and the Greater Toronto Area. Every reservation receives personal administrative oversight to ensure flawless chauffeur dispatch, punctuality, and executive VIP safety.";
       action = {
         type: "call",
-        label: "Contact Sayed Kamran Ali (+1 437 214-9283)",
+        label: "Contact Syed Kamran Ali (+1 437 214-9283)",
         target: "tel:+14372149283",
       };
     } else if (
@@ -310,7 +311,7 @@ export default function AskRoyal12Chat() {
                   </span>
                 </div>
                 <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed mt-1">
-                  Planning executive travel or Pearson Airport livery? Sayed Kamran Ali & our dispatch team are ready to assist.
+                  Planning executive travel or Pearson Airport livery? Syed Kamran Ali & our dispatch team are ready to assist.
                 </p>
               </div>
             </div>
@@ -501,7 +502,7 @@ export default function AskRoyal12Chat() {
                 </div>
                 <div className="flex items-center gap-1.5 text-[10px] text-emerald-400">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>Online • Sayed Kamran Ali & Dispatch Connected</span>
+                  <span>Online • Syed Kamran Ali & Dispatch Connected</span>
                 </div>
               </div>
             </div>
