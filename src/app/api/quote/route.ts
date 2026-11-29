@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabase, supabaseAdmin } from "@/lib/supabase";
+import { notifyQuoteRequested } from "@/lib/notifications";
 
 export async function POST(req: Request) {
   try {
@@ -68,6 +69,24 @@ Timestamp: ${new Date().toISOString()}
     } catch (dbErr) {
       console.warn("DB insert notice:", dbErr);
     }
+
+    // Send Owner + Customer Email & WhatsApp alerts
+    await notifyQuoteRequested({
+      quoteId,
+      name,
+      phone,
+      email,
+      pickup,
+      dropoff,
+      date,
+      time,
+      passengers,
+      luggage,
+      vehicle,
+      flightNumber,
+      notes,
+      serviceName,
+    });
 
     // In production, also forwards to royaltwelve.ca@gmail.com
     console.log(`[DISPATCH LEAD TO royaltwelve.ca@gmail.com]: Quote ${quoteId} for ${name} (${phone})`);

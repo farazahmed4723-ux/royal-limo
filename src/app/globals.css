@@ -220,18 +220,23 @@ html.light-mode .bg-\[\#141E2F\] {
   border-color: var(--border-subtle) !important;
 }
 
-html[data-theme="day"] input,
+html[data-theme="day"] input:not([type="checkbox"]):not([type="radio"]),
 html[data-theme="day"] select,
 html[data-theme="day"] textarea,
-html.day input,
+html.day input:not([type="checkbox"]):not([type="radio"]),
 html.day select,
 html.day textarea,
-html.light-mode input,
+html.light-mode input:not([type="checkbox"]):not([type="radio"]),
 html.light-mode select,
 html.light-mode textarea {
   background-color: #F8F6F0 !important;
   color: #121418 !important;
   border-color: rgba(179, 142, 56, 0.35) !important;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--accent-gold);
 }
 
 html[data-theme="day"] input::placeholder,
@@ -427,6 +432,13 @@ html.light-mode #hero-booking-console input[type="text"]::placeholder {
   color: #64748B !important;
 }
 
+/* Booking Input Icons inside Hero Booking Console (Day Mode) */
+html[data-theme="day"] #hero-booking-console .relative > svg,
+html.day #hero-booking-console .relative > svg,
+html.light-mode #hero-booking-console .relative > svg {
+  color: #A17512 !important;
+}
+
 /* GPS Button */
 html[data-theme="day"] .booking-gps-btn,
 html.day .booking-gps-btn,
@@ -434,6 +446,20 @@ html.light-mode .booking-gps-btn {
   background-color: #EFECE3 !important;
   border-color: rgba(179, 142, 56, 0.35) !important;
   color: #A17512 !important;
+}
+
+html[data-theme="day"] .booking-gps-btn:hover,
+html[data-theme="day"] .booking-gps-btn:focus,
+html[data-theme="day"] .booking-gps-btn:active,
+html.day .booking-gps-btn:hover,
+html.day .booking-gps-btn:focus,
+html.day .booking-gps-btn:active,
+html.light-mode .booking-gps-btn:hover,
+html.light-mode .booking-gps-btn:focus,
+html.light-mode .booking-gps-btn:active {
+  background-color: #E3DEC9 !important;
+  border-color: rgba(161, 117, 18, 0.65) !important;
+  color: #785305 !important;
 }
 
 /* Swap Button */
@@ -773,16 +799,157 @@ html.light-mode .booking-dropdown-menu {
   box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15) !important;
 }
 
+html[data-theme="day"] .booking-dropdown-menu > div,
+html.day .booking-dropdown-menu > div,
+html.light-mode .booking-dropdown-menu > div {
+  color: #475569 !important;
+}
+
 html[data-theme="day"] .booking-dropdown-menu button,
 html.day .booking-dropdown-menu button,
 html.light-mode .booking-dropdown-menu button {
   color: #1E293B !important;
+  background-color: transparent !important;
 }
 
 html[data-theme="day"] .booking-dropdown-menu button:hover,
+html[data-theme="day"] .booking-dropdown-menu button:focus,
+html[data-theme="day"] .booking-dropdown-menu button:active,
 html.day .booking-dropdown-menu button:hover,
-html.light-mode .booking-dropdown-menu button:hover {
+html.day .booking-dropdown-menu button:focus,
+html.day .booking-dropdown-menu button:active,
+html.light-mode .booking-dropdown-menu button:hover,
+html.light-mode .booking-dropdown-menu button:focus,
+html.light-mode .booking-dropdown-menu button:active {
   background-color: #F8F6F0 !important;
+  color: #A17512 !important;
+}
+
+/* Mobile & Floating WhatsApp Dock Button Day Mode Sync */
+html[data-theme="day"] .whatsapp-dock-btn,
+html.day .whatsapp-dock-btn,
+html.light-mode .whatsapp-dock-btn {
+  background-color: #ECFDF5 !important;
+  border-color: rgba(21, 128, 61, 0.45) !important;
+  color: #15803D !important;
+}
+
+html[data-theme="day"] .whatsapp-dock-btn:hover,
+html[data-theme="day"] .whatsapp-dock-btn:active,
+html.day .whatsapp-dock-btn:hover,
+html.day .whatsapp-dock-btn:active,
+html.light-mode .whatsapp-dock-btn:hover,
+html.light-mode .whatsapp-dock-btn:active {
+  background-color: #D1FAE5 !important;
+  border-color: #15803D !important;
+}
+
+html[data-theme="day"] .whatsapp-dock-label,
+html.day .whatsapp-dock-label,
+html.light-mode .whatsapp-dock-label {
+  color: #15803D !important;
+}
+
+/* High-Contrast Pastel Status Text on Light Surfaces in Day Mode (excluding Hero & dark overlays) */
+html[data-theme="day"] :not(#hero-section):not([class*="bg-black"]):not([class*="bg-[#0"]) .text-emerald-400,
+html.day :not(#hero-section):not([class*="bg-black"]):not([class*="bg-[#0"]) .text-emerald-400,
+html.light-mode :not(#hero-section):not([class*="bg-black"]):not([class*="bg-[#0"]) .text-emerald-400 {
+  color: #047857 !important;
+}
+
+html[data-theme="day"] :not(#hero-section):not([class*="bg-black"]):not([class*="bg-[#0"]) .text-cyan-400,
+html.day :not(#hero-section):not([class*="bg-black"]):not([class*="bg-[#0"]) .text-cyan-400,
+html.light-mode :not(#hero-section):not([class*="bg-black"]):not([class*="bg-[#0"]) .text-cyan-400 {
+  color: #0E7490 !important;
+}
+
+html[data-theme="day"] :not(#hero-section):not([class*="bg-black"]):not([class*="bg-[#0"]) .text-amber-400,
+html.day :not(#hero-section):not([class*="bg-black"]):not([class*="bg-[#0"]) .text-amber-400,
+html.light-mode :not(#hero-section):not([class*="bg-black"]):not([class*="bg-[#0"]) .text-amber-400 {
+  color: #B45309 !important;
+}
+
+html[data-theme="day"] :not(#hero-section):not([class*="bg-black"]):not([class*="bg-[#0"]) .text-blue-400,
+html.day :not(#hero-section):not([class*="bg-black"]):not([class*="bg-[#0"]) .text-blue-400,
+html.light-mode :not(#hero-section):not([class*="bg-black"]):not([class*="bg-[#0"]) .text-blue-400 {
+  color: #1D4ED8 !important;
+}
+
+html[data-theme="day"] :not(#hero-section):not([class*="bg-black"]):not([class*="bg-[#0"]) .text-rose-400,
+html.day :not(#hero-section):not([class*="bg-black"]):not([class*="bg-[#0"]) .text-rose-400,
+html.light-mode :not(#hero-section):not([class*="bg-black"]):not([class*="bg-[#0"]) .text-rose-400 {
+  color: #BE123C !important;
+}
+
+/* Google Maps Places Autocomplete Dropdown (.pac-container) Dual-Theme Sync */
+.pac-container {
+  background-color: #06101E !important;
+  border: 1px solid rgba(245, 166, 35, 0.35) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65) !important;
+  margin-top: 4px !important;
+  font-family: inherit !important;
+  z-index: 9999 !important;
+}
+
+.pac-item {
+  border-top: 1px solid rgba(245, 166, 35, 0.12) !important;
+  color: #94A3B8 !important;
+  padding: 8px 12px !important;
+  cursor: pointer !important;
+}
+
+.pac-item:first-child {
+  border-top: none !important;
+}
+
+.pac-item:hover,
+.pac-item-selected {
+  background-color: #0A1628 !important;
+}
+
+.pac-item-query {
+  color: #F8FAFC !important;
+  font-weight: 600 !important;
+}
+
+.pac-matched {
+  color: #F5A623 !important;
+}
+
+html[data-theme="day"] .pac-container,
+html.day .pac-container,
+html.light-mode .pac-container {
+  background-color: #FFFFFF !important;
+  border-color: rgba(179, 142, 56, 0.4) !important;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.14) !important;
+}
+
+html[data-theme="day"] .pac-item,
+html.day .pac-item,
+html.light-mode .pac-item {
+  border-top-color: rgba(179, 142, 56, 0.18) !important;
+  color: #475569 !important;
+}
+
+html[data-theme="day"] .pac-item:hover,
+html[data-theme="day"] .pac-item-selected,
+html.day .pac-item:hover,
+html.day .pac-item-selected,
+html.light-mode .pac-item:hover,
+html.light-mode .pac-item-selected {
+  background-color: #F8F6F0 !important;
+}
+
+html[data-theme="day"] .pac-item-query,
+html.day .pac-item-query,
+html.light-mode .pac-item-query {
+  color: #0F172A !important;
+}
+
+html[data-theme="day"] .pac-matched,
+html.day .pac-matched,
+html.light-mode .pac-matched {
   color: #A17512 !important;
 }
 

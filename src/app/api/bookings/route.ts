@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabase, supabaseAdmin } from "@/lib/supabase";
+import { notifyBookingCreated } from "@/lib/notifications";
 
 export async function POST(req: Request) {
   try {
@@ -93,6 +94,25 @@ export async function POST(req: Request) {
       console.error("Supabase insert error:", error);
       // Even if schema isn't created yet in Supabase, return success with bookingRef so passenger UI doesn't crash
     }
+
+    // Dispatch Email & WhatsApp notifications (Owner + Customer) without blocking response failure
+    await notifyBookingCreated({
+      bookingRef: resolvedBookingRef,
+      customerName: customerName || "Passenger",
+      customerEmail: customerEmail || "",
+      customerPhone: customerPhone || "",
+      pickup: pickup || "",
+      dropoff: dropoff || "",
+      date: date || "",
+      time: time || "",
+      vehicle: vehicle || "Black Chevrolet Suburban Premier",
+      passengers,
+      luggage,
+      flightNumber,
+      specialRequests,
+      fareAmount: resolvedFareAmount,
+      paymentMethod: paymentMethod || "stripe",
+    });
 
     return NextResponse.json({
       success: true,

@@ -374,11 +374,11 @@ export default function AskRoyal12Chat() {
               href="https://wa.me/14372149283?text=Hello%20Royal%20Twelve%20Limo%2C%20I%20would%20like%20to%20inquire%20about%20a%20luxury%20chauffeur%20booking."
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-[#0E1F18] border border-[#25D366]/40 text-[#25D366] active:scale-95 transition-transform"
+              className="whatsapp-dock-btn flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-[#0E1F18] border border-[#25D366]/40 text-[#25D366] active:scale-95 transition-all"
               title="Chat on WhatsApp"
             >
-              <WhatsAppLogo className="w-5 h-5 text-[#25D366]" />
-              <span className="text-[10px] font-bold text-[#25D366] mt-0.5 tracking-tight">WhatsApp</span>
+              <WhatsAppLogo className="w-5 h-5" />
+              <span className="whatsapp-dock-label text-[10px] font-bold text-[#25D366] mt-0.5 tracking-tight">WhatsApp</span>
             </a>
 
             {/* 3. Gmail */}
@@ -412,7 +412,7 @@ export default function AskRoyal12Chat() {
               href="https://wa.me/14372149283?text=Hello%20Royal%20Twelve%20Limo%2C%20I%20would%20like%20to%20inquire%20about%20a%20luxury%20chauffeur%20booking."
               target="_blank"
               rel="noopener noreferrer"
-              className="group relative flex items-center justify-center w-11 h-11 rounded-full bg-[#0E1F18] border border-[#25D366]/40 hover:border-[#25D366] hover:bg-[#25D366]/20 text-[#25D366] shadow-md hover:shadow-[0_0_15px_rgba(37,211,102,0.4)] transition-all hover:scale-105"
+              className="whatsapp-dock-btn group relative flex items-center justify-center w-11 h-11 rounded-full bg-[#0E1F18] border border-[#25D366]/40 hover:border-[#25D366] hover:bg-[#25D366]/20 text-[#25D366] shadow-md hover:shadow-[0_0_15px_rgba(37,211,102,0.4)] transition-all hover:scale-105"
               title="WhatsApp (+1 437 214-9283)"
               aria-label="Chat on WhatsApp"
             >

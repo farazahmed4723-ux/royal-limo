@@ -300,12 +300,12 @@ export default function AdminDashboardPage() {
             type="button"
             onClick={() => setActiveTab("settings")}
             className={`pb-3 transition-colors relative ${
-              activeTab === "settings" ? "text-[#D4AF63]" : "text-[#A1A1AA] hover:text-white"
+              activeTab === "settings" ? "text-[var(--accent-gold)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             }`}
           >
             System & Policies
             {activeTab === "settings" && (
-              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#D4AF63]" />
+              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--accent-gold)]" />
             )}
           </button>
         </div>
@@ -314,24 +314,24 @@ export default function AdminDashboardPage() {
         {activeTab === "bookings" && (
           <div className="space-y-4">
             {/* Search and Filters */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-[#0D131F] border border-white/10">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-[#0D131F] border border-[var(--border-subtle)]">
               <div className="relative w-full sm:w-80">
-                <Search className="w-4 h-4 text-[#A1A1AA] absolute left-3 top-3" />
+                <Search className="w-4 h-4 text-[var(--text-secondary)] absolute left-3 top-3" />
                 <input
                   type="text"
                   placeholder="Search reference, customer, or address..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-[#101826] border border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-[#71717A] focus:outline-none focus:border-[#D4AF63]"
+                  className="w-full bg-[#101826] border border-[var(--border-subtle)] rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-[#71717A] focus:outline-none focus:border-[var(--accent-gold)]"
                 />
               </div>
 
               <div className="flex items-center gap-2 w-full sm:w-auto">
-                <span className="text-xs text-[#A1A1AA]">Status:</span>
+                <span className="text-xs text-[var(--text-secondary)]">Status:</span>
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="bg-[#101826] border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none"
+                  className="bg-[#101826] border border-[var(--border-subtle)] rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none"
                 >
                   <option value="All">All Reservations</option>
                   <option value="Pending">Pending</option>
@@ -343,10 +343,10 @@ export default function AdminDashboardPage() {
             </div>
 
             {/* Bookings Table */}
-            <div className="rounded-2xl bg-[#0C121D] border border-white/10 overflow-hidden shadow-2xl">
+            <div className="rounded-2xl bg-[#0C121D] border border-[var(--border-subtle)] overflow-hidden shadow-2xl">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#101826] border-b border-white/10 text-[#A1A1AA] uppercase tracking-wider font-semibold text-[10px]">
+                  <thead className="bg-[#101826] border-b border-[var(--border-subtle)] text-[#A1A1AA] uppercase tracking-wider font-semibold text-[10px]">
                     <tr>
                       <th className="p-4">Ref & Customer</th>
                       <th className="p-4">Route (Pickup → Drop)</th>
@@ -356,9 +356,9 @@ export default function AdminDashboardPage() {
                       <th className="p-4">Status & Dispatch Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/5">
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
                     {filteredBookings.map((b) => (
-                      <tr key={b.id} className="hover:bg-white/[0.02] transition-colors">
+                      <tr key={b.id} className="hover:bg-[var(--bg-secondary)]/50 transition-colors">
                         <td className="p-4">
                           <div className="font-bold text-[#D4AF63]">{b.id}</div>
                           <div className="font-semibold text-white mt-0.5">{b.customerName}</div>
@@ -428,7 +428,7 @@ export default function AdminDashboardPage() {
                                 <button
                                   type="button"
                                   onClick={() => handleUpdateBookingStatus(b.id, "Declined")}
-                                  className="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-400 border border-rose-500/40 text-[11px] font-semibold hover:bg-rose-500 hover:text-white transition-colors"
+                                  className="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-400 border border-rose-500/40 text-[11px] font-semibold hover:bg-rose-500 hover:!text-white transition-colors"
                                 >
                                   Decline
                                 </button>
@@ -443,7 +443,7 @@ export default function AdminDashboardPage() {
                                 <button
                                   type="button"
                                   onClick={() => handleUpdateBookingStatus(b.id, "Completed")}
-                                  className="px-2 py-1 rounded-lg bg-white/10 text-white text-[10px] hover:bg-[#D4AF63] hover:text-black"
+                                  className="px-2 py-1 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text-primary)] text-[10px] hover:bg-[var(--accent-gold)] hover:text-black transition-colors"
                                 >
                                   Complete
                                 </button>
@@ -474,7 +474,7 @@ export default function AdminDashboardPage() {
 
         {/* TAB CONTENT: FARES */}
         {activeTab === "fares" && (
-          <div className="rounded-2xl bg-[#0C121D] border border-white/10 p-6 space-y-6 text-left">
+          <div className="rounded-2xl bg-[#0C121D] border border-[var(--border-subtle)] p-6 space-y-6 text-left">
             <div>
               <h3 className="font-display text-lg font-bold text-white">
                 Configured Fare Engine Rules
@@ -485,19 +485,19 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="p-4 rounded-xl bg-[#101826] border border-white/10">
+              <div className="p-4 rounded-xl bg-[#101826] border border-[var(--border-subtle)]">
                 <div className="text-xs text-[#A1A1AA]">Minimum Base Journey Fare</div>
                 <div className="text-xl font-bold text-[#D4AF63] mt-1">$110.00 CAD</div>
                 <div className="text-[10px] text-[#A1A1AA] mt-0.5">Includes first 10 km</div>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#101826] border border-white/10">
+              <div className="p-4 rounded-xl bg-[#101826] border border-[var(--border-subtle)]">
                 <div className="text-xs text-[#A1A1AA]">Distance Rate (After 10 km)</div>
                 <div className="text-xl font-bold text-[#D4AF63] mt-1">$3.25 / km</div>
                 <div className="text-[10px] text-[#A1A1AA] mt-0.5">Calculated via Google Routes API</div>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#101826] border border-white/10">
+              <div className="p-4 rounded-xl bg-[#101826] border border-[var(--border-subtle)]">
                 <div className="text-xs text-[#A1A1AA]">Harmonized Sales Tax (HST)</div>
                 <div className="text-xl font-bold text-[#D4AF63] mt-1">13.0%</div>
                 <div className="text-[10px] text-[#A1A1AA] mt-0.5">Province of Ontario statutory tax</div>
@@ -514,32 +514,32 @@ export default function AdminDashboardPage() {
 
         {/* TAB CONTENT: SETTINGS */}
         {activeTab === "settings" && (
-          <div className="rounded-2xl bg-[#0C121D] border border-white/10 p-6 space-y-6 text-left max-w-2xl">
+          <div className="rounded-2xl bg-[#0C121D] border border-[var(--border-subtle)] p-6 space-y-6 text-left max-w-2xl">
             <h3 className="font-display text-lg font-bold text-white">
               Official Business Identity & Banking
             </h3>
             <div className="space-y-3 text-xs">
-              <div className="flex justify-between py-2 border-b border-white/5">
+              <div className="flex justify-between py-2 border-b border-[var(--border-subtle)]">
                 <span className="text-[#A1A1AA]">Company Name:</span>
                 <span className="text-white font-semibold">Royal 12 Limo</span>
               </div>
-              <div className="flex justify-between py-2 border-b border-white/5">
+              <div className="flex justify-between py-2 border-b border-[var(--border-subtle)]">
                 <span className="text-[#A1A1AA]">Licensing Location:</span>
                 <span className="text-white font-semibold">Mississauga, Ontario, Canada</span>
               </div>
-              <div className="flex justify-between py-2 border-b border-white/5">
+              <div className="flex justify-between py-2 border-b border-[var(--border-subtle)]">
                 <span className="text-[#A1A1AA]">Telephone:</span>
                 <span className="text-white font-semibold">+1 (437) 214-9283</span>
               </div>
-              <div className="flex justify-between py-2 border-b border-white/5">
+              <div className="flex justify-between py-2 border-b border-[var(--border-subtle)]">
                 <span className="text-[#A1A1AA]">Business Email:</span>
                 <span className="text-white font-semibold">royaltwelve.ca@gmail.com</span>
               </div>
-              <div className="flex justify-between py-2 border-b border-white/5">
+              <div className="flex justify-between py-2 border-b border-[var(--border-subtle)]">
                 <span className="text-[#A1A1AA]">Interac e-Transfer Email:</span>
                 <span className="text-[#D4AF63] font-semibold">royaltwelve.ca@gmail.com</span>
               </div>
-              <div className="flex justify-between py-2 border-b border-white/5">
+              <div className="flex justify-between py-2 border-b border-[var(--border-subtle)]">
                 <span className="text-[#A1A1AA]">Fleet Model:</span>
                 <span className="text-white font-semibold">Black Chevrolet Suburban (Capacity: 6)</span>
               </div>

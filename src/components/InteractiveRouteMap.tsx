@@ -188,41 +188,41 @@ export default function InteractiveRouteMap({
   }, [apiKey, origin, destination, polyline]);
 
   return (
-    <div className="relative w-full h-64 sm:h-80 rounded-2xl overflow-hidden border border-[#D4AF63]/30 bg-[#0A0F19] shadow-inner">
+    <div className="relative w-full h-64 sm:h-80 rounded-2xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-secondary)] shadow-inner transition-colors duration-300">
       <div ref={mapRef} className="w-full h-full" />
 
       {/* Floating Route Info Overlay */}
       {distanceKm && durationMin ? (
-        <div className="absolute top-3 left-3 bg-[#08090B]/90 backdrop-blur-md px-3.5 py-2 rounded-xl border border-[#D4AF63]/40 shadow-lg flex items-center gap-3 text-xs">
+        <div className="absolute top-3 left-3 bg-[var(--bg-modal)]/95 backdrop-blur-md px-3.5 py-2 rounded-xl border border-[var(--border-subtle)] shadow-lg flex items-center gap-3 text-xs transition-colors duration-300">
           <div>
-            <span className="text-[10px] text-[#A1A1AA] uppercase tracking-wider block">
+            <span className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider block">
               Driving Distance
             </span>
-            <strong className="text-[#D4AF63] font-bold">{distanceKm} km</strong>
+            <strong className="text-[var(--accent-gold)] font-bold">{distanceKm} km</strong>
           </div>
-          <div className="h-6 w-px bg-white/20" />
+          <div className="h-6 w-px bg-[var(--border-subtle)]" />
           <div>
-            <span className="text-[10px] text-[#A1A1AA] uppercase tracking-wider block">
+            <span className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider block">
               Est. Duration
             </span>
-            <strong className="text-white font-bold">{durationMin} mins</strong>
+            <strong className="text-[var(--text-primary)] font-bold">{durationMin} mins</strong>
           </div>
         </div>
       ) : null}
 
       {!mapLoaded && !loadError && (
-        <div className="absolute inset-0 flex items-center justify-center bg-[#090D15]/80 backdrop-blur-sm text-xs text-[#A1A1AA]">
+        <div className="absolute inset-0 flex items-center justify-center bg-[var(--bg-card)]/90 backdrop-blur-sm text-xs text-[var(--text-secondary)]">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#D4AF63] animate-ping" />
+            <span className="w-2 h-2 rounded-full bg-[var(--accent-gold)] animate-ping" />
             <span>Loading Google Live GTA Map...</span>
           </div>
         </div>
       )}
 
       {loadError && (
-        <div className="absolute inset-0 flex items-center justify-center bg-[#090D15] text-xs text-[#A1A1AA] p-4 text-center">
+        <div className="absolute inset-0 flex items-center justify-center bg-[var(--bg-card)] text-xs text-[var(--text-secondary)] p-4 text-center">
           <div>
-            <MapPin className="w-6 h-6 text-[#D4AF63] mx-auto mb-2 opacity-60" />
+            <MapPin className="w-6 h-6 text-[var(--accent-gold)] mx-auto mb-2 opacity-75" />
             <p>{loadError}</p>
           </div>
         </div>

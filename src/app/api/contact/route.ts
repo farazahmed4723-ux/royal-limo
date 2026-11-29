@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabase, supabaseAdmin } from "@/lib/supabase";
+import { notifyContactInquiry } from "@/lib/notifications";
 
 export async function POST(req: Request) {
   try {
@@ -26,6 +27,14 @@ export async function POST(req: Request) {
     if (error) {
       console.error("Supabase contact_inquiries insert error:", error);
     }
+
+    await notifyContactInquiry({
+      name,
+      email,
+      phone,
+      serviceType,
+      message,
+    });
 
     return NextResponse.json({
       success: true,
