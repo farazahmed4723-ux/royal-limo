@@ -172,6 +172,39 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
     }
   }, [date]);
 
+  // Distraction-free booking mode: notify document and floating components
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const el = document.getElementById("booking-quote-engine");
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        const active = entry.isIntersecting;
+        if (active) {
+          document.body.classList.add("booking-mode-active");
+        } else {
+          document.body.classList.remove("booking-mode-active");
+        }
+        window.dispatchEvent(
+          new CustomEvent("royal12_booking_mode", { detail: { active } })
+        );
+      },
+      { threshold: 0.05 }
+    );
+
+    observer.observe(el);
+
+    return () => {
+      observer.disconnect();
+      document.body.classList.remove("booking-mode-active");
+      window.dispatchEvent(
+        new CustomEvent("royal12_booking_mode", { detail: { active: false } })
+      );
+    };
+  }, []);
+
   // Dynamic Fare Calculation (Server-side model emulation)
   // Distance pricing: Base fare ($110) + $3.25/km after 10 km
   const baseJourneyFare = Math.max(110, 110 + (tripDistanceKm > 10 ? (tripDistanceKm - 10) * 3.25 : 0));
@@ -305,32 +338,35 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
         </ScrollReveal>
 
         {/* Stepper Progress */}
-        <PopCard delay={0.1} yDistance={25} hoverY={-2} className="flex items-center justify-between max-w-xl mx-auto mb-10 text-xs">
-          {[
-            { num: 1, label: "Route & Quote" },
-            { num: 2, label: "Passenger Info" },
-            { num: 3, label: "Payment Preference" },
-            { num: 4, label: "Confirmation" },
-          ].map((s) => (
-            <div key={s.num} className="flex flex-col items-center">
-              <div
-                className={`w-9 h-9 rounded-full flex items-center justify-center font-bold transition-colors ${step === s.num
-                  ? "bg-[var(--accent-gold)] text-black shadow-lg shadow-[var(--accent-gold)]/30"
-                  : step > s.num
-                    ? "bg-emerald-500 text-black"
-                    : "bg-[var(--bg-card)] text-[var(--text-secondary)] border border-[var(--border-subtle)]"
-                  }`}
-              >
-                {step > s.num ? "✓" : s.num}
+        <PopCard delay={0.1} yDistance={25} hoverY={-2} className="w-full max-w-xl mx-auto mb-8 sm:mb-10 px-2 text-xs">
+          <div className="flex items-center justify-between">
+            {[
+              { num: 1, label: "Route & Quote", shortLabel: "Route" },
+              { num: 2, label: "Passenger Info", shortLabel: "Details" },
+              { num: 3, label: "Payment Preference", shortLabel: "Payment" },
+              { num: 4, label: "Confirmation", shortLabel: "Confirm" },
+            ].map((s) => (
+              <div key={s.num} className="flex flex-col items-center flex-1 text-center">
+                <div
+                  className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center font-bold text-xs sm:text-sm transition-colors ${step === s.num
+                    ? "bg-[var(--accent-gold)] text-black shadow-lg shadow-[var(--accent-gold)]/30"
+                    : step > s.num
+                      ? "bg-emerald-500 text-black"
+                      : "bg-[var(--bg-card)] text-[var(--text-secondary)] border border-[var(--border-subtle)]"
+                    }`}
+                >
+                  {step > s.num ? "✓" : s.num}
+                </div>
+                <span
+                  className={`text-[10px] sm:text-[11px] mt-1.5 font-medium leading-tight truncate max-w-[68px] sm:max-w-none ${step === s.num ? "text-[var(--accent-gold)] font-bold" : "text-[var(--text-secondary)]"
+                    }`}
+                >
+                  <span className="sm:hidden">{s.shortLabel}</span>
+                  <span className="hidden sm:inline">{s.label}</span>
+                </span>
               </div>
-              <span
-                className={`text-[11px] mt-1.5 font-medium ${step === s.num ? "text-[var(--accent-gold)]" : "text-[var(--text-secondary)]"
-                  }`}
-              >
-                {s.label}
-              </span>
-            </div>
-          ))}
+            ))}
+          </div>
         </PopCard>
 
         {/* STEP 1: ROUTE & QUOTE BREAKDOWN */}
@@ -369,7 +405,7 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1">
                         Date

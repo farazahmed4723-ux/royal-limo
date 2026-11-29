@@ -451,33 +451,33 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
 
             {/* Quick date, time & fleet sub-strip */}
             <div className="booking-sub-strip flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-[#F5A623]/15 text-xs text-[#94A3B8]">
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
                 <div className="flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-[#F5A623]" />
+                  <Calendar className="w-3.5 h-3.5 text-[#F5A623] flex-shrink-0" />
                   <input
                     type="date"
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="booking-date-input rounded-lg px-2 py-1 text-xs focus:outline-none cursor-pointer transition-colors"
+                    className="booking-date-input rounded-lg px-2 py-1 text-xs focus:outline-none cursor-pointer transition-colors max-w-[130px] sm:max-w-none"
                   />
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-[#F5A623]" />
+                  <Clock className="w-3.5 h-3.5 text-[#F5A623] flex-shrink-0" />
                   <input
                     type="time"
                     value={time}
                     onChange={(e) => setTime(e.target.value)}
-                    className="booking-time-input rounded-lg px-2 py-1 text-xs focus:outline-none cursor-pointer transition-colors"
+                    className="booking-time-input rounded-lg px-2 py-1 text-xs focus:outline-none cursor-pointer transition-colors max-w-[110px] sm:max-w-none"
                   />
                 </div>
 
-                <div className="flex items-center gap-1.5">
-                  <Car className="w-3.5 h-3.5 text-[#F5A623]" />
+                <div className="flex items-center gap-1.5 w-full sm:w-auto">
+                  <Car className="w-3.5 h-3.5 text-[#F5A623] flex-shrink-0" />
                   <select
                     value={vehicle}
                     onChange={(e) => setVehicle(e.target.value)}
-                    className="booking-vehicle-select rounded-lg px-2.5 py-1 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[#F5A623] cursor-pointer transition-colors shadow-sm"
+                    className="booking-vehicle-select rounded-lg px-2.5 py-1 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[#F5A623] cursor-pointer transition-colors shadow-sm w-full sm:w-auto max-w-full"
                   >
                     <option value="Black Chevrolet Suburban Premier">Black Chevrolet Suburban Premier</option>
                     <option value="Black GMC Yukon Denali">Black GMC Yukon Denali</option>

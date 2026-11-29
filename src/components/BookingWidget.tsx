@@ -379,7 +379,7 @@ export default function BookingWidget({ onFindRide }: BookingWidgetProps) {
           </div>
 
           {/* Date & Time Row */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
                 Date

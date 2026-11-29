@@ -6,6 +6,9 @@ import {
   Send,
   Sparkles,
   Phone,
+  Headphones,
+  ChevronRight,
+  MessageSquare,
 } from "lucide-react";
 
 interface Message {
@@ -95,6 +98,8 @@ function AiBotLogo({ className = "w-5 h-5" }: { className?: string }) {
 
 export default function AskRoyal12Chat() {
   const [isOpen, setIsOpen] = useState(false);
+  const [mobileSupportOpen, setMobileSupportOpen] = useState(false);
+  const [isBookingActive, setIsBookingActive] = useState(false);
   const [showScrollPrompt, setShowScrollPrompt] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const [messages, setMessages] = useState<Message[]>([
@@ -112,10 +117,73 @@ export default function AskRoyal12Chat() {
     }
   }, [messages, isOpen]);
 
-  // Scroll-triggered prompt guard (Task 4)
-  // Only triggers once per session (sessionStorage) & never interrupts active form input
+  // Distraction-free booking mode listener
   useEffect(() => {
     if (typeof window === "undefined") return;
+
+    const handleBookingMode = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (typeof detail?.active === "boolean") {
+        setIsBookingActive(detail.active);
+        if (detail.active) {
+          setMobileSupportOpen(false);
+          setShowScrollPrompt(false);
+        }
+      }
+    };
+
+    window.addEventListener("royal12_booking_mode", handleBookingMode);
+
+    if (window.location.pathname.includes("/booking")) {
+      setIsBookingActive(true);
+    }
+
+    // Observer for booking engines & hero booking strip
+    const bookingElements = [
+      document.getElementById("booking-quote-engine"),
+      document.getElementById("booking-bar"),
+    ].filter(Boolean) as HTMLElement[];
+
+    let observer: IntersectionObserver | null = null;
+    if (bookingElements.length > 0) {
+      observer = new IntersectionObserver(
+        (entries) => {
+          const anyVisible = entries.some((entry) => entry.isIntersecting);
+          if (anyVisible) {
+            setIsBookingActive(true);
+            setMobileSupportOpen(false);
+          } else {
+            const activeTag = document.activeElement;
+            const inBooking = activeTag && (
+              activeTag.closest("#booking-quote-engine") ||
+              activeTag.closest("#booking-bar")
+            );
+            if (!inBooking && !window.location.pathname.includes("/booking")) {
+              setIsBookingActive(false);
+            }
+          }
+        },
+        { threshold: 0.05 }
+      );
+
+      bookingElements.forEach((el) => observer?.observe(el));
+    }
+
+    return () => {
+      window.removeEventListener("royal12_booking_mode", handleBookingMode);
+      if (observer) observer.disconnect();
+    };
+  }, []);
+
+  // Scroll-triggered prompt guard
+  // Strictly disabled on mobile devices (< 768px) and never shown during booking
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    // Completely disable on mobile devices
+    if (window.innerWidth < 768) {
+      return;
+    }
 
     if (sessionStorage.getItem("royal12_scroll_prompt_shown") === "true") {
       return;
@@ -134,13 +202,16 @@ export default function AskRoyal12Chat() {
     };
 
     const handleScroll = () => {
+      // Re-verify mobile check dynamically on resize/scroll
+      if (window.innerWidth < 768) return;
+
       if (sessionStorage.getItem("royal12_scroll_prompt_shown") === "true") {
         window.removeEventListener("scroll", handleScroll);
         return;
       }
 
       if (window.scrollY > 450) {
-        if (!isInputActive() && !isOpen) {
+        if (!isInputActive() && !isOpen && !isBookingActive) {
           setShowScrollPrompt(true);
           sessionStorage.setItem("royal12_scroll_prompt_shown", "true");
           window.removeEventListener("scroll", handleScroll);
@@ -150,7 +221,7 @@ export default function AskRoyal12Chat() {
 
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [isOpen]);
+  }, [isOpen, isBookingActive]);
 
   const quickPrompts = [
     "Car & Fleet Details",
@@ -290,13 +361,12 @@ export default function AskRoyal12Chat() {
 
   return (
     <>
-      {/* Scroll-Triggered Proactive Concierge Popover */}
-      {/* Positioned cleanly ABOVE the floating dock so it never collides or overlaps */}
-      {showScrollPrompt && !isOpen && (
+      {/* Scroll-Triggered Proactive Concierge Popover (Desktop only - strictly disabled on mobile & during booking) */}
+      {showScrollPrompt && !isOpen && !isBookingActive && (
         <aside
           role="complementary"
           aria-label="Concierge Assistance"
-          className="fixed bottom-[86px] right-3 sm:bottom-[92px] sm:right-6 z-40 max-w-[320px] sm:max-w-sm rounded-2xl bg-[var(--bg-modal)]/95 border border-[var(--accent-gold)]/40 p-4 shadow-[var(--shadow-luxury)] backdrop-blur-xl animate-in fade-in slide-in-from-bottom-4 duration-300"
+          className="hidden sm:block fixed bottom-[92px] right-6 z-40 max-w-sm rounded-2xl bg-[var(--bg-modal)]/95 border border-[var(--accent-gold)]/40 p-4 shadow-[var(--shadow-luxury)] backdrop-blur-xl animate-in fade-in slide-in-from-bottom-4 duration-300"
         >
           <div className="flex items-start justify-between gap-2.5">
             <div className="flex items-start gap-2.5">
@@ -355,56 +425,165 @@ export default function AskRoyal12Chat() {
       {/* Floating Side Dock (Visible when Chat is Closed) */}
       {!isOpen && (
         <>
-          {/* 1. Mobile View: Unified, sleek bottom action dock */}
-          <div className="sm:hidden fixed bottom-3 left-3 right-3 z-50 p-2 rounded-2xl bg-[var(--bg-modal)]/95 backdrop-blur-2xl border border-[var(--border-subtle)] shadow-[var(--shadow-luxury)] flex items-center justify-between gap-1.5 animate-in fade-in slide-in-from-bottom-2 duration-300">
-            {/* 1. AI Bot */}
-            <button
-              type="button"
-              onClick={() => setIsOpen(true)}
-              className="flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-gradient-to-b from-[var(--bg-secondary)] to-[var(--bg-card)] border border-[var(--accent-gold)]/50 active:scale-95 transition-transform cursor-pointer"
-            >
-              <div className="relative">
-                <AiBotLogo className="w-5 h-5 text-[var(--accent-gold)]" />
-                <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-              </div>
-              <span className="text-[10px] font-black uppercase text-[var(--accent-gold)] mt-0.5 tracking-tight">AI Bot</span>
-            </button>
+          {/* 1. Mobile View: Single Compact Floating Support Button & Popover (Hidden during booking) */}
+          {!isBookingActive && (
+            <div className="sm:hidden">
+              {/* Dimmed backdrop when support menu is open */}
+              {mobileSupportOpen && (
+                <div
+                  onClick={() => setMobileSupportOpen(false)}
+                  className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
+                  aria-hidden="true"
+                />
+              )}
 
-            {/* 2. WhatsApp */}
-            <a
-              href="https://wa.me/14372149283?text=Hello%20Royal%20Twelve%20Limo%2C%20I%20would%20like%20to%20inquire%20about%20a%20luxury%20chauffeur%20booking."
-              target="_blank"
-              rel="noopener noreferrer"
-              className="whatsapp-dock-btn flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-[#0E1F18] border border-[#25D366]/40 text-[#25D366] active:scale-95 transition-all"
-              title="Chat on WhatsApp"
-            >
-              <WhatsAppLogo className="w-5 h-5" />
-              <span className="whatsapp-dock-label text-[10px] font-bold text-[#25D366] mt-0.5 tracking-tight">WhatsApp</span>
-            </a>
+              {/* Expanded Action Menu with all 4 Contact Channels */}
+              {mobileSupportOpen && (
+                <div
+                  className="fixed bottom-[calc(env(safe-area-inset-bottom,16px)+72px)] right-4 z-50 w-72 rounded-2xl bg-[var(--bg-modal)]/98 border border-[var(--accent-gold)]/50 shadow-[var(--shadow-luxury)] p-3 backdrop-blur-2xl animate-in fade-in zoom-in-95 slide-in-from-bottom-4 duration-200"
+                  role="dialog"
+                  aria-label="Contact & Concierge Options"
+                >
+                  {/* Menu Header with close button */}
+                  <div className="flex items-center justify-between pb-2 mb-2 border-b border-[var(--border-subtle)] px-1">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                      <span className="text-xs font-black uppercase tracking-wider text-[var(--accent-gold)]">
+                        Royal 12 VIP Support
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setMobileSupportOpen(false)}
+                      className="p-1 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors cursor-pointer"
+                      aria-label="Close support menu"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
 
-            {/* 3. Gmail */}
-            <a
-              href="mailto:royaltwelve.ca@gmail.com"
-              className="flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] active:scale-95 transition-transform"
-              title="Email Dispatch"
-            >
-              <GmailLogo className="w-5 h-5" />
-              <span className="text-[10px] font-semibold text-[var(--text-secondary)] mt-0.5 tracking-tight">Gmail</span>
-            </a>
+                  {/* 4 Existing Contact Options */}
+                  <div className="space-y-1.5">
+                    {/* 1. AI Concierge Bot */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileSupportOpen(false);
+                        setIsOpen(true);
+                      }}
+                      className="w-full flex items-center gap-3 p-2.5 rounded-xl bg-gradient-to-r from-[var(--bg-secondary)] to-[var(--bg-card)] border border-[var(--accent-gold)]/40 hover:border-[var(--accent-gold)] text-left transition-all cursor-pointer group active:scale-[0.98]"
+                    >
+                      <div className="relative flex items-center justify-center w-9 h-9 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent-gold)]/40 flex-shrink-0">
+                        <AiBotLogo className="w-5 h-5 text-[var(--accent-gold)]" />
+                        <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
+                        <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-cyan-400" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-black uppercase text-[var(--text-primary)] group-hover:text-[var(--accent-gold)] transition-colors">
+                            AI Chauffeur Bot
+                          </span>
+                          <span className="text-[9px] font-bold uppercase tracking-wider text-cyan-400 bg-cyan-500/10 px-1.5 py-0.5 rounded-full">
+                            24/7 Live
+                          </span>
+                        </div>
+                        <p className="text-[10px] text-[var(--text-secondary)] truncate">
+                          Instant answers, fleet specs & FAQ
+                        </p>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-[var(--accent-gold)]/60 group-hover:translate-x-0.5 transition-transform" />
+                    </button>
 
-            {/* 4. Direct Call */}
-            <a
-              href="tel:+14372149283"
-              className="flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-emerald-400 active:scale-95 transition-transform"
-              title="Call 24/7 Dispatch"
-            >
-              <div className="relative">
-                <Phone className="w-4 h-4 text-emerald-400" />
-                <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-              </div>
-              <span className="text-[10px] font-bold text-[var(--text-primary)] mt-0.5 tracking-tight">Call 24/7</span>
-            </a>
-          </div>
+                    {/* 2. WhatsApp Direct */}
+                    <a
+                      href="https://wa.me/14372149283?text=Hello%20Royal%20Twelve%20Limo%2C%20I%20would%20like%20to%20inquire%20about%20a%20luxury%20chauffeur%20booking."
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setMobileSupportOpen(false)}
+                      className="whatsapp-dock-btn w-full flex items-center gap-3 p-2.5 rounded-xl bg-[#0E1F18] border border-[#25D366]/40 hover:border-[#25D366] text-left transition-all group active:scale-[0.98]"
+                      title="Chat on WhatsApp"
+                    >
+                      <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-[#25D366]/15 border border-[#25D366]/30 flex-shrink-0">
+                        <WhatsAppLogo className="w-5 h-5 text-[#25D366]" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <span className="whatsapp-dock-label text-xs font-bold text-[#25D366] block">
+                          WhatsApp Direct
+                        </span>
+                        <p className="text-[10px] text-[#25D366]/80 truncate">
+                          Chat with Chauffeur Dispatch
+                        </p>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-[#25D366]/60 group-hover:translate-x-0.5 transition-transform" />
+                    </a>
+
+                    {/* 3. Official Gmail */}
+                    <a
+                      href="mailto:royaltwelve.ca@gmail.com"
+                      onClick={() => setMobileSupportOpen(false)}
+                      className="w-full flex items-center gap-3 p-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] hover:border-[#EA4335]/60 text-left transition-all group active:scale-[0.98]"
+                      title="Email Dispatch"
+                    >
+                      <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] flex-shrink-0">
+                        <GmailLogo className="w-5 h-5" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <span className="text-xs font-bold text-[var(--text-primary)] group-hover:text-[#EA4335] transition-colors block">
+                          Gmail Dispatch
+                        </span>
+                        <p className="text-[10px] text-[var(--text-secondary)] truncate">
+                          royaltwelve.ca@gmail.com
+                        </p>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-[var(--text-secondary)] group-hover:translate-x-0.5 transition-transform" />
+                    </a>
+
+                    {/* 4. Direct Call 24/7 */}
+                    <a
+                      href="tel:+14372149283"
+                      onClick={() => setMobileSupportOpen(false)}
+                      className="w-full flex items-center gap-3 p-2.5 rounded-xl bg-[var(--bg-secondary)] border border-emerald-500/40 hover:border-emerald-500 text-left transition-all group active:scale-[0.98]"
+                      title="Call 24/7 Dispatch"
+                    >
+                      <div className="relative flex items-center justify-center w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex-shrink-0 text-emerald-400">
+                        <Phone className="w-4 h-4 text-emerald-400" />
+                        <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <span className="text-xs font-bold text-emerald-400 block">
+                          Call 24/7 Direct
+                        </span>
+                        <p className="text-[10px] text-[var(--text-secondary)] truncate">
+                          +1 (437) 214-9283
+                        </p>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-emerald-400/60 group-hover:translate-x-0.5 transition-transform" />
+                    </a>
+                  </div>
+                </div>
+              )}
+
+              {/* The Single Compact Floating Support Button */}
+              <button
+                type="button"
+                onClick={() => setMobileSupportOpen((prev) => !prev)}
+                className={`mobile-support-trigger fixed bottom-[calc(env(safe-area-inset-bottom,16px)+16px)] right-4 z-40 flex items-center justify-center w-12 h-12 rounded-full bg-gradient-to-br from-[var(--bg-modal)] to-[var(--bg-card)] border border-[var(--accent-gold)] shadow-[var(--shadow-luxury)] ring-2 ring-[var(--accent-gold)]/20 active:scale-90 transition-all cursor-pointer ${
+                  mobileSupportOpen ? "rotate-90 bg-[var(--accent-gold)] text-black" : "text-[var(--accent-gold)]"
+                }`}
+                aria-label={mobileSupportOpen ? "Close Support Menu" : "Open Concierge Support"}
+                aria-expanded={mobileSupportOpen}
+              >
+                {mobileSupportOpen ? (
+                  <X className="w-5 h-5 text-[var(--text-primary)]" />
+                ) : (
+                  <div className="relative flex items-center justify-center">
+                    <Headphones className="w-5 h-5 text-[var(--accent-gold)]" />
+                    <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[var(--bg-card)]" />
+                  </div>
+                )}
+              </button>
+            </div>
+          )}
 
           {/* 2. Desktop View: Sleek Floating Command Dock on Bottom-Right */}
           <div className="hidden sm:flex items-center gap-2 fixed bottom-6 right-6 z-50 p-2 rounded-full bg-[var(--bg-modal)]/95 backdrop-blur-2xl border border-[var(--border-subtle)] shadow-[var(--shadow-luxury)] ring-1 ring-white/10 transition-all duration-300">

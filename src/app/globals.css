@@ -961,3 +961,88 @@ html.light-mode .booking-trust-strip > div {
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
 }
 
+/* =========================================================================
+   MOBILE RESPONSIVENESS, SAFE AREA & DISTRACTION-FREE BOOKING
+   ========================================================================= */
+
+/* Safe Area Insets for modern iOS & Android devices */
+:root {
+  --safe-area-top: env(safe-area-inset-top, 0px);
+  --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-area-left: env(safe-area-inset-left, 0px);
+  --safe-area-right: env(safe-area-inset-right, 0px);
+}
+
+/* Prevent horizontal overflow across all mobile viewports while preserving sticky elements */
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+/* Fixed Navbar scroll padding & section scroll margins to avoid sticky header overlaps */
+html {
+  scroll-padding-top: 5.5rem;
+}
+
+@media (min-width: 768px) {
+  html {
+    scroll-padding-top: 6.5rem;
+  }
+}
+
+#booking-quote-engine,
+#booking-bar,
+#hero-section,
+#fleet-section,
+#services-section,
+#rates-section,
+#contact-section,
+#about-section,
+section[id] {
+  scroll-margin-top: 5.5rem;
+}
+
+@media (min-width: 768px) {
+  #booking-quote-engine,
+  #booking-bar,
+  #hero-section,
+  #fleet-section,
+  #services-section,
+  #rates-section,
+  #contact-section,
+  #about-section,
+  section[id] {
+    scroll-margin-top: 6.5rem;
+  }
+}
+
+/* Distraction-Free Booking: hide floating support icon, menu & auto-popups during mobile booking flow */
+@media (max-width: 767px) {
+  body.booking-mode-active .mobile-support-trigger,
+  body.booking-mode-active [role="dialog"][aria-label="Contact & Concierge Options"],
+  body.booking-mode-active aside[aria-label="Concierge Assistance"] {
+    display: none !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+}
+
+/* Day Mode styling for mobile support menu */
+html[data-theme="day"] [role="dialog"][aria-label="Contact & Concierge Options"],
+html.day [role="dialog"][aria-label="Contact & Concierge Options"],
+html.light-mode [role="dialog"][aria-label="Contact & Concierge Options"] {
+  background-color: #FFFFFF !important;
+  border-color: rgba(179, 142, 56, 0.4) !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.15), 0 0 20px rgba(179, 142, 56, 0.15) !important;
+}
+
+html[data-theme="day"] .mobile-support-trigger,
+html.day .mobile-support-trigger,
+html.light-mode .mobile-support-trigger {
+  background: #FFFFFF !important;
+  border-color: #B38E38 !important;
+  color: #B38E38 !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12), 0 0 12px rgba(179, 142, 56, 0.25) !important;
+}
+
