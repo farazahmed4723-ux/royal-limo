@@ -138,39 +138,50 @@ export default function AskRoyal12Chat() {
       setIsBookingActive(true);
     }
 
-    // Observer for booking engines & hero booking strip
-    const bookingElements = [
-      document.getElementById("booking-quote-engine"),
-      document.getElementById("booking-bar"),
-    ].filter(Boolean) as HTMLElement[];
-
+    // Dedicated booking engine intersection observer
+    const bookingEngine = document.getElementById("booking-quote-engine");
     let observer: IntersectionObserver | null = null;
-    if (bookingElements.length > 0) {
+    if (bookingEngine) {
       observer = new IntersectionObserver(
-        (entries) => {
-          const anyVisible = entries.some((entry) => entry.isIntersecting);
-          if (anyVisible) {
-            setIsBookingActive(true);
+        ([entry]) => {
+          setIsBookingActive(entry.isIntersecting);
+          if (entry.isIntersecting) {
             setMobileSupportOpen(false);
-          } else {
-            const activeTag = document.activeElement;
-            const inBooking = activeTag && (
-              activeTag.closest("#booking-quote-engine") ||
-              activeTag.closest("#booking-bar")
-            );
-            if (!inBooking && !window.location.pathname.includes("/booking")) {
-              setIsBookingActive(false);
-            }
           }
         },
         { threshold: 0.05 }
       );
-
-      bookingElements.forEach((el) => observer?.observe(el));
+      observer.observe(bookingEngine);
     }
+
+    // Hide floating support while typing inside hero or engine form inputs
+    const handleFocusIn = (e: FocusEvent) => {
+      const target = e.target as HTMLElement;
+      if (target?.closest("#booking-quote-engine") || target?.closest("#booking-bar")) {
+        setIsBookingActive(true);
+      }
+    };
+
+    const handleFocusOut = () => {
+      if (!window.location.pathname.includes("/booking")) {
+        const bq = document.getElementById("booking-quote-engine");
+        if (bq) {
+          const rect = bq.getBoundingClientRect();
+          const inView = rect.top < window.innerHeight && rect.bottom > 0;
+          setIsBookingActive(inView);
+        } else {
+          setIsBookingActive(false);
+        }
+      }
+    };
+
+    document.addEventListener("focusin", handleFocusIn);
+    document.addEventListener("focusout", handleFocusOut);
 
     return () => {
       window.removeEventListener("royal12_booking_mode", handleBookingMode);
+      document.removeEventListener("focusin", handleFocusIn);
+      document.removeEventListener("focusout", handleFocusOut);
       if (observer) observer.disconnect();
     };
   }, []);
