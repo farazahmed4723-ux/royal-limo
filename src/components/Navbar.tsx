@@ -102,12 +102,12 @@ export default function Navbar() {
             <Royal12Logo className="flex-shrink-0" />
 
             {/* Desktop Navigation */}
-            <nav className="hidden xl:flex items-center justify-center gap-3 2xl:gap-5 min-w-0">
+            <nav className="hidden xl:flex items-center justify-center gap-2.5 2xl:gap-5 min-w-0 px-2">
               {navLinks.map((link) => (
                 <Link
                   key={link.label}
                   href={link.href}
-                  className="text-xs 2xl:text-[13px] font-medium text-[var(--text-primary)]/85 hover:text-[var(--accent-gold)] transition-colors relative group py-1 text-center leading-tight"
+                  className="text-[11px] 2xl:text-[13px] font-medium text-[var(--text-primary)]/85 hover:text-[var(--accent-gold)] transition-colors relative group py-1 text-center leading-tight"
                 >
                   {link.label}
                   <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-[var(--accent-gold)] transition-all duration-300 group-hover:w-full" />
