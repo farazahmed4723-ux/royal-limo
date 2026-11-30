@@ -26,7 +26,7 @@ export default function HowItWorksSection() {
     {
       number: "04",
       title: "Select Payment Preference",
-      description: "Pay securely via Stripe (Credit/Debit/Apple Pay), PayPal, or Interac e-Transfer.",
+      description: "Pay via Interac e-Transfer (royaltwelve.ca@gmail.com) or In-Person when your chauffeur arrives.",
       icon: CreditCard,
     },
     {

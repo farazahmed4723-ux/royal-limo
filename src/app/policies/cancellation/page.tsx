@@ -80,13 +80,10 @@ export default function CancellationPolicyPage() {
             </h3>
             <ul className="list-disc pl-5 space-y-2">
               <li>
-                <strong>Credit & Debit Cards (Stripe):</strong> Refunds are processed back to the original card within 5 to 10 business days according to standard banking processing schedules.
-              </li>
-              <li>
-                <strong>PayPal:</strong> Refunds are processed directly to the customer&apos;s PayPal account within 24 to 48 business hours.
-              </li>
-              <li>
                 <strong>Interac e-Transfer:</strong> Eligible refund amounts will be sent via direct Interac e-Transfer from <code className="text-[var(--accent-gold)]">royaltwelve.ca@gmail.com</code> following manual administrative verification against the company&apos;s business account.
+              </li>
+              <li>
+                <strong>In-Person Reservations:</strong> For reservations designated for In-Person settlement upon arrival, no advance card charge is held; standard 24-hour notice applies prior to scheduled pickup.
               </li>
             </ul>
           </section>

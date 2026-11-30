@@ -134,8 +134,9 @@ export default function AskRoyal12Chat() {
 
     window.addEventListener("royal12_booking_mode", handleBookingMode);
 
+    let bookingInitTimer: ReturnType<typeof setTimeout> | null = null;
     if (window.location.pathname.includes("/booking")) {
-      setIsBookingActive(true);
+      bookingInitTimer = setTimeout(() => setIsBookingActive(true), 0);
     }
 
     // Dedicated booking engine intersection observer
@@ -179,6 +180,7 @@ export default function AskRoyal12Chat() {
     document.addEventListener("focusout", handleFocusOut);
 
     return () => {
+      if (bookingInitTimer) clearTimeout(bookingInitTimer);
       window.removeEventListener("royal12_booking_mode", handleBookingMode);
       document.removeEventListener("focusin", handleFocusIn);
       document.removeEventListener("focusout", handleFocusOut);
@@ -319,15 +321,16 @@ export default function AskRoyal12Chat() {
     } else if (
       lower.includes("pay") ||
       lower.includes("interac") ||
-      lower.includes("stripe") ||
-      lower.includes("paypal") ||
+      lower.includes("cash") ||
+      lower.includes("in-person") ||
+      lower.includes("in person") ||
       lower.includes("rate") ||
       lower.includes("fare") ||
       lower.includes("price") ||
       lower.includes("cost")
     ) {
       reply =
-        "We support Stripe (Visa/Mastercard/Amex/Apple Pay), PayPal, and direct Interac e-Transfer to royaltwelve.ca@gmail.com. Fares start at a transparent flat rate with Ontario HST (13%) included and optional gratuity.";
+        "We accept direct Interac e-Transfer to royaltwelve.ca@gmail.com or convenient In-Person payment when your chauffeur arrives at pickup. No credit card is required. Fares start at a transparent flat rate with Ontario HST (13%) included.";
       action = {
         type: "book",
         label: "Calculate Live Route & Fare",

@@ -43,7 +43,7 @@ export default function TermsPage() {
           <section className="space-y-3">
             <h2 className="font-display text-xl font-bold text-[var(--text-primary)]">3. Fares and Payment Terms</h2>
             <p>
-              Quoted fares include applicable distance-based fees, Ontario Harmonized Sales Tax (HST 13%), and optional customer gratuities. Royal 12 accepts payments through Stripe, PayPal, and Canadian Interac e-Transfer to royaltwelve.ca@gmail.com.
+              Quoted fares include applicable distance-based fees, Ontario Harmonized Sales Tax (HST 13%), and optional customer gratuities. Royal 12 accepts Canadian Interac e-Transfer to royaltwelve.ca@gmail.com as well as direct In-Person settlement upon chauffeur arrival.
             </p>
           </section>
 

@@ -115,7 +115,7 @@ export default function RootLayout({
       },
     ],
     currenciesAccepted: "CAD",
-    paymentAccepted: "Credit Card, Debit Card, Interac e-Transfer",
+    paymentAccepted: "Interac e-Transfer, In-Person Payment, Cash",
   };
 
   const gaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || "G-XXXXXXXXXX";

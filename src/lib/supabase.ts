@@ -51,7 +51,7 @@ export interface BookingSubmissionData {
   flightNumber?: string;
   specialRequests?: string;
   fareAmount: number;
-  paymentMethod: "stripe" | "paypal" | "interac";
+  paymentMethod: "interac" | "in-person" | string;
   bookingRef: string;
   userId: string;
 }

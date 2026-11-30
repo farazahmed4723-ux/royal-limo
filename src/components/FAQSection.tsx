@@ -26,7 +26,7 @@ export default function FAQSection() {
     {
       question: "Which payment methods are accepted?",
       answer:
-        "We accept all major credit and debit cards (Visa, Mastercard, American Express, Apple Pay, Google Pay) securely processed via Stripe; official PayPal Business Checkout; and Interac e-Transfer sent to royaltwelve.ca@gmail.com. For Interac payments, reservations remain 'Pending Verification' until verified against the company bank account.",
+        "We accept Interac e-Transfer sent directly to royaltwelve.ca@gmail.com, as well as direct In-Person payment when you meet your chauffeur at pickup. No credit card is required to request or confirm your reservation.",
     },
     {
       question: "Is gratuity (tip) mandatory?",

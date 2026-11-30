@@ -6,7 +6,6 @@ import {
   Clock,
   Car,
   Receipt,
-  CreditCard,
   CheckCircle2,
   AlertCircle,
   Copy,
@@ -15,6 +14,7 @@ import {
   Plane,
   Lock,
   UserCheck,
+  Banknote,
 } from "lucide-react";
 import { BookingData } from "./BookingWidget";
 import InteractiveRouteMap from "./InteractiveRouteMap";
@@ -114,7 +114,7 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
   const [customTip, setCustomTip] = useState("");
   const [couponCode, setCouponCode] = useState("");
   const [couponApplied, setCouponApplied] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<"stripe" | "paypal" | "interac">("stripe");
+  const [paymentMethod, setPaymentMethod] = useState<"interac" | "in-person">("interac");
     const [copiedEmail, setCopiedEmail] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [bookingRef, setBookingRef] = useState("R12-784920");
@@ -857,15 +857,15 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                   {pickup} → {dropoff}
                 </span>
               </div>
-              <div className="flex justify-between pb-2 border-b border-[var(--border-subtle)]">
+              <div className="flex justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]">
                 <span className="text-[var(--text-secondary)]">Schedule:</span>
-                <span className="text-[var(--text-primary)] font-medium">
+                <span className="text-right text-[var(--text-primary)] font-medium">
                   {date} at {time} ({tripDurationMin} min • {tripDistanceKm} km)
                 </span>
               </div>
-              <div className="flex justify-between pb-2 border-b border-[var(--border-subtle)]">
+              <div className="flex justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]">
                 <span className="text-[var(--text-secondary)]">Passenger:</span>
-                <span className="text-[var(--text-primary)] font-medium">
+                <span className="text-right text-[var(--text-primary)] font-medium">
                   {customerName} ({passengers} Pax, {luggage} Bags)
                 </span>
               </div>
@@ -907,22 +907,16 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
               <div className="space-y-3">
                 {[
                   {
-                    id: "stripe",
-                    title: "Credit / Debit Card (Stripe)",
-                    desc: "Visa, MasterCard, American Express, Apple Pay, Google Pay",
-                    icon: CreditCard,
-                  },
-                  {
-                    id: "paypal",
-                    title: "PayPal Business Checkout",
-                    desc: "Pay securely with your PayPal account or PayPal Credit",
-                    icon: CreditCard,
-                  },
-                  {
                     id: "interac",
-                    title: "Interac e-Transfer (Canada)",
-                    desc: "Send transfer directly to royaltwelve.ca@gmail.com",
+                    title: "Interac e-Transfer (Email)",
+                    desc: "Send Interac e-Transfer directly to royaltwelve.ca@gmail.com",
                     icon: Receipt,
+                  },
+                  {
+                    id: "in-person",
+                    title: "Pay In-Person (On Arrival / Pickup)",
+                    desc: "Pay directly in person when your chauffeur arrives at pickup",
+                    icon: Banknote,
                   },
                 ].map((m) => (
                   <label
@@ -938,10 +932,10 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                       name="paymentMethod"
                       value={m.id}
                       checked={paymentMethod === m.id}
-                      onChange={() => setPaymentMethod(m.id as "stripe" | "paypal" | "interac")}
+                      onChange={() => setPaymentMethod(m.id as "interac" | "in-person")}
                       className="mt-1 text-[var(--accent-gold)] focus:ring-[var(--accent-gold)]"
                     />
-                    <div>
+                    <div className="flex-1 min-w-0">
                       <div className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">{m.title}</div>
                       <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">{m.desc}</div>
                     </div>
@@ -953,14 +947,14 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
             {/* Interac Specific Instructions */}
             {paymentMethod === "interac" && (
               <div className="p-5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] space-y-4 mb-6">
-                <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
                   <span className="text-xs font-semibold text-[var(--text-primary)]">Interac Recipient:</span>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-[var(--accent-gold)]">royaltwelve.ca@gmail.com</span>
+                    <span className="text-xs font-bold text-[var(--accent-gold)] break-all">royaltwelve.ca@gmail.com</span>
                     <button
                       type="button"
                       onClick={copyInteracEmail}
-                      className="p-1 rounded bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--accent-gold)]"
+                      className="p-1 rounded bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--accent-gold)] cursor-pointer"
                       title="Copy email"
                     >
                       <Copy className="w-3.5 h-3.5" />
@@ -975,6 +969,28 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                   <p>3. Include booking reference <strong>{bookingRef}</strong> in the transfer message memo.</p>
                   <p className="text-[11px] text-[var(--accent-gold)] font-medium">
                     * Note: Payment status will be set to &quot;Pending Verification&quot; and confirmed manually by admin against the company bank account.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* In-Person Payment Instructions */}
+            {paymentMethod === "in-person" && (
+              <div className="p-5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] space-y-3 mb-6">
+                <div className="flex items-center gap-2 pb-2 border-b border-[var(--border-subtle)]">
+                  <Banknote className="w-4 h-4 text-[var(--accent-gold)]" />
+                  <span className="text-xs font-bold text-[var(--text-primary)]">
+                    In-Person Settlement Upon Chauffeur Arrival
+                  </span>
+                </div>
+                <div className="text-xs text-[var(--text-secondary)] space-y-1.5">
+                  <p>
+                    No upfront payment or credit card is required now. Reserve your chauffeur today and pay{" "}
+                    <strong className="text-[var(--text-primary)]">${finalPayableTotal.toFixed(2)} CAD</strong> directly
+                    in person when you meet your chauffeur at pickup.
+                  </p>
+                  <p className="text-[11px] text-[var(--accent-gold)] font-medium">
+                    * Your reservation will be reviewed and confirmed by Royal 12 Dispatch via phone &amp; email.
                   </p>
                 </div>
               </div>
@@ -1082,11 +1098,17 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
               </div>
               <div className="flex justify-between text-[var(--text-secondary)]">
                 <span>Payment Method:</span>
-                <span className="uppercase text-[var(--text-primary)] font-medium">{paymentMethod}</span>
+                <span className="text-[var(--text-primary)] font-medium">
+                  {paymentMethod === "interac"
+                    ? "Interac e-Transfer (royaltwelve.ca@gmail.com)"
+                    : "In-Person Payment (Upon Arrival / Pickup)"}
+                </span>
               </div>
               <div className="flex justify-between text-[var(--text-secondary)]">
                 <span>Payment Status:</span>
-                <span className="text-amber-500 font-semibold">Pending Admin Verification</span>
+                <span className="text-amber-500 font-semibold">
+                  {paymentMethod === "interac" ? "Pending Interac Verification" : "Pay In-Person on Arrival"}
+                </span>
               </div>
               <div className="flex justify-between pt-2 border-t border-[var(--border-subtle)] text-sm font-bold text-[var(--text-primary)]">
                 <span>Quoted Total:</span>

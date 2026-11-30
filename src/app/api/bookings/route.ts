@@ -113,7 +113,7 @@ export async function POST(req: Request) {
       flightNumber,
       specialRequests,
       fareAmount: resolvedFareAmount,
-      paymentMethod: paymentMethod || "stripe",
+      paymentMethod: paymentMethod || "interac",
     });
 
     return NextResponse.json({

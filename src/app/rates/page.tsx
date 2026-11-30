@@ -46,7 +46,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: "What payment methods are accepted?",
     answer:
-      "We accept major credit cards (Visa, MasterCard, American Express), debit cards, and Interac e-Transfers. Detailed digital receipts are automatically emailed upon trip completion.",
+      "We accept Canadian Interac e-Transfer sent to royaltwelve.ca@gmail.com and direct In-Person payment when your chauffeur arrives at pickup. Detailed digital receipts are automatically emailed upon trip completion.",
   },
 ];
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   MapPin,
   Calendar,
@@ -51,6 +51,17 @@ export default function BookingWidget({ onFindRide }: BookingWidgetProps) {
   const serviceType = "One-Way Transfer";
   const [isLocating, setIsLocating] = useState(false);
   const [activeInput, setActiveInput] = useState<"pickup" | "dropoff" | null>(null);
+  const bookingWidgetRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (bookingWidgetRef.current && !bookingWidgetRef.current.contains(event.target as Node)) {
+        setActiveInput(null);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   // Set default and min date asynchronously to satisfy React hooks & Next.js 16 prerender
   useEffect(() => {
@@ -190,7 +201,7 @@ export default function BookingWidget({ onFindRide }: BookingWidgetProps) {
   };
 
   return (
-    <div className="relative w-full max-w-xl mx-auto rounded-3xl p-[1px] bg-gradient-to-b from-[var(--border-subtle)] via-[var(--border-subtle)]/50 to-[var(--bg-secondary)] shadow-2xl shadow-black/40">
+    <div ref={bookingWidgetRef} className="relative w-full max-w-xl mx-auto rounded-3xl p-[1px] bg-gradient-to-b from-[var(--border-subtle)] via-[var(--border-subtle)]/50 to-[var(--bg-secondary)] shadow-2xl shadow-black/40">
       <div className="relative rounded-[23px] bg-[var(--bg-card)]/95 backdrop-blur-2xl p-6 sm:p-7 text-[var(--text-primary)] border border-[var(--border-subtle)]">
         {/* Top Header Card */}
         <div className="flex items-center justify-between pb-5 border-b border-[var(--border-subtle)]">
@@ -247,8 +258,8 @@ export default function BookingWidget({ onFindRide }: BookingWidgetProps) {
 
             {/* Live Google Places & Quick Suggestions Dropdown */}
             {activeInput === "pickup" && pickup.length >= 2 && liveSuggestions.length > 0 && (
-              <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-[var(--bg-modal)] border border-[var(--border-subtle)] rounded-xl shadow-2xl p-2 max-h-48 overflow-y-auto">
-                <div className="text-[10px] uppercase tracking-wider text-[var(--accent-gold)] px-2 py-1 font-semibold">
+              <div className="booking-dropdown-menu absolute top-full left-0 right-0 z-30 mt-1 border rounded-xl shadow-2xl p-2 max-h-56 overflow-y-auto">
+                <div className="dropdown-header text-[10px] uppercase tracking-wider px-2 py-1 font-semibold">
                   Google Places Results
                 </div>
                 {liveSuggestions.map((sug) => (
@@ -259,17 +270,22 @@ export default function BookingWidget({ onFindRide }: BookingWidgetProps) {
                       setPickup(sug.fullText || sug.mainText);
                       setActiveInput(null);
                     }}
-                    className="w-full text-left text-xs px-2.5 py-1.5 rounded-lg text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] hover:text-[var(--accent-gold)] transition-colors flex items-center gap-2"
+                    className="dropdown-item w-full min-w-0 text-left text-xs px-2.5 py-2 rounded-lg transition-colors flex items-start gap-2 cursor-pointer"
                   >
-                    <MapPin className="w-3.5 h-3.5 text-[var(--accent-gold)]/70 flex-shrink-0" />
-                    <span className="truncate">{sug.fullText || sug.mainText}</span>
+                    <MapPin className="dropdown-item-icon w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+                    <div className="flex flex-col min-w-0 text-left">
+                      <span className="dropdown-item-text font-medium leading-snug break-words">{sug.mainText || sug.fullText}</span>
+                      {sug.secondaryText && (
+                        <span className="dropdown-item-subtext text-[11px] leading-snug break-words">{sug.secondaryText}</span>
+                      )}
+                    </div>
                   </button>
                 ))}
               </div>
             )}
             {activeInput === "pickup" && !pickup && (
-              <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-[var(--bg-modal)] border border-[var(--border-subtle)] rounded-xl shadow-2xl p-2 max-h-48 overflow-y-auto">
-                <div className="text-[10px] uppercase tracking-wider text-[var(--text-secondary)] px-2 py-1 font-semibold">
+              <div className="booking-dropdown-menu absolute top-full left-0 right-0 z-30 mt-1 border rounded-xl shadow-2xl p-2 max-h-56 overflow-y-auto">
+                <div className="dropdown-header text-[10px] uppercase tracking-wider px-2 py-1 font-semibold">
                   Popular GTA Pickup Spots
                 </div>
                 {popularLocations.map((loc) => (
@@ -280,10 +296,10 @@ export default function BookingWidget({ onFindRide }: BookingWidgetProps) {
                       setPickup(loc);
                       setActiveInput(null);
                     }}
-                    className="w-full text-left text-xs px-2.5 py-1.5 rounded-lg text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] hover:text-[var(--accent-gold)] transition-colors flex items-center gap-2"
+                    className="dropdown-item w-full min-w-0 text-left text-xs px-2.5 py-2 rounded-lg transition-colors flex items-start gap-2 cursor-pointer"
                   >
-                    <MapPin className="w-3.5 h-3.5 text-[var(--accent-gold)]/70 flex-shrink-0" />
-                    <span className="truncate">{loc}</span>
+                    <MapPin className="dropdown-item-icon w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+                    <span className="dropdown-item-text leading-snug break-words min-w-0">{loc}</span>
                   </button>
                 ))}
               </div>
@@ -335,8 +351,8 @@ export default function BookingWidget({ onFindRide }: BookingWidgetProps) {
 
             {/* Live Google Places & Quick Suggestions Dropdown */}
             {activeInput === "dropoff" && dropoff.length >= 2 && liveSuggestions.length > 0 && (
-              <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-[var(--bg-modal)] border border-[var(--border-subtle)] rounded-xl shadow-2xl p-2 max-h-48 overflow-y-auto">
-                <div className="text-[10px] uppercase tracking-wider text-[var(--accent-gold)] px-2 py-1 font-semibold">
+              <div className="booking-dropdown-menu absolute top-full left-0 right-0 z-30 mt-1 border rounded-xl shadow-2xl p-2 max-h-56 overflow-y-auto">
+                <div className="dropdown-header text-[10px] uppercase tracking-wider px-2 py-1 font-semibold">
                   Google Places Results
                 </div>
                 {liveSuggestions.map((sug) => (
@@ -347,17 +363,22 @@ export default function BookingWidget({ onFindRide }: BookingWidgetProps) {
                       setDropoff(sug.fullText || sug.mainText);
                       setActiveInput(null);
                     }}
-                    className="w-full text-left text-xs px-2.5 py-1.5 rounded-lg text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] hover:text-[var(--accent-gold)] transition-colors flex items-center gap-2"
+                    className="dropdown-item w-full min-w-0 text-left text-xs px-2.5 py-2 rounded-lg transition-colors flex items-start gap-2 cursor-pointer"
                   >
-                    <MapPin className="w-3.5 h-3.5 text-[var(--accent-gold)]/70 flex-shrink-0" />
-                    <span className="truncate">{sug.fullText || sug.mainText}</span>
+                    <MapPin className="dropdown-item-icon w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+                    <div className="flex flex-col min-w-0 text-left">
+                      <span className="dropdown-item-text font-medium leading-snug break-words">{sug.mainText || sug.fullText}</span>
+                      {sug.secondaryText && (
+                        <span className="dropdown-item-subtext text-[11px] leading-snug break-words">{sug.secondaryText}</span>
+                      )}
+                    </div>
                   </button>
                 ))}
               </div>
             )}
             {activeInput === "dropoff" && !dropoff && (
-              <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-[var(--bg-modal)] border border-[var(--border-subtle)] rounded-xl shadow-2xl p-2 max-h-48 overflow-y-auto">
-                <div className="text-[10px] uppercase tracking-wider text-[var(--text-secondary)] px-2 py-1 font-semibold">
+              <div className="booking-dropdown-menu absolute top-full left-0 right-0 z-30 mt-1 border rounded-xl shadow-2xl p-2 max-h-56 overflow-y-auto">
+                <div className="dropdown-header text-[10px] uppercase tracking-wider px-2 py-1 font-semibold">
                   Popular GTA Destinations
                 </div>
                 {popularLocations.map((loc) => (
@@ -368,10 +389,10 @@ export default function BookingWidget({ onFindRide }: BookingWidgetProps) {
                       setDropoff(loc);
                       setActiveInput(null);
                     }}
-                    className="w-full text-left text-xs px-2.5 py-1.5 rounded-lg text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] hover:text-[var(--accent-gold)] transition-colors flex items-center gap-2"
+                    className="dropdown-item w-full min-w-0 text-left text-xs px-2.5 py-2 rounded-lg transition-colors flex items-start gap-2 cursor-pointer"
                   >
-                    <MapPin className="w-3.5 h-3.5 text-[var(--accent-gold)]/70 flex-shrink-0" />
-                    <span className="truncate">{loc}</span>
+                    <MapPin className="dropdown-item-icon w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+                    <span className="dropdown-item-text leading-snug break-words min-w-0">{loc}</span>
                   </button>
                 ))}
               </div>

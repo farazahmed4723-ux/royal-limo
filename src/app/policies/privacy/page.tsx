@@ -36,7 +36,7 @@ export default function PrivacyPage() {
           <section className="space-y-3">
             <h2 className="font-display text-xl font-bold text-[var(--text-primary)]">2. Payment Security</h2>
             <p>
-              We do not store complete credit card or financial banking details on our servers. All digital credit card transactions are processed securely via Stripe with PCI-DSS compliance. PayPal transactions are processed through PayPal&apos;s encrypted checkout. Interac e-Transfers are transferred directly between banking institutions to our registered business address: <code className="text-[var(--accent-gold)]">royaltwelve.ca@gmail.com</code>.
+              We do not collect or store credit card numbers or sensitive banking credentials on our servers. Reservations are settled exclusively via direct Interac e-Transfer to our official business address <code className="text-[var(--accent-gold)]">royaltwelve.ca@gmail.com</code> or In-Person upon chauffeur arrival.
             </p>
           </section>
 

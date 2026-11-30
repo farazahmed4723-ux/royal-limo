@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -48,6 +48,51 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
   const [vehicle, setVehicle] = useState("Black Chevrolet Suburban Premier");
   const [isLocating, setIsLocating] = useState(false);
   const [activeInput, setActiveInput] = useState<"pickup" | "dropoff" | null>(null);
+  const bookingBarRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdown when clicking outside the booking bar
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (bookingBarRef.current && !bookingBarRef.current.contains(event.target as Node)) {
+        setActiveInput(null);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  // Live Google Places autocomplete suggestions
+  const [liveSuggestions, setLiveSuggestions] = useState<
+    Array<{ placeId: string; mainText: string; secondaryText: string; fullText: string }>
+  >([]);
+
+  // Query live Google Places Autocomplete API
+  useEffect(() => {
+    const query = activeInput === "pickup" ? pickup : activeInput === "dropoff" ? dropoff : "";
+    if (!query || query.length < 2) {
+      const clearTimer = setTimeout(() => setLiveSuggestions([]), 0);
+      return () => clearTimeout(clearTimer);
+    }
+
+    const timer = setTimeout(() => {
+      fetch("/api/places/autocomplete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ input: query }),
+      })
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.suggestions && data.suggestions.length > 0) {
+            setLiveSuggestions(data.suggestions);
+          } else {
+            setLiveSuggestions([]);
+          }
+        })
+        .catch((err) => console.error("Autocomplete error:", err));
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [pickup, dropoff, activeInput]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -313,6 +358,7 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
       <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full" id="booking-bar">
         {/* Horizontal Crystal Booking Console */}
         <motion.div
+          ref={bookingBarRef}
           id="hero-booking-console"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -349,27 +395,58 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
                   </button>
                 </div>
 
-                {/* Popular Dropdown for Pickup */}
-                {activeInput === "pickup" && !pickup && (
-                  <div className="booking-dropdown-menu absolute top-full left-0 right-0 z-30 mt-1 bg-[#06101E] border border-[#F5A623]/30 rounded-xl shadow-2xl p-2 max-h-48 overflow-y-auto">
-                    <div className="text-[10px] uppercase tracking-wider text-[#94A3B8] px-2 py-1 font-semibold">
-                      Popular GTA Pickup Spots
+                {/* Pickup Dropdown: Google Places & Popular Spots */}
+                {activeInput === "pickup" && (
+                  pickup.length >= 2 && liveSuggestions.length > 0 ? (
+                    <div className="booking-dropdown-menu absolute top-full left-0 right-0 z-30 mt-1 rounded-xl shadow-2xl p-2 max-h-56 overflow-y-auto border">
+                      <div className="dropdown-header text-[10px] uppercase tracking-wider px-2 py-1 font-semibold">
+                        Google Places Results
+                      </div>
+                      {liveSuggestions.map((sug) => (
+                        <button
+                          key={sug.placeId || sug.fullText}
+                          type="button"
+                          onClick={() => {
+                            setPickup(sug.fullText || sug.mainText);
+                            setActiveInput(null);
+                          }}
+                          className="dropdown-item w-full min-w-0 text-left text-xs px-2.5 py-2 rounded-lg transition-colors flex items-start gap-2 cursor-pointer"
+                        >
+                          <MapPin className="dropdown-item-icon w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+                          <div className="flex flex-col min-w-0 text-left">
+                            <span className="dropdown-item-text font-medium leading-snug break-words">
+                              {sug.mainText || sug.fullText}
+                            </span>
+                            {sug.secondaryText && (
+                              <span className="dropdown-item-subtext text-[11px] leading-snug break-words">
+                                {sug.secondaryText}
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                      ))}
                     </div>
-                    {popularLocations.map((loc) => (
-                      <button
-                        key={loc}
-                        type="button"
-                        onClick={() => {
-                          setPickup(loc);
-                          setActiveInput(null);
-                        }}
-                        className="w-full text-left text-xs px-2.5 py-1.5 rounded-lg text-[#F8FAFC] hover:bg-[#0A1628] hover:text-[#F5A623] transition-colors flex items-center gap-2 cursor-pointer"
-                      >
-                        <MapPin className="w-3 h-3 text-[#F5A623] flex-shrink-0" />
-                        <span className="truncate">{loc}</span>
-                      </button>
-                    ))}
-                  </div>
+                  ) : !pickup ? (
+                    <div className="booking-dropdown-menu absolute top-full left-0 right-0 z-30 mt-1 rounded-xl shadow-2xl p-2 max-h-56 overflow-y-auto border">
+                      <div className="dropdown-header text-[10px] uppercase tracking-wider px-2 py-1 font-semibold">
+                        Popular GTA Pickup Spots
+                      </div>
+                      {popularLocations.map((loc) => (
+                        <button
+                          key={loc}
+                          type="button"
+                          onClick={() => {
+                            setPickup(loc);
+                            setActiveInput(null);
+                          }}
+                          className="dropdown-item w-full min-w-0 text-left text-xs px-2.5 py-2 rounded-lg transition-colors flex items-start gap-2 cursor-pointer"
+                        >
+                          <MapPin className="dropdown-item-icon w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+                          <span className="dropdown-item-text leading-snug break-words min-w-0">{loc}</span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : null
                 )}
               </div>
 
@@ -413,27 +490,58 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
                   </button>
                 </div>
 
-                {/* Popular Dropdown for Dropoff */}
-                {activeInput === "dropoff" && !dropoff && (
-                  <div className="booking-dropdown-menu absolute top-full left-0 right-0 z-30 mt-1 bg-[#06101E] border border-[#F5A623]/30 rounded-xl shadow-2xl p-2 max-h-48 overflow-y-auto">
-                    <div className="text-[10px] uppercase tracking-wider text-[#94A3B8] px-2 py-1 font-semibold">
-                      Popular GTA Destinations
+                {/* Dropoff Dropdown: Google Places & Popular Spots */}
+                {activeInput === "dropoff" && (
+                  dropoff.length >= 2 && liveSuggestions.length > 0 ? (
+                    <div className="booking-dropdown-menu absolute top-full left-0 right-0 z-30 mt-1 rounded-xl shadow-2xl p-2 max-h-56 overflow-y-auto border">
+                      <div className="dropdown-header text-[10px] uppercase tracking-wider px-2 py-1 font-semibold">
+                        Google Places Results
+                      </div>
+                      {liveSuggestions.map((sug) => (
+                        <button
+                          key={sug.placeId || sug.fullText}
+                          type="button"
+                          onClick={() => {
+                            setDropoff(sug.fullText || sug.mainText);
+                            setActiveInput(null);
+                          }}
+                          className="dropdown-item w-full min-w-0 text-left text-xs px-2.5 py-2 rounded-lg transition-colors flex items-start gap-2 cursor-pointer"
+                        >
+                          <MapPin className="dropdown-item-icon w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+                          <div className="flex flex-col min-w-0 text-left">
+                            <span className="dropdown-item-text font-medium leading-snug break-words">
+                              {sug.mainText || sug.fullText}
+                            </span>
+                            {sug.secondaryText && (
+                              <span className="dropdown-item-subtext text-[11px] leading-snug break-words">
+                                {sug.secondaryText}
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                      ))}
                     </div>
-                    {popularLocations.map((loc) => (
-                      <button
-                        key={loc}
-                        type="button"
-                        onClick={() => {
-                          setDropoff(loc);
-                          setActiveInput(null);
-                        }}
-                        className="w-full text-left text-xs px-2.5 py-1.5 rounded-lg text-[#F8FAFC] hover:bg-[#0A1628] hover:text-[#F5A623] transition-colors flex items-center gap-2 cursor-pointer"
-                      >
-                        <MapPin className="w-3 h-3 text-[#F5A623] flex-shrink-0" />
-                        <span className="truncate">{loc}</span>
-                      </button>
-                    ))}
-                  </div>
+                  ) : !dropoff ? (
+                    <div className="booking-dropdown-menu absolute top-full left-0 right-0 z-30 mt-1 rounded-xl shadow-2xl p-2 max-h-56 overflow-y-auto border">
+                      <div className="dropdown-header text-[10px] uppercase tracking-wider px-2 py-1 font-semibold">
+                        Popular GTA Destinations
+                      </div>
+                      {popularLocations.map((loc) => (
+                        <button
+                          key={loc}
+                          type="button"
+                          onClick={() => {
+                            setDropoff(loc);
+                            setActiveInput(null);
+                          }}
+                          className="dropdown-item w-full min-w-0 text-left text-xs px-2.5 py-2 rounded-lg transition-colors flex items-start gap-2 cursor-pointer"
+                        >
+                          <MapPin className="dropdown-item-icon w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+                          <span className="dropdown-item-text leading-snug break-words min-w-0">{loc}</span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : null
                 )}
               </div>
 

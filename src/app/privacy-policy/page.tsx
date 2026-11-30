@@ -99,10 +99,10 @@ export default function PrivacyPolicyPage() {
           <div className="p-6 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)] space-y-3">
             <h2 className="font-display text-lg font-bold text-[var(--text-primary)] flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-[var(--accent-gold)]" />
-              <span>3. Payment Security &amp; PCI Compliance</span>
+              <span>3. Payment Security &amp; Privacy</span>
             </h2>
             <p>
-              We do not store full credit card numbers or sensitive banking credentials on our web servers. All digital credit and debit transactions are processed through encrypted, PCI-DSS compliant payment gateways. Interac e-Transfers are transferred directly through secure Canadian banking networks to our official business address: <code className="text-[var(--accent-gold)] font-bold">royaltwelve.ca@gmail.com</code>.
+              We do not collect or store credit card numbers or sensitive banking credentials on our web servers. All reservations are settled exclusively via direct Canadian Interac e-Transfer to our official business address <code className="text-[var(--accent-gold)] font-bold">royaltwelve.ca@gmail.com</code> or In-Person when your chauffeur arrives at pickup.
             </p>
           </div>
 

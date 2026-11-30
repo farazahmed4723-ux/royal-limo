@@ -27,7 +27,7 @@ interface BookingRecord {
   luggage: number;
   fareAmount: number;
   bookingStatus: "Pending" | "Confirmed" | "Completed" | "Declined";
-  paymentMethod: "Stripe" | "PayPal" | "Interac e-Transfer";
+  paymentMethod: "Interac e-Transfer" | "In-Person" | string;
   paymentStatus: "Verified" | "Pending Verification" | "Refunded";
   flightNumber?: string;
 }
@@ -74,7 +74,7 @@ export default function AdminDashboardPage() {
       luggage: 1,
       fareAmount: 135.0,
       bookingStatus: "Confirmed",
-      paymentMethod: "Stripe",
+      paymentMethod: "Interac e-Transfer",
       paymentStatus: "Verified",
     },
     {
@@ -90,7 +90,7 @@ export default function AdminDashboardPage() {
       luggage: 4,
       fareAmount: 210.0,
       bookingStatus: "Completed",
-      paymentMethod: "PayPal",
+      paymentMethod: "In-Person",
       paymentStatus: "Verified",
     },
     {
@@ -111,14 +111,6 @@ export default function AdminDashboardPage() {
       flightNumber: "WS432",
     },
   ]);
-
-  useEffect(() => {
-    const stored = sessionStorage.getItem("royal12_admin_authenticated");
-    if (stored === "true") {
-      setIsAuthenticated(true);
-    }
-    fetchBookings();
-  }, []);
 
   const fetchBookings = () => {
     setIsRefreshing(true);
@@ -167,6 +159,17 @@ export default function AdminDashboardPage() {
       .catch(() => {})
       .finally(() => setIsRefreshing(false));
   };
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const stored = sessionStorage.getItem("royal12_admin_authenticated");
+      if (stored === "true") {
+        setIsAuthenticated(true);
+      }
+      fetchBookings();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
 
   const handleAdminLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -500,10 +503,10 @@ export default function AdminDashboardPage() {
             </div>
 
             {/* Bookings Table */}
-            <div className="rounded-2xl bg-[#0C121D] border border-[var(--border-subtle)] overflow-hidden shadow-2xl">
+            <div className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)] overflow-hidden shadow-[var(--shadow-luxury)]">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#101826] border-b border-[var(--border-subtle)] text-[#A1A1AA] uppercase tracking-wider font-semibold text-[10px]">
+                  <thead className="bg-[var(--bg-secondary)] border-b border-[var(--border-subtle)] text-[var(--text-secondary)] uppercase tracking-wider font-semibold text-[10px]">
                     <tr>
                       <th className="p-4">Ref & Customer</th>
                       <th className="p-4">Route (Pickup → Drop)</th>
@@ -517,40 +520,40 @@ export default function AdminDashboardPage() {
                     {filteredBookings.map((b) => (
                       <tr key={b.id} className="hover:bg-[var(--bg-secondary)]/50 transition-colors">
                         <td className="p-4">
-                          <div className="font-bold text-[#D4AF63]">{b.id}</div>
-                          <div className="font-semibold text-white mt-0.5">{b.customerName}</div>
-                          <div className="text-[11px] text-[#A1A1AA]">{b.phone}</div>
+                          <div className="font-bold text-[var(--accent-gold)]">{b.id}</div>
+                          <div className="font-semibold text-[var(--text-primary)] mt-0.5">{b.customerName}</div>
+                          <div className="text-[11px] text-[var(--text-secondary)]">{b.phone}</div>
                           {b.flightNumber && (
                             <div className="text-[10px] text-blue-400 mt-0.5">Flight: {b.flightNumber}</div>
                           )}
                         </td>
 
                         <td className="p-4 max-w-xs">
-                          <div className="text-white truncate" title={b.pickup}>
+                          <div className="text-[var(--text-primary)] truncate" title={b.pickup}>
                             <span className="text-emerald-400 font-bold">From:</span> {b.pickup}
                           </div>
-                          <div className="text-white truncate mt-1" title={b.dropoff}>
-                            <span className="text-[#D4AF63] font-bold">To:</span> {b.dropoff}
+                          <div className="text-[var(--text-primary)] truncate mt-1" title={b.dropoff}>
+                            <span className="text-[var(--accent-gold)] font-bold">To:</span> {b.dropoff}
                           </div>
-                          <div className="text-[10px] text-[#A1A1AA] mt-1">
+                          <div className="text-[10px] text-[var(--text-secondary)] mt-1">
                             Pax: {b.passengers} • Bags: {b.luggage} • Black Suburban
                           </div>
                         </td>
 
                         <td className="p-4 whitespace-nowrap">
-                          <div className="font-medium text-white">{b.date}</div>
-                          <div className="text-[11px] text-[#A1A1AA]">{b.time} EST</div>
+                          <div className="font-medium text-[var(--text-primary)]">{b.date}</div>
+                          <div className="text-[11px] text-[var(--text-secondary)]">{b.time} EST</div>
                         </td>
 
                         <td className="p-4 whitespace-nowrap">
-                          <div className="font-bold text-[#D4AF63] text-sm">
+                          <div className="font-bold text-[var(--accent-gold)] text-sm">
                             ${b.fareAmount.toFixed(2)}
                           </div>
-                          <div className="text-[10px] text-[#A1A1AA]">Includes 13% HST</div>
+                          <div className="text-[10px] text-[var(--text-secondary)]">Includes 13% HST</div>
                         </td>
 
                         <td className="p-4">
-                          <div className="text-[11px] font-medium text-white">{b.paymentMethod}</div>
+                          <div className="text-[11px] font-medium text-[var(--text-primary)]">{b.paymentMethod}</div>
                           <div className="mt-1">
                             {b.paymentStatus === "Verified" ? (
                               <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/30">
@@ -640,38 +643,38 @@ export default function AdminDashboardPage() {
 
         {/* TAB CONTENT: FARES */}
         {activeTab === "fares" && (
-          <div className="rounded-2xl bg-[#0C121D] border border-[var(--border-subtle)] p-6 space-y-6 text-left">
+          <div className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)] p-6 space-y-6 text-left shadow-[var(--shadow-luxury)]">
             <div>
-              <h3 className="font-display text-lg font-bold text-white">
+              <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">
                 Configured Fare Engine Rules
               </h3>
-              <p className="text-xs text-[#A1A1AA] mt-1">
+              <p className="text-xs text-[var(--text-secondary)] mt-1">
                 Version-controlled pricing schedule for Chevrolet Suburban premier livery across the GTA.
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="p-4 rounded-xl bg-[#101826] border border-[var(--border-subtle)]">
-                <div className="text-xs text-[#A1A1AA]">Minimum Base Journey Fare</div>
-                <div className="text-xl font-bold text-[#D4AF63] mt-1">$110.00 CAD</div>
-                <div className="text-[10px] text-[#A1A1AA] mt-0.5">Includes first 10 km</div>
+              <div className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)]">
+                <div className="text-xs text-[var(--text-secondary)]">Minimum Base Journey Fare</div>
+                <div className="text-xl font-bold text-[var(--accent-gold)] mt-1">$110.00 CAD</div>
+                <div className="text-[10px] text-[var(--text-secondary)] mt-0.5">Includes first 10 km</div>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#101826] border border-[var(--border-subtle)]">
-                <div className="text-xs text-[#A1A1AA]">Distance Rate (After 10 km)</div>
-                <div className="text-xl font-bold text-[#D4AF63] mt-1">$3.25 / km</div>
-                <div className="text-[10px] text-[#A1A1AA] mt-0.5">Calculated via Google Routes API</div>
+              <div className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)]">
+                <div className="text-xs text-[var(--text-secondary)]">Distance Rate (After 10 km)</div>
+                <div className="text-xl font-bold text-[var(--accent-gold)] mt-1">$3.25 / km</div>
+                <div className="text-[10px] text-[var(--text-secondary)] mt-0.5">Calculated via Google Routes API</div>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#101826] border border-[var(--border-subtle)]">
-                <div className="text-xs text-[#A1A1AA]">Harmonized Sales Tax (HST)</div>
-                <div className="text-xl font-bold text-[#D4AF63] mt-1">13.0%</div>
-                <div className="text-[10px] text-[#A1A1AA] mt-0.5">Province of Ontario statutory tax</div>
+              <div className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)]">
+                <div className="text-xs text-[var(--text-secondary)]">Harmonized Sales Tax (HST)</div>
+                <div className="text-xl font-bold text-[var(--accent-gold)] mt-1">13.0%</div>
+                <div className="text-[10px] text-[var(--text-secondary)] mt-0.5">Province of Ontario statutory tax</div>
               </div>
             </div>
 
-            <div className="p-4 rounded-xl bg-[#090D15] border border-[#D4AF63]/30 text-xs text-[#A1A1AA] space-y-1">
-              <div className="font-bold text-white">Cancellation Settlement Basis:</div>
+            <div className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--accent-gold)]/30 text-xs text-[var(--text-secondary)] space-y-1">
+              <div className="font-bold text-[var(--text-primary)]">Cancellation Settlement Basis:</div>
               <div>• Under 24h: 30% Non-refundable operational fee, 70% Refundable.</div>
               <div>• 24h or more: Company review & full eligibility.</div>
             </div>
@@ -680,34 +683,38 @@ export default function AdminDashboardPage() {
 
         {/* TAB CONTENT: SETTINGS */}
         {activeTab === "settings" && (
-          <div className="rounded-2xl bg-[#0C121D] border border-[var(--border-subtle)] p-6 space-y-6 text-left max-w-2xl">
-            <h3 className="font-display text-lg font-bold text-white">
+          <div className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)] p-6 space-y-6 text-left max-w-2xl shadow-[var(--shadow-luxury)]">
+            <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">
               Official Business Identity & Banking
             </h3>
             <div className="space-y-3 text-xs">
               <div className="flex justify-between py-2 border-b border-[var(--border-subtle)]">
-                <span className="text-[#A1A1AA]">Company Name:</span>
-                <span className="text-white font-semibold">Royal 12 Limo</span>
+                <span className="text-[var(--text-secondary)]">Company Name:</span>
+                <span className="text-[var(--text-primary)] font-semibold">Royal 12 Limo</span>
               </div>
               <div className="flex justify-between py-2 border-b border-[var(--border-subtle)]">
-                <span className="text-[#A1A1AA]">Licensing Location:</span>
-                <span className="text-white font-semibold">Mississauga, Ontario, Canada</span>
+                <span className="text-[var(--text-secondary)]">Licensing Location:</span>
+                <span className="text-[var(--text-primary)] font-semibold">Mississauga, Ontario, Canada</span>
               </div>
               <div className="flex justify-between py-2 border-b border-[var(--border-subtle)]">
-                <span className="text-[#A1A1AA]">Telephone:</span>
-                <span className="text-white font-semibold">+1 (437) 214-9283</span>
+                <span className="text-[var(--text-secondary)]">Telephone:</span>
+                <span className="text-[var(--text-primary)] font-semibold">+1 (437) 214-9283</span>
               </div>
               <div className="flex justify-between py-2 border-b border-[var(--border-subtle)]">
-                <span className="text-[#A1A1AA]">Business Email:</span>
-                <span className="text-white font-semibold">royaltwelve.ca@gmail.com</span>
+                <span className="text-[var(--text-secondary)]">Business Email:</span>
+                <span className="text-[var(--text-primary)] font-semibold">royaltwelve.ca@gmail.com</span>
               </div>
               <div className="flex justify-between py-2 border-b border-[var(--border-subtle)]">
-                <span className="text-[#A1A1AA]">Interac e-Transfer Email:</span>
-                <span className="text-[#D4AF63] font-semibold">royaltwelve.ca@gmail.com</span>
+                <span className="text-[var(--text-secondary)]">Interac e-Transfer Email:</span>
+                <span className="text-[var(--accent-gold)] font-semibold">royaltwelve.ca@gmail.com</span>
               </div>
               <div className="flex justify-between py-2 border-b border-[var(--border-subtle)]">
-                <span className="text-[#A1A1AA]">Fleet Model:</span>
-                <span className="text-white font-semibold">Black Chevrolet Suburban (Capacity: 6)</span>
+                <span className="text-[var(--text-secondary)]">Accepted Payment Options:</span>
+                <span className="text-[var(--text-primary)] font-semibold">Interac e-Transfer / In-Person Upon Pickup</span>
+              </div>
+              <div className="flex justify-between py-2 border-b border-[var(--border-subtle)]">
+                <span className="text-[var(--text-secondary)]">Fleet Model:</span>
+                <span className="text-[var(--text-primary)] font-semibold">Black Chevrolet Suburban (Capacity: 6)</span>
               </div>
             </div>
           </div>
