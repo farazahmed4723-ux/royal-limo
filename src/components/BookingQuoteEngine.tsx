@@ -590,7 +590,7 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                         <span className="text-[var(--accent-gold)] font-semibold">Optional Gratuity:</span>
                         <span className="text-[var(--text-primary)] font-bold">${tipAmount.toFixed(2)} CAD</span>
                       </div>
-                      <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
+                      <div className="grid grid-cols-5 gap-1 sm:gap-1.5">
                         {[
                           { label: "No Tip", value: "0" },
                           { label: "10%", value: "10" },
@@ -602,7 +602,7 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                             key={t.value}
                             type="button"
                             onClick={() => setTipOption(t.value as "0" | "10" | "15" | "20" | "custom")}
-                            className={`py-1.5 px-1 sm:px-2 rounded-lg text-xs font-medium transition-colors ${tipOption === t.value
+                            className={`py-1.5 px-1 rounded-lg text-[11px] font-medium transition-colors text-center whitespace-nowrap cursor-pointer ${tipOption === t.value
                               ? "bg-[var(--accent-gold)] text-black font-bold shadow-sm"
                               : "bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]"
                               }`}

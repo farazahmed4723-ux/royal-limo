@@ -622,7 +622,8 @@ input[type="time"],
 .booking-date-input,
 .booking-time-input {
   color-scheme: dark !important;
-  color: #F8FAFC !important;
+  color: var(--text-primary) !important;
+  -webkit-text-fill-color: var(--text-primary) !important;
 }
 
 input[type="date"]::-webkit-datetime-edit,
@@ -635,15 +636,20 @@ input[type="date"]::-webkit-datetime-edit-hour-field,
 input[type="time"]::-webkit-datetime-edit-hour-field,
 input[type="date"]::-webkit-datetime-edit-minute-field,
 input[type="time"]::-webkit-datetime-edit-minute-field,
+input[type="date"]::-webkit-datetime-edit-second-field,
+input[type="time"]::-webkit-datetime-edit-second-field,
 input[type="date"]::-webkit-datetime-edit-ampm-field,
 input[type="time"]::-webkit-datetime-edit-ampm-field,
+input[type="date"]::-webkit-datetime-edit-meridiem-field,
+input[type="time"]::-webkit-datetime-edit-meridiem-field,
 input[type="date"]::-webkit-datetime-edit-month-field,
 input[type="time"]::-webkit-datetime-edit-month-field,
 input[type="date"]::-webkit-datetime-edit-day-field,
 input[type="time"]::-webkit-datetime-edit-day-field,
 input[type="date"]::-webkit-datetime-edit-year-field,
 input[type="time"]::-webkit-datetime-edit-year-field {
-  color: #F8FAFC !important;
+  color: var(--text-primary) !important;
+  -webkit-text-fill-color: var(--text-primary) !important;
 }
 
 input[type="date"]::-webkit-calendar-picker-indicator,
@@ -652,7 +658,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   cursor: pointer;
 }
 
-/* Date and Time Inputs in Sub-strip and all forms (Day Mode) */
+/* Date and Time Inputs in Sub-strip and ALL forms (Day Mode — High Contrast #111827) */
 html[data-theme="day"] input[type="date"],
 html[data-theme="day"] input[type="time"],
 html.day input[type="date"],
@@ -672,7 +678,8 @@ html[data-theme="day"] #hero-booking-console .booking-time-input,
 html.day #hero-booking-console .booking-time-input,
 html.light-mode #hero-booking-console .booking-time-input {
   color-scheme: light !important;
-  color: #0F172A !important;
+  color: #111827 !important;
+  -webkit-text-fill-color: #111827 !important;
 }
 
 html[data-theme="day"] .booking-date-input,
@@ -696,16 +703,70 @@ html.light-mode #hero-booking-console .booking-time-input {
 
 html[data-theme="day"] input[type="date"]::-webkit-datetime-edit,
 html[data-theme="day"] input[type="time"]::-webkit-datetime-edit,
-html[data-theme="day"] input[type="date"]::-webkit-datetime-edit *,
-html[data-theme="day"] input[type="time"]::-webkit-datetime-edit *,
+html[data-theme="day"] input[type="date"]::-webkit-datetime-edit-fields-wrapper,
+html[data-theme="day"] input[type="time"]::-webkit-datetime-edit-fields-wrapper,
+html[data-theme="day"] input[type="date"]::-webkit-datetime-edit-text,
+html[data-theme="day"] input[type="time"]::-webkit-datetime-edit-text,
+html[data-theme="day"] input[type="date"]::-webkit-datetime-edit-hour-field,
+html[data-theme="day"] input[type="time"]::-webkit-datetime-edit-hour-field,
+html[data-theme="day"] input[type="date"]::-webkit-datetime-edit-minute-field,
+html[data-theme="day"] input[type="time"]::-webkit-datetime-edit-minute-field,
+html[data-theme="day"] input[type="date"]::-webkit-datetime-edit-second-field,
+html[data-theme="day"] input[type="time"]::-webkit-datetime-edit-second-field,
+html[data-theme="day"] input[type="date"]::-webkit-datetime-edit-ampm-field,
+html[data-theme="day"] input[type="time"]::-webkit-datetime-edit-ampm-field,
+html[data-theme="day"] input[type="date"]::-webkit-datetime-edit-meridiem-field,
+html[data-theme="day"] input[type="time"]::-webkit-datetime-edit-meridiem-field,
+html[data-theme="day"] input[type="date"]::-webkit-datetime-edit-month-field,
+html[data-theme="day"] input[type="time"]::-webkit-datetime-edit-month-field,
+html[data-theme="day"] input[type="date"]::-webkit-datetime-edit-day-field,
+html[data-theme="day"] input[type="time"]::-webkit-datetime-edit-day-field,
+html[data-theme="day"] input[type="date"]::-webkit-datetime-edit-year-field,
+html[data-theme="day"] input[type="time"]::-webkit-datetime-edit-year-field,
 html.day input[type="date"]::-webkit-datetime-edit,
 html.day input[type="time"]::-webkit-datetime-edit,
-html.day input[type="date"]::-webkit-datetime-edit *,
-html.day input[type="time"]::-webkit-datetime-edit *,
+html.day input[type="date"]::-webkit-datetime-edit-fields-wrapper,
+html.day input[type="time"]::-webkit-datetime-edit-fields-wrapper,
+html.day input[type="date"]::-webkit-datetime-edit-text,
+html.day input[type="time"]::-webkit-datetime-edit-text,
+html.day input[type="date"]::-webkit-datetime-edit-hour-field,
+html.day input[type="time"]::-webkit-datetime-edit-hour-field,
+html.day input[type="date"]::-webkit-datetime-edit-minute-field,
+html.day input[type="time"]::-webkit-datetime-edit-minute-field,
+html.day input[type="date"]::-webkit-datetime-edit-second-field,
+html.day input[type="time"]::-webkit-datetime-edit-second-field,
+html.day input[type="date"]::-webkit-datetime-edit-ampm-field,
+html.day input[type="time"]::-webkit-datetime-edit-ampm-field,
+html.day input[type="date"]::-webkit-datetime-edit-meridiem-field,
+html.day input[type="time"]::-webkit-datetime-edit-meridiem-field,
+html.day input[type="date"]::-webkit-datetime-edit-month-field,
+html.day input[type="time"]::-webkit-datetime-edit-month-field,
+html.day input[type="date"]::-webkit-datetime-edit-day-field,
+html.day input[type="time"]::-webkit-datetime-edit-day-field,
+html.day input[type="date"]::-webkit-datetime-edit-year-field,
+html.day input[type="time"]::-webkit-datetime-edit-year-field,
 html.light-mode input[type="date"]::-webkit-datetime-edit,
 html.light-mode input[type="time"]::-webkit-datetime-edit,
-html.light-mode input[type="date"]::-webkit-datetime-edit *,
-html.light-mode input[type="time"]::-webkit-datetime-edit *,
+html.light-mode input[type="date"]::-webkit-datetime-edit-fields-wrapper,
+html.light-mode input[type="time"]::-webkit-datetime-edit-fields-wrapper,
+html.light-mode input[type="date"]::-webkit-datetime-edit-text,
+html.light-mode input[type="time"]::-webkit-datetime-edit-text,
+html.light-mode input[type="date"]::-webkit-datetime-edit-hour-field,
+html.light-mode input[type="time"]::-webkit-datetime-edit-hour-field,
+html.light-mode input[type="date"]::-webkit-datetime-edit-minute-field,
+html.light-mode input[type="time"]::-webkit-datetime-edit-minute-field,
+html.light-mode input[type="date"]::-webkit-datetime-edit-second-field,
+html.light-mode input[type="time"]::-webkit-datetime-edit-second-field,
+html.light-mode input[type="date"]::-webkit-datetime-edit-ampm-field,
+html.light-mode input[type="time"]::-webkit-datetime-edit-ampm-field,
+html.light-mode input[type="date"]::-webkit-datetime-edit-meridiem-field,
+html.light-mode input[type="time"]::-webkit-datetime-edit-meridiem-field,
+html.light-mode input[type="date"]::-webkit-datetime-edit-month-field,
+html.light-mode input[type="time"]::-webkit-datetime-edit-month-field,
+html.light-mode input[type="date"]::-webkit-datetime-edit-day-field,
+html.light-mode input[type="time"]::-webkit-datetime-edit-day-field,
+html.light-mode input[type="date"]::-webkit-datetime-edit-year-field,
+html.light-mode input[type="time"]::-webkit-datetime-edit-year-field,
 html[data-theme="day"] .booking-date-input::-webkit-datetime-edit,
 html[data-theme="day"] .booking-time-input::-webkit-datetime-edit,
 html.day .booking-date-input::-webkit-datetime-edit,
@@ -754,7 +815,8 @@ html.day .booking-date-input::-webkit-datetime-edit-year-field,
 html.day .booking-time-input::-webkit-datetime-edit-year-field,
 html.light-mode .booking-date-input::-webkit-datetime-edit-year-field,
 html.light-mode .booking-time-input::-webkit-datetime-edit-year-field {
-  color: #0F172A !important;
+  color: #111827 !important;
+  -webkit-text-fill-color: #111827 !important;
 }
 
 html[data-theme="day"] input[type="date"]::-webkit-calendar-picker-indicator,
