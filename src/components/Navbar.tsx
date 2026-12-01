@@ -7,10 +7,9 @@ import Royal12Logo from "./Royal12Logo";
 import ThemeToggle from "./ThemeToggle";
 import { useAuth } from "@/context/AuthContext";
 
-const FLEET_CARS = [
-  { name: "Black Chevrolet Suburban Premier", brand: "Chevrolet", short: "Suburban" },
-  { name: "Black GMC Yukon Denali", brand: "GMC", short: "Yukon Denali" },
-  { name: "Black Cadillac Escalade ESV", brand: "Cadillac", short: "Escalade ESV" },
+const FLEET_HIGHLIGHTS = [
+  { name: "Chevrolet Suburban — Executive Black SUV (Max 6 Pax)", short: "Chevrolet Suburban" },
+  { name: "Custom Luxury Vehicles Available on Request", short: "Custom Requests" },
 ];
 
 export default function Navbar() {
@@ -18,13 +17,13 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user, isVerified, openAuthModal, signOut } = useAuth();
 
-  // Live 1-Second Vehicle Rotation in Header as explicitly requested
+  // Status ticker rotation
   const [activeCarIndex, setActiveCarIndex] = useState(0);
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setActiveCarIndex((prev) => (prev + 1) % FLEET_CARS.length);
-    }, 1000); // 1-second live rotation
+      setActiveCarIndex((prev) => (prev + 1) % FLEET_HIGHLIGHTS.length);
+    }, 3500);
     return () => clearInterval(timer);
   }, []);
 
@@ -50,7 +49,7 @@ export default function Navbar() {
     { label: "Contact", href: "/contact/" },
   ];
 
-  const currentCar = FLEET_CARS[activeCarIndex];
+  const currentCar = FLEET_HIGHLIGHTS[activeCarIndex];
 
   return (
     <>
@@ -61,34 +60,34 @@ export default function Navbar() {
             : "bg-gradient-to-b from-[var(--bg-primary)]/95 via-[var(--bg-primary)]/75 to-transparent py-3 md:py-4"
         }`}
       >
-        {/* TOP STATUS TICKER: Prominently Mentions Cars & Live 1-Second Cycle */}
+        {/* TOP STATUS TICKER: Owned Chevrolet Suburban + Custom Requests */}
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 mb-2">
           <div className="flex items-center justify-between text-[11px] py-1 px-2.5 sm:px-4 rounded-full bg-[var(--bg-secondary)]/80 border border-[var(--border-subtle)]/60 backdrop-blur-md">
-            {/* Left: Mention all 3 vehicles */}
+            {/* Left: Owned Fleet */}
             <div className="flex items-center gap-1.5 sm:gap-2 text-[var(--text-secondary)] min-w-0">
               <span className="flex items-center gap-1 font-bold uppercase tracking-wider text-[var(--accent-gold)] flex-shrink-0">
                 <Car className="w-3.5 h-3.5 text-[var(--accent-gold)] flex-shrink-0" />
-                <span className="hidden sm:inline">Confirmed Fleet:</span>
+                <span className="hidden sm:inline">Executive Fleet:</span>
                 <span className="sm:hidden text-[10px]">Fleet:</span>
               </span>
               <span className="hidden md:inline text-[var(--text-primary)]">
-                Chevrolet Suburban • GMC Yukon Denali • Cadillac Escalade
+                Chevrolet Suburban (Executive Black SUV • Max 6 Pax) • Custom Vehicles on Request
               </span>
               <span className="hidden sm:inline md:hidden text-[var(--text-primary)]">
-                Suburban • Yukon • Escalade
+                Chevrolet Suburban (Max 6 Pax)
               </span>
             </div>
 
-            {/* Right: Live 1-second rotating status */}
+            {/* Right: Live status */}
             <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0 ml-1 sm:ml-2">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
               </span>
               <span className="text-[9px] sm:text-[10px] uppercase font-bold text-emerald-400 tracking-wider">
-                LIVE 1s:
+                24/7:
               </span>
-              <span className="font-extrabold text-[var(--accent-gold)] transition-all duration-300 text-[10px] sm:text-[11px] max-w-[100px] sm:max-w-[190px] truncate">
+              <span className="font-extrabold text-[var(--accent-gold)] transition-all duration-300 text-[10px] sm:text-[11px] max-w-[115px] sm:max-w-[240px] truncate">
                 <span className="hidden sm:inline">{currentCar.name}</span>
                 <span className="sm:hidden">{currentCar.short}</span>
               </span>
@@ -224,32 +223,26 @@ export default function Navbar() {
                 </div>
               </div>
 
-              {/* 1s Live Fleet Showcase in Drawer */}
+              {/* Owned Flagship Showcase in Drawer */}
               <div className="my-4 p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--accent-gold)]/30 space-y-2">
                 <div className="flex items-center justify-between text-xs font-bold">
                   <span className="text-[var(--accent-gold)] flex items-center gap-1.5">
                     <Car className="w-3.5 h-3.5 text-[var(--accent-gold)]" />
-                    <span>Confirmed Luxury Fleet</span>
+                    <span>Owned Flagship Fleet</span>
                   </span>
                   <span className="text-[9px] bg-emerald-500/20 text-emerald-400 font-bold px-1.5 py-0.5 rounded-full border border-emerald-500/30 flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                    <span>LIVE 1s</span>
+                    <span>24/7</span>
                   </span>
                 </div>
-                <div className="space-y-1">
-                  {FLEET_CARS.map((car, idx) => (
-                    <div
-                      key={car.name}
-                      className={`px-2 py-1.5 rounded-lg text-xs font-medium flex items-center justify-between transition-all duration-300 ${
-                        idx === activeCarIndex
-                          ? "bg-[var(--accent-gold)] text-black font-bold shadow-md"
-                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                      }`}
-                    >
-                      <span>{car.name}</span>
-                      {idx === activeCarIndex && <Sparkles className="w-3 h-3 text-black" />}
-                    </div>
-                  ))}
+                <div className="space-y-1.5">
+                  <div className="px-2.5 py-2 rounded-lg text-xs font-bold bg-[var(--accent-gold)] text-black shadow-md flex items-center justify-between">
+                    <span>Chevrolet Suburban • Executive Black SUV (Max 6 Pax)</span>
+                    <Sparkles className="w-3 h-3 text-black flex-shrink-0" />
+                  </div>
+                  <div className="px-2 py-1 text-[11px] text-[var(--text-secondary)]">
+                    Other luxury vehicles available upon request, subject to availability &amp; custom quote.
+                  </div>
                 </div>
               </div>
 

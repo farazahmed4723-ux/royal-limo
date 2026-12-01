@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   Sparkles,
 } from "lucide-react";
+import CustomVehicleRequestModal from "./CustomVehicleRequestModal";
 
 interface BookingWidgetProps {
   onFindRide?: (data: BookingData) => void;
@@ -45,7 +46,8 @@ export default function BookingWidget({ onFindRide }: BookingWidgetProps) {
     return () => clearTimeout(t);
   }, []);
   const [time, setTime] = useState("12:00");
-  const [vehicle, setVehicle] = useState("Black Chevrolet Suburban Premier");
+  const vehicle = "Chevrolet Suburban — Executive Black SUV";
+  const [vehicleRequestOpen, setVehicleRequestOpen] = useState(false);
   const [passengers, setPassengers] = useState(2);
   const [luggage, setLuggage] = useState(2);
   const serviceType = "One-Way Transfer";
@@ -439,31 +441,35 @@ export default function BookingWidget({ onFindRide }: BookingWidgetProps) {
             </div>
           </div>
 
-          {/* Vehicle Selector (3-SUV Luxury Fleet) */}
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5 flex items-center justify-between">
-              <span>Vehicle Class (Confirmed Fleet)</span>
-              <span className="text-[10px] text-[var(--accent-gold)] font-medium">3 Luxury SUVs</span>
+          {/* Directly Bookable Owned Vehicle — Chevrolet Suburban */}
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] flex items-center justify-between">
+              <span>Selected Vehicle (Owned Fleet)</span>
+              <span className="text-[10px] text-[var(--accent-gold)] font-medium">Auto-Selected</span>
             </label>
-            <div className="relative flex items-center">
-              <div className="absolute left-3.5 text-[var(--accent-gold)] pointer-events-none">
-                <Car className="w-4 h-4" />
+            <div className="w-full bg-[var(--bg-secondary)] border border-[var(--accent-gold)]/70 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Car className="w-4 h-4 text-[var(--accent-gold)] flex-shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
+                    Chevrolet Suburban — Executive Black SUV
+                  </div>
+                  <div className="text-[10px] text-[var(--text-secondary)]">
+                    Maximum capacity: 6 passengers • Directly bookable
+                  </div>
+                </div>
               </div>
-              <select
-                value={vehicle}
-                onChange={(e) => setVehicle(e.target.value)}
-                className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] rounded-xl pl-10 pr-4 py-2.5 text-xs sm:text-sm text-[var(--text-primary)] focus:outline-none transition-all cursor-pointer font-semibold"
+              <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" />
+            </div>
+            <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)] px-1">
+              <span>Looking for a different vehicle?</span>
+              <button
+                type="button"
+                onClick={() => setVehicleRequestOpen(true)}
+                className="text-[var(--accent-gold)] font-semibold hover:underline cursor-pointer"
               >
-                <option value="Black Chevrolet Suburban Premier">
-                  Black Chevrolet Suburban Premier (Standard Fleet • 6 Pax)
-                </option>
-                <option value="Black GMC Yukon Denali">
-                  Black GMC Yukon Denali (Executive Luxury • 6 Pax)
-                </option>
-                <option value="Black Cadillac Escalade ESV">
-                  Black Cadillac Escalade ESV (Prestige VIP • 6 Pax)
-                </option>
-              </select>
+                Request Your Preferred Vehicle
+              </button>
             </div>
           </div>
 
@@ -540,6 +546,18 @@ export default function BookingWidget({ onFindRide }: BookingWidgetProps) {
           </div>
         </form>
       </div>
+
+      <CustomVehicleRequestModal
+        isOpen={vehicleRequestOpen}
+        onClose={() => setVehicleRequestOpen(false)}
+        prefill={{
+          pickup,
+          dropoff,
+          date,
+          time,
+          passengers,
+        }}
+      />
     </div>
   );
 }

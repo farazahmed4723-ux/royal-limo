@@ -9,9 +9,9 @@ export default function FAQSection() {
 
   const faqs = [
     {
-      question: "Which vehicle models are dispatched for my reservation?",
+      question: "Which vehicle is dispatched for standard bookings, and can I request another luxury model?",
       answer:
-        "Royal 12 operates exclusively with our premium all-black luxury SUV fleet: Black Chevrolet Suburban Premier, Black GMC Yukon Denali, and Black Cadillac Escalade ESV. We do not substitute with sedans, standard minivans, or older models. Your booking guarantees a pristine, fully detailed jet-black executive SUV accommodating up to 6 passengers with generous luggage space.",
+        "Royal 12 owns and directly operates our flagship Executive Black Chevrolet Suburban (maximum capacity: 6 passengers, generous luggage space), which is automatically selected for standard bookings. If you prefer a Cadillac Escalade, GMC Yukon, or another luxury vehicle, you can submit a Custom Vehicle Request — our team will check availability and provide a personalized quotation.",
     },
     {
       question: "What is the official cancellation and refund policy?",

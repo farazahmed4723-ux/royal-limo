@@ -290,3 +290,48 @@ DROP TRIGGER IF EXISTS set_ride_offers_updated_at ON public.ride_offers;
 CREATE TRIGGER set_ride_offers_updated_at
     BEFORE UPDATE ON public.ride_offers
     FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
+
+
+-- ------------------------------------------------------------------------------
+-- 10. TABLE: public.custom_vehicle_requests (Requested / Non-Owned Luxury Vehicles)
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.custom_vehicle_requests (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    request_ref VARCHAR(50) NOT NULL UNIQUE,
+    preferred_vehicle VARCHAR(255) NOT NULL,
+    passenger_count INTEGER NOT NULL DEFAULT 1,
+    pickup_address TEXT NOT NULL,
+    dropoff_address TEXT NOT NULL,
+    pickup_date VARCHAR(50) NOT NULL,
+    pickup_time VARCHAR(50) NOT NULL,
+    customer_name VARCHAR(255) NOT NULL,
+    customer_phone VARCHAR(50) NOT NULL,
+    customer_email VARCHAR(255) NOT NULL,
+    additional_requirements TEXT,
+    preferred_budget NUMERIC(10, 2),
+    availability_status VARCHAR(50) NOT NULL DEFAULT 'Pending Check',
+    quoted_fare NUMERIC(10, 2),
+    admin_note TEXT,
+    status VARCHAR(50) NOT NULL DEFAULT 'Pending Review',
+    booking_ref VARCHAR(50),
+    history JSONB NOT NULL DEFAULT '[]'::jsonb,
+    created_at TIMESTAMPTZ DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_custom_vehicle_requests_ref ON public.custom_vehicle_requests(request_ref);
+CREATE INDEX IF NOT EXISTS idx_custom_vehicle_requests_status ON public.custom_vehicle_requests(status);
+CREATE INDEX IF NOT EXISTS idx_custom_vehicle_requests_created_at ON public.custom_vehicle_requests(created_at DESC);
+
+ALTER TABLE public.custom_vehicle_requests ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Service role full access on custom_vehicle_requests" ON public.custom_vehicle_requests;
+CREATE POLICY "Service role full access on custom_vehicle_requests"
+    ON public.custom_vehicle_requests
+    FOR ALL
+    USING (auth.jwt()->>'role' = 'service_role');
+
+DROP TRIGGER IF EXISTS set_custom_vehicle_requests_updated_at ON public.custom_vehicle_requests;
+CREATE TRIGGER set_custom_vehicle_requests_updated_at
+    BEFORE UPDATE ON public.custom_vehicle_requests
+    FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();

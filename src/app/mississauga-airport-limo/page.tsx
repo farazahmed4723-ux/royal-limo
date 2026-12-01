@@ -32,7 +32,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: "How many passengers and pieces of luggage can your airport SUVs accommodate?",
     answer:
-      "Our confirmed executive fleet consists exclusively of full-size black SUVs—the Chevrolet Suburban Premier, GMC Yukon Denali, and Cadillac Escalade ESV. Each vehicle comfortably seats up to 7 passengers with dedicated cargo capacity for up to 7 full-sized luggage bags.",
+      "Our owned and directly bookable flagship vehicle is the Executive Black Chevrolet Suburban, comfortably seating up to 6 passengers with dedicated cargo capacity for up to 6 full-sized luggage bags. Other luxury models can be requested subject to availability.",
   },
   {
     question: "Where do I meet my chauffeur at Pearson Airport Terminal 1 and Terminal 3?",
@@ -201,7 +201,7 @@ export default function MississaugaAirportLimoPage() {
                 Massive Luggage Capacity
               </h3>
               <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
-                Traveling with family or oversized bags? Our Chevrolet Suburban, Yukon Denali, and Escalade ESV fleet accommodates up to 7 suitcases with ease.
+                Traveling with family or oversized bags? Our Executive Black Chevrolet Suburban accommodates up to 6 passengers and 6 suitcases with ease.
               </p>
             </div>
 

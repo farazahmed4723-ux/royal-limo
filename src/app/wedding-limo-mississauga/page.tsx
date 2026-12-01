@@ -27,7 +27,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: "Which vehicles are available for weddings in Mississauga and the GTA?",
     answer:
-      "We operate an all-black executive SUV fleet: the Chevrolet Suburban Premier, GMC Yukon Denali, and Cadillac Escalade ESV. Each vehicle provides spacious seating for bridal gowns, wedding dresses, and bridal parties of up to 7 passengers with climate-controlled luxury interiors.",
+      "Our owned flagship vehicle is the Executive Black Chevrolet Suburban (maximum capacity: 6 passengers), offering spacious seating for bridal gowns and VIP family travel. If you prefer a Cadillac Escalade, GMC Yukon, or another luxury vehicle for your wedding day, submit a Custom Vehicle Request and we will check availability and provide a personalized quotation.",
   },
   {
     question: "Can we make multiple stops for wedding photography between ceremony and reception?",
@@ -125,8 +125,8 @@ export default function WeddingLimoMississaugaPage() {
       <section className="relative pt-32 pb-20 overflow-hidden border-b border-[var(--border-subtle)]">
         <div className="absolute inset-0 z-0 opacity-20">
           <Image
-            src="/images/royal12/fleet-cadillac-escalade.jpg"
-            alt="Black Cadillac Escalade ESV for wedding limousine service in Mississauga"
+            src="/images/royal12/fleet-suburban-black.jpg"
+            alt="Executive Black Chevrolet Suburban for wedding limousine service in Mississauga"
             fill
             priority
             quality={90}
@@ -154,7 +154,7 @@ export default function WeddingLimoMississaugaPage() {
           </h1>
 
           <p className="text-sm sm:text-lg text-[var(--text-secondary)] max-w-2xl leading-relaxed">
-            Make your special day unforgettable with punctual, red-carpet bridal party transportation. Our spotless black Chevrolet Suburban, Yukon Denali, and Escalade ESV SUVs provide majestic comfort for brides, grooms, and VIP families.
+            Make your special day unforgettable with punctual, red-carpet bridal party transportation. Our spotless Executive Black Chevrolet Suburban provides majestic comfort for brides, grooms, and VIP families, with custom luxury vehicles also available upon request subject to availability.
           </p>
 
           <div className="flex flex-wrap items-center gap-4 pt-2">

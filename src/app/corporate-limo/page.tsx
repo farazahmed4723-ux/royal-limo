@@ -32,7 +32,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: "Can business executives work productively inside your vehicles?",
     answer:
-      "Our Chevrolet Suburban Premier, GMC Yukon Denali, and Cadillac Escalade ESV SUVs are mobile executive suites featuring quiet acoustic glass, tinted privacy windows, fast device charging ports, and whisper-quiet suspension for phone calls and laptop work.",
+      "Our owned Executive Black Chevrolet Suburban SUV is a mobile executive suite featuring quiet acoustic glass, tinted privacy windows, fast device charging ports, and whisper-quiet suspension for phone calls and laptop work. Other luxury models can also be arranged upon request subject to availability.",
   },
   {
     question: "How is passenger confidentiality maintained?",
@@ -126,8 +126,8 @@ export default function CorporateLimoPage() {
       <section className="relative pt-32 pb-20 overflow-hidden border-b border-[var(--border-subtle)]">
         <div className="absolute inset-0 z-0 opacity-20">
           <Image
-            src="/images/royal12/fleet-gmc-yukon-denali.jpg"
-            alt="Black GMC Yukon Denali for corporate executive travel in Toronto and Mississauga"
+            src="/images/royal12/fleet-suburban-black.jpg"
+            alt="Executive Black Chevrolet Suburban for corporate executive travel in Toronto and Mississauga"
             fill
             priority
             quality={90}

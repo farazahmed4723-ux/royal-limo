@@ -33,9 +33,9 @@ const ALL_FAQS: FaqItem[] = [
       "Every airport arrival reservation includes automated real-time flight tracking. Whether your flight lands 30 minutes early or 3 hours late due to weather or airspace congestion, your pickup time adjusts automatically with complimentary wait time on all arrivals.",
   },
   {
-    question: "What vehicles do you own and operate in your fleet?",
+    question: "What vehicle do you own and operate in your fleet?",
     answer:
-      "We exclusively operate extended full-size black luxury SUVs: the Chevrolet Suburban Premier, GMC Yukon Denali, and Cadillac Escalade ESV. Each vehicle provides seating for up to 7 passengers and dedicated luggage space for up to 7 full-sized bags.",
+      "We own and directly dispatch our flagship Executive Black Chevrolet Suburban (maximum capacity: 6 passengers with generous luggage space for up to 6 full-sized bags). If you prefer a Cadillac Escalade, GMC Yukon, or another luxury vehicle, you can submit a Custom Vehicle Request subject to availability and separate pricing confirmation.",
   },
   {
     question: "What is your cancellation and refund policy?",

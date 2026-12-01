@@ -45,7 +45,7 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
   const [dropoff, setDropoff] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("12:00");
-  const [vehicle, setVehicle] = useState("Black Chevrolet Suburban Premier");
+  const vehicle = "Chevrolet Suburban — Executive Black SUV";
   const [isLocating, setIsLocating] = useState(false);
   const [activeInput, setActiveInput] = useState<"pickup" | "dropoff" | null>(null);
   const bookingBarRef = useRef<HTMLDivElement>(null);
@@ -103,20 +103,8 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
     return () => clearTimeout(timer);
   }, []);
 
-  // Live 1-second vehicle rotation badge in Hero Showcase
-  const heroFleetVehicles = [
-    "Black Chevrolet Suburban Premier",
-    "Black GMC Yukon Denali",
-    "Black Cadillac Escalade ESV",
-  ];
-  const [heroFleetIdx, setHeroFleetIdx] = useState(0);
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setHeroFleetIdx((prev) => (prev + 1) % heroFleetVehicles.length);
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [heroFleetVehicles.length]);
+  // Owned executive vehicle highlight in Hero Showcase
+  const heroFleetLabel = "Chevrolet Suburban • Executive Black SUV (Max 6 Pax)";
 
   // Popular GTA shortcuts
   const popularLocations = [
@@ -269,7 +257,7 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
             className="text-xs sm:text-sm lg:text-base text-[#E2E8F0] max-w-2xl leading-relaxed font-normal drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]"
           >
             Toronto and GTA&apos;s premier black car chauffeur service. 24/7 Round-the-Clock Dispatch
-            featuring all-black Chevrolet Suburban, GMC Yukon Denali &amp; Cadillac Escalade SUVs plus private FBO aviation transfers.
+            with our owned Executive Black Chevrolet Suburban SUV (max 6 passengers), custom luxury vehicles arranged on request, and private FBO aviation transfers.
           </motion.p>
 
           {/* Quick Action CTAs - Day & Night High-Contrast Buttons */}
@@ -299,14 +287,14 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
               </span>
             </a>
 
-            {/* 3. Explore 3-SUV Black Fleet Badge Button */}
+            {/* 3. Explore Executive Fleet Badge Button */}
             <Link
               href="/#fleet"
               className="px-5 py-3 sm:px-6 sm:py-3.5 rounded-full text-xs sm:text-sm font-semibold tracking-wide bg-white/15 hover:bg-white/25 border border-white/35 hover:border-[#F5A623] text-white hover:text-[#F5A623] inline-flex items-center gap-2 backdrop-blur-md shadow-md active:scale-95 transition-all group ring-1 ring-white/10 whitespace-nowrap"
             >
               <Car className="w-4 h-4 text-[#F5A623] flex-shrink-0" />
               <span className="text-white group-hover:text-[#F5A623] transition-colors font-medium">
-                Explore 3-SUV Black Fleet
+                Explore Executive Fleet
               </span>
               <ArrowRight className="w-3.5 h-3.5 text-white/80 group-hover:text-[#F5A623] transition-colors" />
             </Link>
@@ -333,12 +321,12 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
           </div>
           <div className="absolute bottom-2 right-2 flex items-center gap-1.5 px-2 py-1 rounded-md bg-black/70 border border-[#F5A623]/40 text-[9px] font-bold text-[#F5A623] uppercase tracking-wider">
             <Car className="w-2.5 h-2.5 text-[#F5A623]" />
-            <span>{heroFleetVehicles[heroFleetIdx]}</span>
+            <span>Chevrolet Suburban • Max 6 Pax</span>
           </div>
         </div>
       </div>
 
-      {/* DESKTOP CENTER STAGE: Visual Labels for Airplane (Left) & Live 1s SUV Fleet (Right) */}
+      {/* DESKTOP CENTER STAGE: Visual Labels for Airplane (Left) & Owned Executive SUV (Right) */}
       <div className="relative z-10 w-full min-h-[60px] lg:min-h-[100px] pointer-events-none hidden lg:flex items-center justify-between px-8 lg:px-14">
         {/* Subtle Airplane Showcase Pill (Left) */}
         <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#030712]/60 border border-[#38BDF8]/20 backdrop-blur-md text-[11px] font-semibold text-[#38BDF8] tracking-wider uppercase shadow-lg opacity-85 hover:opacity-100 transition-opacity">
@@ -346,11 +334,11 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
           <span>FBO Private Aviation Transfers</span>
         </div>
 
-        {/* Live 1s Fleet Showcase Pill (Right) */}
+        {/* Owned Flagship SUV Pill (Right) */}
         <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#030712]/70 border border-[#F5A623]/35 backdrop-blur-md text-[11px] font-semibold text-[#F5A623] tracking-wider uppercase shadow-lg opacity-90 hover:opacity-100 transition-opacity">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
           <Car className="w-3.5 h-3.5 text-[#F5A623]" />
-          <span>LIVE 1s: {heroFleetVehicles[heroFleetIdx]}</span>
+          <span>{heroFleetLabel}</span>
         </div>
       </div>
 
@@ -582,15 +570,9 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
 
                 <div className="flex items-center gap-1.5 w-full sm:w-auto">
                   <Car className="w-3.5 h-3.5 text-[#F5A623] flex-shrink-0" />
-                  <select
-                    value={vehicle}
-                    onChange={(e) => setVehicle(e.target.value)}
-                    className="booking-vehicle-select rounded-lg px-2.5 py-1 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[#F5A623] cursor-pointer transition-colors shadow-sm w-full sm:w-auto max-w-full"
-                  >
-                    <option value="Black Chevrolet Suburban Premier">Black Chevrolet Suburban Premier</option>
-                    <option value="Black GMC Yukon Denali">Black GMC Yukon Denali</option>
-                    <option value="Black Cadillac Escalade ESV">Black Cadillac Escalade ESV</option>
-                  </select>
+                  <div className="booking-vehicle-select rounded-lg px-2.5 py-1 text-xs font-semibold shadow-sm w-full sm:w-auto max-w-full flex items-center gap-1.5">
+                    <span>Chevrolet Suburban • Executive Black SUV (Max 6 Pax)</span>
+                  </div>
                 </div>
               </div>
 

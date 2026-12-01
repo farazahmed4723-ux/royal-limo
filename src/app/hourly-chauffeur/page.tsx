@@ -42,7 +42,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: "What vehicles are used for hourly chauffeur bookings?",
     answer:
-      "All hourly charters operate with our confirmed executive SUV fleet: the Chevrolet Suburban Premier, GMC Yukon Denali, and Cadillac Escalade ESV. Each vehicle accommodates up to 7 passengers with generous space and privacy.",
+      "Standard hourly charters operate with our owned Executive Black Chevrolet Suburban (maximum capacity: 6 passengers) with generous space and privacy. Custom luxury vehicles can also be requested subject to availability and a personalized quotation.",
   },
   {
     question: "What is the cancellation policy on hourly charters?",

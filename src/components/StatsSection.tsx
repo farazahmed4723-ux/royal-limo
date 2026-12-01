@@ -5,35 +5,31 @@ import Image from "next/image";
 import { Shield, Users, Clock, Award, Phone, Mail } from "lucide-react";
 import ScrollReveal, { StaggerContainer, PopItem, PopCard, FloatingPopBadge } from "./ScrollReveal";
 
-const FLEET_CARS = [
+const OWNED_SUBURBAN_VIEWS = [
   {
-    name: "Black Chevrolet Suburban Premier",
-    brand: "Chevrolet",
-    badge: "100% Jet Black Suburban",
+    name: "Chevrolet Suburban — Executive Black SUV",
+    badge: "Owned Flagship • Max 6 Pax",
     image: "/images/royal12/fleet-suburban-black.jpg",
   },
   {
-    name: "Black GMC Yukon Denali",
-    brand: "GMC",
-    badge: "100% Jet Black Yukon Denali",
-    image: "/images/royal12/fleet-gmc-yukon-denali.jpg",
+    name: "Chevrolet Suburban — Executive Cabin",
+    badge: "Handcrafted Leather Interior",
+    image: "/images/royal12/suburban-interior.jpg",
   },
   {
-    name: "Black Cadillac Escalade ESV",
-    brand: "Cadillac",
-    badge: "100% Jet Black Escalade ESV",
-    image: "/images/royal12/fleet-cadillac-escalade.jpg",
+    name: "Chevrolet Suburban — Jet Black Profile",
+    badge: "Directly Bookable • GTA",
+    image: "/images/royal12/suburban-black-2.jpg",
   },
 ];
 
 export default function StatsSection() {
   const [carIndex, setCarIndex] = useState(0);
 
-  // Live 1-second vehicle rotation as requested
   useEffect(() => {
     const interval = setInterval(() => {
-      setCarIndex((prev) => (prev + 1) % FLEET_CARS.length);
-    }, 1000);
+      setCarIndex((prev) => (prev + 1) % OWNED_SUBURBAN_VIEWS.length);
+    }, 3000);
     return () => clearInterval(interval);
   }, []);
 
@@ -51,9 +47,9 @@ export default function StatsSection() {
       icon: Shield,
     },
     {
-      value: "3 SUVs",
-      label: "Confirmed Executive Fleet",
-      subtext: "Suburban • Yukon • Escalade",
+      value: "6 Pax",
+      label: "Executive Black SUV",
+      subtext: "Owned Chevrolet Suburban",
       icon: Users,
     },
     {
@@ -64,7 +60,7 @@ export default function StatsSection() {
     },
   ];
 
-  const currentCar = FLEET_CARS[carIndex];
+  const currentCar = OWNED_SUBURBAN_VIEWS[carIndex];
 
   return (
     <section id="about" className="relative py-20 bg-[var(--bg-primary)] overflow-hidden scroll-mt-20">
@@ -126,10 +122,10 @@ export default function StatsSection() {
             <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg-primary)] via-black/30 to-transparent" />
             <div className="absolute inset-0 bg-gradient-to-r from-[var(--bg-primary)]/80 via-transparent to-transparent" />
 
-            {/* 1-SECOND LIVE ROTATING JET BLACK SUV SHOWCASE (Chevrolet Suburban • GMC Yukon Denali • Cadillac Escalade) */}
+            {/* OWNED CHEVROLET SUBURBAN SHOWCASE */}
             <FloatingPopBadge duration={4.2} className="absolute bottom-6 left-6 hidden md:block w-96 h-52 rounded-2xl overflow-hidden border border-[var(--border-subtle)] bg-[#050507] shadow-2xl backdrop-blur-xl">
               <div className="relative w-full h-full">
-                {FLEET_CARS.map((car, idx) => (
+                {OWNED_SUBURBAN_VIEWS.map((car, idx) => (
                   <Image
                     key={car.name}
                     src={car.image}
@@ -153,13 +149,13 @@ export default function StatsSection() {
                   <span>{currentCar.badge}</span>
                 </div>
 
-                {/* Bottom 1s Live Ticker bar */}
+                {/* Bottom ticker bar */}
                 <div className="absolute bottom-2 inset-x-2 flex items-center justify-between px-2.5 py-1 rounded-lg bg-black/85 backdrop-blur-md text-[10px] text-white border border-white/10">
-                  <span className="font-semibold text-[var(--accent-gold)] truncate max-w-[200px]">
+                  <span className="font-semibold text-[var(--accent-gold)] truncate max-w-[220px]">
                     {currentCar.name}
                   </span>
                   <div className="flex items-center gap-1.5">
-                    {FLEET_CARS.map((_, i) => (
+                    {OWNED_SUBURBAN_VIEWS.map((_, i) => (
                       <span
                         key={i}
                         className={`h-1.5 rounded-full transition-all duration-300 ${
@@ -167,7 +163,7 @@ export default function StatsSection() {
                         }`}
                       />
                     ))}
-                    <span className="text-[9px] text-emerald-400 font-bold ml-1">LIVE 1s</span>
+                    <span className="text-[9px] text-emerald-400 font-bold ml-1">OWNED</span>
                   </div>
                 </div>
               </div>

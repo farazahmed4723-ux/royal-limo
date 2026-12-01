@@ -291,7 +291,7 @@ export default function AskRoyal12Chat() {
       lower.includes("capacity")
     ) {
       reply =
-        "Royal 12 operates exclusively with our premier all-black luxury SUV fleet: Black Chevrolet Suburban Premier, Black GMC Yukon Denali, and Black Cadillac Escalade ESV. Each vehicle accommodates up to 6 passengers with 6 large check-in bags, executive handcrafted leather seating, privacy glass, and tri-zone climate controls.";
+        "Royal 12's owned and directly bookable flagship vehicle is the Executive Black Chevrolet Suburban (maximum capacity: 6 passengers with up to 6 large suitcases, handcrafted leather seating, privacy glass, and tri-zone climate controls). Prefer a Cadillac Escalade, GMC Yukon, or another luxury vehicle? Use our 'Request Your Preferred Vehicle' form and our team will check availability and send a separate personalized quotation.";
       action = {
         type: "book",
         label: "Reserve Luxury SUV",

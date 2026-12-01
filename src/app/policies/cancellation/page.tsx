@@ -61,7 +61,7 @@ export default function CancellationPolicyPage() {
               2. Cancellations Under 24 Hours
             </h3>
             <p>
-              Under our 24/7 Round-the-Clock Dispatch service, your designated executive luxury SUV (Black Chevrolet Suburban, Black GMC Yukon Denali, or Black Cadillac Escalade) and professional chauffeur are specifically reserved, detailed, and staged for your itinerary. For cancellations made within the 24-hour window prior to pickup, a 30% cancellation fee will be deducted and the remaining 70% of the fare will be refunded to your original payment method.
+              Under our 24/7 Round-the-Clock Dispatch service, your designated executive luxury SUV (such as our flagship Executive Black Chevrolet Suburban or a specially arranged custom vehicle) and professional chauffeur are specifically reserved, detailed, and staged for your itinerary. For cancellations made within the 24-hour window prior to pickup, a 30% cancellation fee will be deducted and the remaining 70% of the fare will be refunded to your original payment method.
             </p>
           </section>
 

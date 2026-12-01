@@ -26,7 +26,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: "Why do you not publish fixed dollar prices online?",
     answer:
-      "Every luxury itinerary is unique. Factors such as pickup location, destination, vehicle preference (Chevrolet Suburban, Yukon Denali, Escalade ESV), flight timing, and stops vary. In accordance with our honesty policy, price is confirmed by quote before you book, guaranteeing you pay only for your exact route with zero hidden surcharges.",
+      "Our owned Executive Black Chevrolet Suburban uses transparent distance-and-time pricing online, with an optional Make Your Own Offer feature. For custom itineraries or custom luxury vehicle requests (subject to availability), price is confirmed by personalized quotation before you book.",
   },
   {
     question: "What is included in every confirmed flat-rate quote?",

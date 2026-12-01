@@ -626,3 +626,131 @@ export async function notifyOfferStatusChanged(data: OfferNotificationData) {
 
   return Promise.allSettled(tasks);
 }
+
+
+export interface CustomVehicleRequestNotificationData {
+  requestId: string;
+  preferredVehicle: string;
+  passengers: number;
+  pickup: string;
+  dropoff: string;
+  date: string;
+  time: string;
+  customerName: string;
+  customerPhone: string;
+  customerEmail: string;
+  additionalRequirements?: string | null;
+  preferredBudget?: number | null;
+  availabilityStatus: string;
+  quotedFare?: number | null;
+  status: string;
+  adminNote?: string | null;
+  bookingRef?: string | null;
+}
+
+export async function notifyCustomVehicleRequestSubmitted(data: CustomVehicleRequestNotificationData) {
+  const ownerWhatsapp = process.env.OWNER_WHATSAPP_NUMBER || DEFAULT_OWNER_WHATSAPP;
+  const ownerEmail = process.env.OWNER_EMAIL || DEFAULT_OWNER_EMAIL;
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://royal-limo-psi.vercel.app").replace(/\/$/, "");
+
+  const ownerText = [
+    `🚘 *NEW CUSTOM VEHICLE REQUEST: ${data.requestId}*`,
+    `Preferred Vehicle: ${data.preferredVehicle}`,
+    `Passengers: ${data.passengers}`,
+    `Customer: ${data.customerName} (${data.customerPhone} | ${data.customerEmail})`,
+    `Pickup: ${data.pickup}`,
+    `Drop-off: ${data.dropoff}`,
+    `Schedule: ${data.date} at ${data.time}`,
+    data.preferredBudget ? `Preferred Budget: $${data.preferredBudget.toFixed(2)} CAD` : "Preferred Budget: Open / Quote Requested",
+    data.additionalRequirements ? `Requirements: ${data.additionalRequirements}` : null,
+    `Review & Quote in Admin Portal: ${siteUrl}/admin`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const customerText = [
+    `Hello ${data.customerName},`,
+    `Thank you for your vehicle request (${data.requestId}) for a ${data.preferredVehicle}.`,
+    `Our team will check availability and contact you with a personalized quotation. Please note that requested luxury vehicles are subject to availability and separate pricing confirmation.`,
+    `For immediate assistance, call +1 (437) 214-9283.`,
+  ].join("\n\n");
+
+  const tasks: Promise<unknown>[] = [
+    sendFormspree({
+      type: "CUSTOM_VEHICLE_REQUEST",
+      requestId: data.requestId,
+      preferredVehicle: data.preferredVehicle,
+      passengers: String(data.passengers),
+      customerName: data.customerName,
+      customerPhone: data.customerPhone,
+      customerEmail: data.customerEmail,
+      pickup: data.pickup,
+      dropoff: data.dropoff,
+      schedule: `${data.date} at ${data.time}`,
+      preferredBudget: data.preferredBudget ? `$${data.preferredBudget.toFixed(2)} CAD` : "Not specified",
+      additionalRequirements: data.additionalRequirements || "None",
+      _subject: `Custom Vehicle Request ${data.requestId}: ${data.preferredVehicle} — ${data.customerName}`,
+    }),
+    sendWhatsAppMessage(ownerWhatsapp, ownerText),
+    sendEmailNotification({
+      to: ownerEmail,
+      replyTo: data.customerEmail,
+      subject: `Custom Vehicle Request ${data.requestId}: ${data.preferredVehicle} — ${data.customerName}`,
+      text: ownerText,
+      html: `<pre style="font-family:Arial,sans-serif;white-space:pre-wrap;line-height:1.5;">${escapeHtml(ownerText)}</pre>`,
+    }),
+  ];
+
+  if (data.customerEmail) {
+    tasks.push(
+      sendEmailNotification({
+        to: data.customerEmail,
+        replyTo: ownerEmail,
+        subject: `Custom Vehicle Request Received (${data.requestId}) — Royal Twelve Limo`,
+        text: customerText,
+        html: `<p style="font-family:Arial,sans-serif;line-height:1.6;">${escapeHtml(customerText).replace(/\n/g, "<br/>")}</p>`,
+      })
+    );
+  }
+
+  return Promise.allSettled(tasks);
+}
+
+export async function notifyCustomVehicleRequestUpdated(data: CustomVehicleRequestNotificationData) {
+  const ownerEmail = process.env.OWNER_EMAIL || DEFAULT_OWNER_EMAIL;
+  let subject = `Vehicle Request Update (${data.requestId}) — Royal Twelve Limo`;
+  let message = "";
+
+  if (data.status === "Quoted" && data.quotedFare) {
+    subject = `Personalized Quote for ${data.preferredVehicle} ($${data.quotedFare.toFixed(2)} CAD) — ${data.requestId}`;
+    message = `Hello ${data.customerName}, we checked availability for your requested ${data.preferredVehicle} on ${data.date} at ${data.time} (${data.pickup} → ${data.dropoff}). Availability: ${data.availabilityStatus}. Personalized Quotation: $${data.quotedFare.toFixed(2)} CAD (+ applicable taxes/fees). ${data.adminNote ? `Note: ${data.adminNote}` : ""} Reply to this email or call +1 (437) 214-9283 to confirm.`;
+  } else if (data.status === "Approved") {
+    subject = `Custom Vehicle Request Approved (${data.requestId}) — Royal Twelve Limo`;
+    message = `Hello ${data.customerName}, your request for a ${data.preferredVehicle} on ${data.date} at ${data.time} has been approved${data.quotedFare ? ` at $${data.quotedFare.toFixed(2)} CAD` : ""}. ${data.adminNote || ""} Call +1 (437) 214-9283 with any itinerary updates.`;
+  } else if (data.status === "Declined") {
+    subject = `Custom Vehicle Request Update (${data.requestId}) — Royal Twelve Limo`;
+    message = `Hello ${data.customerName}, unfortunately the requested ${data.preferredVehicle} is unavailable for ${data.date} at ${data.time}. ${data.adminNote || ""} You may still book our owned executive Black Chevrolet Suburban (up to 6 passengers) directly on our website or call +1 (437) 214-9283.`;
+  } else if (data.status === "Converted to Booking") {
+    subject = `Booking Confirmed (${data.bookingRef}) for ${data.preferredVehicle} — Royal Twelve Limo`;
+    message = `Hello ${data.customerName}, your custom vehicle request (${data.requestId}) has been converted into confirmed booking ${data.bookingRef} for a ${data.preferredVehicle} on ${data.date} at ${data.time}${data.quotedFare ? ` ($${data.quotedFare.toFixed(2)} CAD)` : ""}. Our 24/7 dispatch will coordinate chauffeur arrival directly at ${data.customerPhone}.`;
+  } else {
+    message = `Hello ${data.customerName}, availability for your vehicle request (${data.requestId} — ${data.preferredVehicle}) has been updated to: ${data.availabilityStatus}. ${data.adminNote || ""}`;
+  }
+
+  const tasks: Promise<unknown>[] = [];
+  if (data.customerEmail) {
+    tasks.push(
+      sendEmailNotification({
+        to: data.customerEmail,
+        replyTo: ownerEmail,
+        subject,
+        text: message,
+        html: `<p style="font-family:Arial,sans-serif;line-height:1.6;">${escapeHtml(message)}</p>`,
+      })
+    );
+  }
+  if (data.customerPhone) {
+    tasks.push(sendWhatsAppMessage(data.customerPhone, message));
+  }
+  return Promise.allSettled(tasks);
+}

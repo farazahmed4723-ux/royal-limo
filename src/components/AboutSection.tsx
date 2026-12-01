@@ -29,24 +29,21 @@ const CITY_WALLPAPERS = [
   },
 ];
 
-const FLEET_CARS = [
+const OWNED_SUBURBAN_VIEWS = [
   {
-    name: "Black Chevrolet Suburban Premier",
-    brand: "Chevrolet",
-    badge: "Executive SUV • 6 Pax",
+    name: "Chevrolet Suburban — Executive Black SUV",
+    badge: "Owned Flagship • Max 6 Pax",
     image: "/images/royal12/live-suburban-toronto.jpg",
   },
   {
-    name: "Black GMC Yukon Denali",
-    brand: "GMC",
-    badge: "Denali Reserve • 6 Pax",
-    image: "/images/royal12/live-yukon-denali-night.jpg",
+    name: "Chevrolet Suburban — Executive Cabin",
+    badge: "Leather Interior • Max 6 Pax",
+    image: "/images/royal12/suburban-interior.jpg",
   },
   {
-    name: "Black Cadillac Escalade ESV",
-    brand: "Cadillac",
-    badge: "Prestige VIP • 6 Pax",
-    image: "/images/royal12/live-escalade-esv-vip.jpg",
+    name: "Chevrolet Suburban — Jet Black Profile",
+    badge: "Directly Bookable • GTA",
+    image: "/images/royal12/suburban-black-2.jpg",
   },
 ];
 
@@ -54,11 +51,11 @@ export default function AboutSection() {
   const [carIndex, setCarIndex] = useState(0);
   const [cityIndex, setCityIndex] = useState(0);
 
-  // Smooth live vehicle rotation (every 2.5s)
+  // Smooth live vehicle view rotation (every 3s)
   useEffect(() => {
     const carTimer = setInterval(() => {
-      setCarIndex((prev) => (prev + 1) % FLEET_CARS.length);
-    }, 2500);
+      setCarIndex((prev) => (prev + 1) % OWNED_SUBURBAN_VIEWS.length);
+    }, 3000);
     return () => clearInterval(carTimer);
   }, []);
 
@@ -70,7 +67,7 @@ export default function AboutSection() {
     return () => clearInterval(cityTimer);
   }, []);
 
-  const currentCar = FLEET_CARS[carIndex];
+  const currentCar = OWNED_SUBURBAN_VIEWS[carIndex];
   const currentCity = CITY_WALLPAPERS[cityIndex];
 
   return (
@@ -118,10 +115,10 @@ export default function AboutSection() {
                 </button>
               </div>
 
-              {/* 100% Jet Black 3-SUV High-Class Live Showcase Card */}
+              {/* 100% Jet Black Chevrolet Suburban Showcase Card */}
               <FloatingPopBadge duration={4} className="absolute bottom-4 left-4 right-4 h-56 rounded-2xl overflow-hidden border border-[#F5A623]/45 bg-[#080E1A] shadow-[0_20px_50px_rgba(0,0,0,0.75)]">
                 <div className="relative w-full h-full">
-                  {FLEET_CARS.map((car, idx) => (
+                  {OWNED_SUBURBAN_VIEWS.map((car, idx) => (
                     <Image
                       key={car.name}
                       src={car.image}
@@ -150,7 +147,7 @@ export default function AboutSection() {
                       {currentCar.name}
                     </span>
                     <div className="flex items-center gap-1.5">
-                      {FLEET_CARS.map((car, i) => (
+                      {OWNED_SUBURBAN_VIEWS.map((car, i) => (
                         <button
                           key={car.name}
                           type="button"

@@ -16,6 +16,8 @@ import {
   X,
   Send,
   History,
+  Car,
+  CheckCircle2,
 } from "lucide-react";
 import { DEFAULT_PRICING_CONFIG, PricingConfig } from "@/lib/pricing";
 
@@ -74,6 +76,37 @@ interface AdminRideOffer {
   history: OfferHistoryItem[];
 }
 
+interface VehicleRequestHistoryItem {
+  timestamp: string;
+  action: string;
+  actor: string;
+  note?: string;
+  quotedFare?: number | null;
+}
+
+interface AdminCustomVehicleRequest {
+  id: string;
+  preferredVehicle: string;
+  passengers: number;
+  pickup: string;
+  dropoff: string;
+  date: string;
+  time: string;
+  customerName: string;
+  customerPhone: string;
+  customerEmail: string;
+  additionalRequirements?: string | null;
+  preferredBudget?: number | null;
+  availabilityStatus: "Pending Check" | "Available" | "Unavailable";
+  quotedFare?: number | null;
+  adminNote?: string | null;
+  status: "Pending Review" | "Quoted" | "Approved" | "Declined" | "Converted to Booking";
+  bookingRef?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  history: VehicleRequestHistoryItem[];
+}
+
 export default function AdminDashboardPage() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [passcode, setPasscode] = useState("");
@@ -82,7 +115,9 @@ export default function AdminDashboardPage() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<"bookings" | "offers" | "fares" | "settings">("bookings");
+  const [activeTab, setActiveTab] = useState<
+    "bookings" | "offers" | "vehicle-requests" | "fares" | "settings"
+  >("bookings");
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("All");
 
@@ -94,6 +129,18 @@ export default function AdminDashboardPage() {
   const [counterNotes, setCounterNotes] = useState<Record<string, string>>({});
   const [expandedHistoryId, setExpandedHistoryId] = useState<string | null>(null);
   const [offerFeedback, setOfferFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  // Custom Vehicle Requests State
+  const [vehicleRequests, setVehicleRequests] = useState<AdminCustomVehicleRequest[]>([]);
+  const [vehicleRequestStatusFilter, setVehicleRequestStatusFilter] = useState<string>("All");
+  const [vehicleRequestActionId, setVehicleRequestActionId] = useState<string | null>(null);
+  const [quoteInputs, setQuoteInputs] = useState<Record<string, string>>({});
+  const [quoteNotes, setQuoteNotes] = useState<Record<string, string>>({});
+  const [expandedRequestHistoryId, setExpandedRequestHistoryId] = useState<string | null>(null);
+  const [vehicleRequestFeedback, setVehicleRequestFeedback] = useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
 
   // Pricing & Negotiation Config State
   const [pricingConfig, setPricingConfig] = useState<PricingConfig>(DEFAULT_PRICING_CONFIG);
@@ -230,6 +277,19 @@ export default function AdminDashboardPage() {
       .catch(() => {});
   }, []);
 
+  const fetchVehicleRequests = useCallback((adminPass: string) => {
+    fetch("/api/vehicle-requests", {
+      headers: { "x-admin-passcode": adminPass },
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.success && Array.isArray(data.requests)) {
+          setVehicleRequests(data.requests as AdminCustomVehicleRequest[]);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const fetchPricingConfig = useCallback(() => {
     fetch("/api/pricing")
       .then((res) => res.json())
@@ -243,11 +303,13 @@ export default function AdminDashboardPage() {
 
   const refreshAllData = useCallback(
     (adminPass?: string) => {
+      const pass = adminPass || activePasscode;
       fetchBookings();
       fetchPricingConfig();
-      fetchOffers(adminPass || activePasscode);
+      fetchOffers(pass);
+      fetchVehicleRequests(pass);
     },
-    [activePasscode, fetchOffers, fetchPricingConfig]
+    [activePasscode, fetchOffers, fetchPricingConfig, fetchVehicleRequests]
   );
 
   useEffect(() => {
@@ -258,12 +320,13 @@ export default function AdminDashboardPage() {
       if (stored === "true") {
         setIsAuthenticated(true);
         fetchOffers(storedPass);
+        fetchVehicleRequests(storedPass);
       }
       fetchBookings();
       fetchPricingConfig();
     }, 0);
     return () => clearTimeout(timer);
-  }, [fetchOffers, fetchPricingConfig]);
+  }, [fetchOffers, fetchPricingConfig, fetchVehicleRequests]);
 
   const handleAdminLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -336,6 +399,76 @@ export default function AdminDashboardPage() {
       setOfferFeedback({ type: "err", text: "Network error while updating offer." });
     } finally {
       setOfferActionId(null);
+    }
+  };
+
+  const handleVehicleRequestAction = async (
+    requestId: string,
+    action: "confirm_availability" | "quote" | "approve" | "decline" | "convert_to_booking",
+    availabilityStatus?: "Available" | "Unavailable"
+  ) => {
+    setVehicleRequestFeedback(null);
+    const payload: Record<string, unknown> = {
+      action,
+      adminNote: quoteNotes[requestId] || undefined,
+    };
+
+    if (availabilityStatus) {
+      payload.availabilityStatus = availabilityStatus;
+    }
+
+    const parsedQuote = parseFloat(quoteInputs[requestId] || "");
+    if (action === "quote") {
+      if (!Number.isFinite(parsedQuote) || parsedQuote <= 0) {
+        setVehicleRequestFeedback({
+          type: "err",
+          text: "Enter a valid custom quotation amount in CAD before sending.",
+        });
+        return;
+      }
+      payload.quotedFare = parsedQuote;
+      payload.availabilityStatus = "Available";
+    } else if (Number.isFinite(parsedQuote) && parsedQuote > 0) {
+      payload.quotedFare = parsedQuote;
+    }
+
+    setVehicleRequestActionId(requestId);
+    try {
+      const res = await fetch(`/api/vehicle-requests/${encodeURIComponent(requestId)}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-passcode": activePasscode,
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!data.success) {
+        setVehicleRequestFeedback({
+          type: "err",
+          text: data.error || "Could not update custom vehicle request.",
+        });
+        return;
+      }
+      if (data.request) {
+        setVehicleRequests((prev) =>
+          prev.map((r) => (r.id === requestId ? (data.request as AdminCustomVehicleRequest) : r))
+        );
+      }
+      if (action === "convert_to_booking") {
+        fetchBookings();
+      }
+      setVehicleRequestFeedback({
+        type: "ok",
+        text: data.message || `Request ${requestId} updated.`,
+      });
+    } catch {
+      setVehicleRequestFeedback({
+        type: "err",
+        text: "Network error while updating custom vehicle request.",
+      });
+    } finally {
+      setVehicleRequestActionId(null);
     }
   };
 
@@ -633,6 +766,30 @@ export default function AdminDashboardPage() {
               </span>
             )}
             {activeTab === "offers" && (
+              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--accent-gold)]" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("vehicle-requests");
+              fetchVehicleRequests(activePasscode);
+            }}
+            className={`pb-3 transition-colors relative cursor-pointer inline-flex items-center gap-1.5 ${
+              activeTab === "vehicle-requests"
+                ? "text-[var(--accent-gold)]"
+                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            <Car className="w-3.5 h-3.5" />
+            <span>Custom Vehicle Requests ({vehicleRequests.length})</span>
+            {vehicleRequests.filter((r) => r.status === "Pending Review").length > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-black">
+                {vehicleRequests.filter((r) => r.status === "Pending Review").length}
+              </span>
+            )}
+            {activeTab === "vehicle-requests" && (
               <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--accent-gold)]" />
             )}
           </button>
@@ -1461,6 +1618,360 @@ export default function AdminDashboardPage() {
               </button>
             </div>
           </form>
+        )}
+
+        {/* TAB CONTENT: CUSTOM VEHICLE REQUESTS */}
+        {activeTab === "vehicle-requests" && (
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-sm">
+              <div>
+                <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
+                  Custom Vehicle Requests Concierge
+                </h2>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Review requested third-party luxury models, verify availability, issue personalized CAD quotations, notify customers, and convert approved requests into confirmed bookings.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-[var(--text-secondary)]">Status:</span>
+                <select
+                  value={vehicleRequestStatusFilter}
+                  onChange={(e) => setVehicleRequestStatusFilter(e.target.value)}
+                  className="bg-[var(--bg-secondary)] border border-[var(--border-subtle)] rounded-xl px-3 py-1.5 text-xs text-[var(--text-primary)] focus:outline-none"
+                >
+                  <option value="All">All Requests</option>
+                  <option value="Pending Review">Pending Review</option>
+                  <option value="Quoted">Quoted</option>
+                  <option value="Approved">Approved</option>
+                  <option value="Declined">Declined</option>
+                  <option value="Converted to Booking">Converted to Booking</option>
+                </select>
+              </div>
+            </div>
+
+            {vehicleRequestFeedback && (
+              <div
+                className={`p-3.5 rounded-xl border text-xs font-medium ${
+                  vehicleRequestFeedback.type === "ok"
+                    ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-500"
+                    : "bg-rose-500/10 border-rose-500/30 text-rose-500"
+                }`}
+              >
+                {vehicleRequestFeedback.text}
+              </div>
+            )}
+
+            {vehicleRequests.filter(
+              (r) => vehicleRequestStatusFilter === "All" || r.status === vehicleRequestStatusFilter
+            ).length === 0 ? (
+              <div className="p-10 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)] text-center space-y-2">
+                <Car className="w-8 h-8 text-[var(--accent-gold)] mx-auto opacity-70" />
+                <div className="text-sm font-bold text-[var(--text-primary)]">
+                  No custom vehicle requests found
+                </div>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  When customers click &ldquo;Request Your Preferred Vehicle&rdquo;, requests appear here for availability verification and manual quotation.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {vehicleRequests
+                  .filter(
+                    (r) =>
+                      vehicleRequestStatusFilter === "All" || r.status === vehicleRequestStatusFilter
+                  )
+                  .map((req) => {
+                    const isBusy = vehicleRequestActionId === req.id;
+                    const isFinalized = req.status === "Converted to Booking";
+
+                    return (
+                      <div
+                        key={req.id}
+                        className="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-sm space-y-4"
+                      >
+                        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                          <div className="space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-mono text-xs font-bold text-[var(--accent-gold)]">
+                                {req.id}
+                              </span>
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                                  req.status === "Pending Review"
+                                    ? "bg-amber-500/10 text-amber-500 border-amber-500/30"
+                                    : req.status === "Quoted"
+                                    ? "bg-blue-500/10 text-blue-500 border-blue-500/30"
+                                    : req.status === "Approved" || req.status === "Converted to Booking"
+                                    ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/30"
+                                    : "bg-rose-500/10 text-rose-500 border-rose-500/30"
+                                }`}
+                              >
+                                {req.status}
+                              </span>
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                                  req.availabilityStatus === "Available"
+                                    ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/30"
+                                    : req.availabilityStatus === "Unavailable"
+                                    ? "bg-rose-500/10 text-rose-500 border-rose-500/30"
+                                    : "bg-[var(--bg-secondary)] text-[var(--text-secondary)] border-[var(--border-subtle)]"
+                                }`}
+                              >
+                                Availability: {req.availabilityStatus}
+                              </span>
+                              {req.bookingRef && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--accent-soft)] text-[var(--accent-gold)] border border-[var(--accent-gold)]/30">
+                                  Booking: {req.bookingRef}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
+                              <Car className="w-4 h-4 text-[var(--accent-gold)]" />
+                              <span>{req.preferredVehicle}</span>
+                              <span className="text-xs font-normal text-[var(--text-secondary)]">
+                                • {req.passengers} {req.passengers === 1 ? "Passenger" : "Passengers"}
+                              </span>
+                            </div>
+
+                            <div className="text-xs text-[var(--text-primary)] font-semibold">
+                              {req.customerName}{" "}
+                              <span className="text-[var(--text-secondary)] font-normal">
+                                • {req.customerPhone} • {req.customerEmail}
+                              </span>
+                            </div>
+
+                            <div className="text-xs text-[var(--text-secondary)] space-y-0.5 pt-1">
+                              <div>
+                                <span className="text-emerald-500 font-semibold">Pickup:</span>{" "}
+                                {req.pickup}
+                              </div>
+                              <div>
+                                <span className="text-rose-500 font-semibold">Drop-off:</span>{" "}
+                                {req.dropoff}
+                              </div>
+                              <div>
+                                <span className="font-semibold text-[var(--text-primary)]">
+                                  Requested Pickup:
+                                </span>{" "}
+                                {req.date} at {req.time}
+                              </div>
+                              {req.additionalRequirements && (
+                                <div className="pt-1 text-[var(--text-primary)]">
+                                  <span className="font-semibold">Notes / Requirements:</span>{" "}
+                                  {req.additionalRequirements}
+                                </div>
+                              )}
+                              {req.adminNote && (
+                                <div className="text-[11px] text-[var(--accent-gold)]">
+                                  Admin Note: {req.adminNote}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Pricing / Budget Summary Box */}
+                          <div className="grid grid-cols-2 gap-2.5 lg:w-[320px] flex-shrink-0">
+                            <div className="p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-center">
+                              <div className="text-[10px] uppercase text-[var(--text-secondary)]">
+                                Preferred Budget
+                              </div>
+                              <div className="text-sm font-bold text-[var(--text-primary)] mt-0.5">
+                                {req.preferredBudget
+                                  ? `$${Number(req.preferredBudget).toFixed(2)} CAD`
+                                  : "Not specified"}
+                              </div>
+                            </div>
+                            <div className="p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--accent-gold)]/40 text-center">
+                              <div className="text-[10px] uppercase text-[var(--accent-gold)]">
+                                Custom Quotation
+                              </div>
+                              <div className="text-sm font-bold text-[var(--accent-gold)] mt-0.5">
+                                {req.quotedFare
+                                  ? `$${Number(req.quotedFare).toFixed(2)} CAD`
+                                  : "Pending Quote"}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Admin Controls */}
+                        {!isFinalized && (
+                          <div className="pt-3 border-t border-[var(--border-subtle)] space-y-3">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() =>
+                                  handleVehicleRequestAction(
+                                    req.id,
+                                    "confirm_availability",
+                                    "Available"
+                                  )
+                                }
+                                className="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-500 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>Mark Available</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() =>
+                                  handleVehicleRequestAction(
+                                    req.id,
+                                    "confirm_availability",
+                                    "Unavailable"
+                                  )
+                                }
+                                className="px-3 py-2 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/40 text-rose-500 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                                <span>Mark Unavailable</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => handleVehicleRequestAction(req.id, "approve")}
+                                className="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                              >
+                                <Check className="w-3.5 h-3.5" />
+                                <span>Approve Request</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => handleVehicleRequestAction(req.id, "decline")}
+                                className="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-500/15 hover:bg-rose-500 hover:text-white border border-rose-500/40 text-rose-500 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                                <span>Decline &amp; Notify</span>
+                              </button>
+
+                              {(req.status === "Approved" || req.status === "Quoted") && (
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() =>
+                                    handleVehicleRequestAction(req.id, "convert_to_booking")
+                                  }
+                                  className="px-4 py-2 rounded-xl text-xs font-bold gold-button inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                                >
+                                  <Check className="w-3.5 h-3.5" />
+                                  <span>Convert to Confirmed Booking</span>
+                                </button>
+                              )}
+                            </div>
+
+                            {/* Custom Quotation Input & Customer Notification */}
+                            <div className="flex flex-wrap items-center gap-2">
+                              <div className="relative w-36">
+                                <span className="absolute left-2.5 top-2 text-xs font-bold text-[var(--accent-gold)]">
+                                  $
+                                </span>
+                                <input
+                                  type="number"
+                                  step="0.01"
+                                  min="1"
+                                  placeholder={
+                                    req.quotedFare ? String(req.quotedFare) : "Quote (CAD)"
+                                  }
+                                  value={quoteInputs[req.id] ?? ""}
+                                  onChange={(e) =>
+                                    setQuoteInputs((prev) => ({
+                                      ...prev,
+                                      [req.id]: e.target.value,
+                                    }))
+                                  }
+                                  className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] rounded-xl pl-6 pr-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-gold)]"
+                                />
+                              </div>
+
+                              <input
+                                type="text"
+                                placeholder="Availability or quotation note for customer..."
+                                value={quoteNotes[req.id] ?? ""}
+                                onChange={(e) =>
+                                  setQuoteNotes((prev) => ({
+                                    ...prev,
+                                    [req.id]: e.target.value,
+                                  }))
+                                }
+                                className="flex-1 min-w-[200px] bg-[var(--bg-secondary)] border border-[var(--border-subtle)] rounded-xl px-3 py-1.5 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-gold)]"
+                              />
+
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => handleVehicleRequestAction(req.id, "quote")}
+                                className="px-3.5 py-2 rounded-xl text-xs font-bold gold-button-outline inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                              >
+                                <Send className="w-3.5 h-3.5" />
+                                <span>Send Quote &amp; Notify</span>
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Audit History Toggle */}
+                        <div className="pt-2 border-t border-[var(--border-subtle)]/60 flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
+                          <span>Submitted: {new Date(req.createdAt).toLocaleString()}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedRequestHistoryId((prev) =>
+                                prev === req.id ? null : req.id
+                              )
+                            }
+                            className="inline-flex items-center gap-1 text-[var(--accent-gold)] hover:underline cursor-pointer"
+                          >
+                            <History className="w-3.5 h-3.5" />
+                            <span>
+                              {expandedRequestHistoryId === req.id ? "Hide" : "View"} History (
+                              {req.history?.length || 0})
+                            </span>
+                          </button>
+                        </div>
+
+                        {expandedRequestHistoryId === req.id && req.history?.length > 0 && (
+                          <div className="p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] space-y-1.5 text-[11px]">
+                            {req.history.map((h, i) => (
+                              <div
+                                key={i}
+                                className="flex flex-wrap items-center justify-between gap-2 py-1 border-b border-[var(--border-subtle)]/50 last:border-b-0"
+                              >
+                                <div>
+                                  <strong className="text-[var(--text-primary)]">{h.action}</strong>{" "}
+                                  <span className="text-[var(--text-secondary)]">({h.actor})</span>
+                                  {h.quotedFare ? (
+                                    <span className="text-[var(--accent-gold)] font-semibold">
+                                      {" "}
+                                      • ${Number(h.quotedFare).toFixed(2)} CAD
+                                    </span>
+                                  ) : null}
+                                  {h.note && (
+                                    <span className="text-[var(--text-secondary)]">
+                                      {" "}
+                                      — {h.note}
+                                    </span>
+                                  )}
+                                </div>
+                                <span className="text-[10px] text-[var(--text-secondary)]">
+                                  {new Date(h.timestamp).toLocaleString()}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+              </div>
+            )}
+          </div>
         )}
 
         {/* TAB CONTENT: SETTINGS */}

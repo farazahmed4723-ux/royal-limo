@@ -37,7 +37,7 @@ export default function Footer() {
 
             <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed pt-2">
               Royal Twelve Limo is Mississauga, Ontario&apos;s premier luxury limousine and chauffeur service.
-              Operating exclusively with our confirmed black SUV fleet: Chevrolet Suburban Premier, GMC Yukon Denali &amp; Cadillac Escalade ESV. Available 24/7 with guaranteed flat rates.
+              Our owned and directly bookable flagship vehicle is the Executive Black Chevrolet Suburban (max 6 passengers), with custom luxury vehicles available upon request subject to availability.
             </p>
 
             {/* 24/7 Round-the-clock service badge matching screenshot 6 */}

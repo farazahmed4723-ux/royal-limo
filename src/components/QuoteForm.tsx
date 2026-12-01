@@ -26,7 +26,7 @@ export default function QuoteForm({
     time: "",
     passengers: "2",
     luggage: "2",
-    vehicle: "Black Chevrolet Suburban Premier (Up to 7 Pass / 7 Bags)",
+    vehicle: "Chevrolet Suburban — Executive Black SUV (Max 6 Passengers)",
     flightNumber: "",
     notes: "",
   });
@@ -320,17 +320,17 @@ export default function QuoteForm({
                 onChange={(e) => setFormData({ ...formData, vehicle: e.target.value })}
                 className="w-full pl-10 pr-4 py-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] text-xs sm:text-sm text-[var(--text-primary)] focus:outline-none"
               >
-                <option value="Black Chevrolet Suburban Premier (7 pass / 7 bags)">
-                  Black Chevrolet Suburban (7 pass / 7 bags)
+                <option value="Chevrolet Suburban — Executive Black SUV (Max 6 Passengers)">
+                  Chevrolet Suburban — Executive Black SUV (Owned Fleet • Max 6 Pax)
                 </option>
-                <option value="Black GMC Yukon Denali (7 pass / 7 bags)">
-                  Black GMC Yukon Denali (7 pass / 7 bags)
-                </option>
-                <option value="Black Cadillac Escalade ESV (7 pass / 7 bags)">
-                  Black Cadillac Escalade ESV (7 pass / 7 bags)
+                <option value="Custom Vehicle Request (Subject to Availability & Separate Quotation)">
+                  Request Another Luxury Vehicle (Subject to Availability &amp; Custom Quote)
                 </option>
               </select>
             </div>
+            <p className="text-[11px] text-[var(--text-secondary)] mt-1.5">
+              Our owned flagship vehicle is the Executive Black Chevrolet Suburban (max 6 passengers). Other luxury models (such as Cadillac Escalade or GMC Yukon) can be requested subject to availability and separate pricing confirmation.
+            </p>
           </div>
         </div>
 
