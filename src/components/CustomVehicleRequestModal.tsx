@@ -137,17 +137,17 @@ export default function CustomVehicleRequestModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-md overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-label="Request Your Preferred Vehicle"
     >
-      <div className="relative w-full max-w-2xl my-auto rounded-3xl bg-[var(--bg-card)] border border-[var(--border-subtle)] p-6 sm:p-8 shadow-[var(--shadow-luxury)] text-left transition-colors">
+      <div className="relative w-full max-w-2xl my-auto max-h-[92dvh] overflow-y-auto rounded-2xl sm:rounded-3xl bg-[var(--bg-card)] border border-[var(--border-subtle)] p-4 sm:p-8 shadow-[var(--shadow-luxury)] text-left transition-colors">
         {/* Close Button */}
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-5 right-5 p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors cursor-pointer"
+          className="absolute top-3.5 right-3.5 sm:top-5 sm:right-5 p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors cursor-pointer"
           aria-label="Close custom vehicle request form"
         >
           <X className="w-5 h-5" />
@@ -430,7 +430,7 @@ export default function CustomVehicleRequestModal({
                 </div>
               )}
 
-              <div className="flex flex-col sm:flex-row items-center justify-end gap-3 pt-2 border-t border-[var(--border-subtle)]">
+              <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-2.5 sm:gap-3 pt-3 border-t border-[var(--border-subtle)]">
                 <button
                   type="button"
                   onClick={onClose}

@@ -269,12 +269,12 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.3, ease: "easeOut" }}
-            className="flex flex-wrap lg:flex-nowrap items-center gap-3 pt-1.5"
+            className="flex flex-col sm:flex-row sm:flex-wrap lg:flex-nowrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1.5"
           >
             {/* 1. Book a Ride CTA Button */}
             <a
               href="#booking-bar"
-              className="px-6 py-3 sm:px-7 sm:py-3.5 rounded-full text-xs sm:text-sm font-black uppercase tracking-widest bg-gradient-to-r from-[#F5A623] via-[#FFB733] to-[#E5982A] text-black inline-flex items-center gap-2 shadow-xl shadow-[#F5A623]/40 hover:shadow-[#F5A623]/60 hover:brightness-110 active:scale-95 transition-all cursor-pointer ring-2 ring-[#FFD27D]/50 whitespace-nowrap"
+              className="w-full sm:w-auto px-6 py-3 sm:px-7 sm:py-3.5 rounded-full text-xs sm:text-sm font-black uppercase tracking-widest bg-gradient-to-r from-[#F5A623] via-[#FFB733] to-[#E5982A] text-black inline-flex items-center justify-center gap-2 shadow-xl shadow-[#F5A623]/40 hover:shadow-[#F5A623]/60 hover:brightness-110 active:scale-95 transition-all cursor-pointer ring-2 ring-[#FFD27D]/50 whitespace-nowrap"
             >
               <span className="text-black font-black">Book a Ride</span>
               <ArrowRight className="w-4 h-4 text-black" />
@@ -283,7 +283,7 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
             {/* 2. Direct 24/7 Dispatch Phone Call Button */}
             <a
               href="tel:+14372149283"
-              className="px-5 py-3 sm:px-6 sm:py-3.5 rounded-full text-xs sm:text-sm font-bold uppercase tracking-wider bg-black/90 hover:bg-black border-2 border-[#F5A623] text-white hover:text-[#F5A623] inline-flex items-center gap-2.5 backdrop-blur-md shadow-lg shadow-black/80 hover:shadow-[#F5A623]/30 active:scale-95 transition-all ring-1 ring-white/10 whitespace-nowrap"
+              className="w-full sm:w-auto px-5 py-3 sm:px-6 sm:py-3.5 rounded-full text-xs sm:text-sm font-bold uppercase tracking-wider bg-black/90 hover:bg-black border-2 border-[#F5A623] text-white hover:text-[#F5A623] inline-flex items-center justify-center gap-2.5 backdrop-blur-md shadow-lg shadow-black/80 hover:shadow-[#F5A623]/30 active:scale-95 transition-all ring-1 ring-white/10 whitespace-nowrap"
             >
               <Phone className="w-4 h-4 text-[#F5A623] flex-shrink-0 animate-pulse" />
               <span className="text-white font-bold tracking-wide">
@@ -294,7 +294,7 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
             {/* 3. Explore Executive Fleet Badge Button */}
             <Link
               href="/#fleet"
-              className="px-5 py-3 sm:px-6 sm:py-3.5 rounded-full text-xs sm:text-sm font-semibold tracking-wide bg-white/15 hover:bg-white/25 border border-white/35 hover:border-[#F5A623] text-white hover:text-[#F5A623] inline-flex items-center gap-2 backdrop-blur-md shadow-md active:scale-95 transition-all group ring-1 ring-white/10 whitespace-nowrap"
+              className="w-full sm:w-auto px-5 py-3 sm:px-6 sm:py-3.5 rounded-full text-xs sm:text-sm font-semibold tracking-wide bg-white/15 hover:bg-white/25 border border-white/35 hover:border-[#F5A623] text-white hover:text-[#F5A623] inline-flex items-center justify-center gap-2 backdrop-blur-md shadow-md active:scale-95 transition-all group ring-1 ring-white/10 whitespace-nowrap"
             >
               <Car className="w-4 h-4 text-[#F5A623] flex-shrink-0" />
               <span className="text-white group-hover:text-[#F5A623] transition-colors font-medium">
@@ -549,39 +549,41 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
               </div>
             </div>
 
-            {/* Quick date, time & fleet sub-strip */}
-            <div className="booking-sub-strip flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-[#F5A623]/15 text-xs text-[#94A3B8]">
-              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
-                <div className="flex items-center gap-1.5">
+            {/* Quick date, time & fleet sub-strip (mobile full-width unclipped date/time) */}
+            <div className="booking-sub-strip flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 pt-2.5 border-t border-[#F5A623]/15 text-xs text-[#94A3B8]">
+              <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
+                <div className="flex items-center gap-2 w-full sm:w-auto">
                   <Calendar className="w-3.5 h-3.5 text-[#F5A623] flex-shrink-0" />
                   <input
                     type="date"
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="booking-date-input rounded-lg px-2 py-1 text-xs focus:outline-none cursor-pointer transition-colors max-w-[130px] sm:max-w-none"
+                    aria-label="Pickup Date"
+                    className="booking-date-input rounded-lg px-2.5 py-1.5 sm:py-1 text-xs focus:outline-none cursor-pointer transition-colors w-full sm:w-auto min-w-0"
                   />
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2 w-full sm:w-auto">
                   <Clock className="w-3.5 h-3.5 text-[#F5A623] flex-shrink-0" />
                   <input
                     type="time"
                     value={time}
                     onChange={(e) => setTime(e.target.value)}
-                    className="booking-time-input rounded-lg px-2 py-1 text-xs focus:outline-none cursor-pointer transition-colors max-w-[110px] sm:max-w-none"
+                    aria-label="Pickup Time"
+                    className="booking-time-input rounded-lg px-2.5 py-1.5 sm:py-1 text-xs focus:outline-none cursor-pointer transition-colors w-full sm:w-auto min-w-0"
                   />
                 </div>
 
-                <div className="flex items-center gap-1.5 w-full sm:w-auto">
+                <div className="flex items-center gap-2 w-full sm:w-auto">
                   <Car className="w-3.5 h-3.5 text-[#F5A623] flex-shrink-0" />
-                  <div className="booking-vehicle-select rounded-lg px-2.5 py-1 text-xs font-semibold shadow-sm w-full sm:w-auto max-w-full flex items-center gap-1.5">
+                  <div className="booking-vehicle-select rounded-lg px-2.5 py-1.5 sm:py-1 text-xs font-semibold shadow-sm w-full sm:w-auto max-w-full flex items-center gap-1.5">
                     <span>Chevrolet Suburban • Executive Black SUV (Max 6 Pax)</span>
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1 text-[11px] text-[#F5A623]">
-                <Shield className="w-3.5 h-3.5" />
+              <div className="flex items-center gap-1.5 text-[11px] text-[#F5A623]">
+                <Shield className="w-3.5 h-3.5 flex-shrink-0" />
                 <span>Verified Account Gate • Free 24hr Cancellation (30% within 24h)</span>
               </div>
             </div>

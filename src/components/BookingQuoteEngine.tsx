@@ -820,13 +820,13 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                         <button
                           type="button"
                           onClick={() => setVehicleRequestOpen(true)}
-                          className="px-4 py-2.5 rounded-xl text-xs font-semibold gold-button-outline whitespace-nowrap cursor-pointer flex-shrink-0 self-start sm:self-center"
+                          className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-semibold gold-button-outline text-center whitespace-nowrap cursor-pointer flex-shrink-0 sm:self-center"
                         >
                           Request Your Preferred Vehicle
                         </button>
                       </div>
-                      <div className="text-[10px] text-[var(--text-secondary)] flex items-center gap-1.5">
-                        <Info className="w-3.5 h-3.5 text-[var(--accent-gold)] flex-shrink-0" />
+                      <div className="text-[10px] text-[var(--text-secondary)] flex items-start sm:items-center gap-1.5">
+                        <Info className="w-3.5 h-3.5 text-[var(--accent-gold)] flex-shrink-0 mt-0.5 sm:mt-0" />
                         <span>
                           Requested vehicles are arranged subject to availability and separate pricing confirmation. Standard Suburban rates do not apply.
                         </span>
@@ -835,19 +835,27 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                   </div>
 
                   {/* Google Live Route Map & Distance Banner */}
-                  <div className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-[var(--accent-gold)]" />
-                      <span className="text-[var(--text-secondary)]">Est. Driving Time:</span>
-                      <strong className="text-[var(--text-primary)]">
-                        {isCalculatingRoute ? "Calculating..." : `${tripDurationMin} mins`}
-                      </strong>
+                  <div className="p-3.5 sm:p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] grid grid-cols-2 gap-3 sm:flex sm:items-center sm:justify-between text-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Clock className="w-4 h-4 text-[var(--accent-gold)] flex-shrink-0" />
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:gap-1.5 min-w-0">
+                        <span className="text-[10px] sm:text-xs text-[var(--text-secondary)]">
+                          Est. Driving Time
+                        </span>
+                        <strong className="text-xs sm:text-sm text-[var(--text-primary)] whitespace-nowrap">
+                          {isCalculatingRoute ? "Calculating..." : `${tripDurationMin} mins`}
+                        </strong>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[var(--text-secondary)]">Real Driving Distance:</span>
-                      <strong className="text-[var(--accent-gold)]">
-                        {isCalculatingRoute ? "..." : `${tripDistanceKm} km`}
-                      </strong>
+                    <div className="flex items-center justify-end sm:justify-start gap-2 min-w-0 text-right sm:text-left">
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:gap-1.5 min-w-0">
+                        <span className="text-[10px] sm:text-xs text-[var(--text-secondary)]">
+                          Real Driving Distance
+                        </span>
+                        <strong className="text-xs sm:text-sm text-[var(--accent-gold)] whitespace-nowrap">
+                          {isCalculatingRoute ? "..." : `${tripDistanceKm} km`}
+                        </strong>
+                      </div>
                     </div>
                   </div>
                   {routeError && (

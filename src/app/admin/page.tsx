@@ -639,58 +639,58 @@ export default function AdminDashboardPage() {
     <div className="pt-32 pb-20 bg-[var(--bg-primary)] text-[var(--text-primary)] min-h-screen transition-colors duration-300">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Top Header */}
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between pb-6 border-b border-[var(--border-subtle)] gap-4">
-          <div className="flex items-center gap-4">
+        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between pb-6 border-b border-[var(--border-subtle)] gap-4">
+          <div className="flex items-start sm:items-center gap-3 sm:gap-4">
             <Link
               href="/"
-              className="p-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              className="p-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex-shrink-0"
               title="Return to Public Site"
             >
               <ArrowLeft className="w-5 h-5" />
             </Link>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="font-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="font-display text-xl sm:text-3xl font-bold text-[var(--text-primary)] leading-tight">
                   Executive Dispatch Dashboard
                 </h1>
-                <span className="text-[10px] font-bold uppercase tracking-wider bg-[var(--accent-soft)] text-[var(--accent-gold)] px-2.5 py-0.5 rounded-full border border-[var(--border-subtle)]">
+                <span className="text-[10px] font-bold uppercase tracking-wider bg-[var(--accent-soft)] text-[var(--accent-gold)] px-2.5 py-0.5 rounded-full border border-[var(--border-subtle)] whitespace-nowrap">
                   Admin Active
                 </span>
               </div>
               <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                Royal 12 Limo • Real-time Reservation & Interac Reconciliation Center
+                Royal 12 Limo • Real-time Reservation &amp; Interac Reconciliation Center
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="grid grid-cols-3 sm:flex items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => refreshAllData()}
               disabled={isRefreshing}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-gold)] flex items-center gap-2 transition-colors cursor-pointer"
+              className="px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-semibold bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-gold)] flex items-center justify-center gap-1.5 sm:gap-2 transition-colors cursor-pointer whitespace-nowrap"
               title="Refresh reservations and ride offers from live database"
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-[var(--accent-gold)] ${isRefreshing ? "animate-spin" : ""}`} />
-              <span>{isRefreshing ? "Refreshing..." : "Refresh"}</span>
+              <RefreshCw className={`w-3.5 h-3.5 text-[var(--accent-gold)] flex-shrink-0 ${isRefreshing ? "animate-spin" : ""}`} />
+              <span>{isRefreshing ? "Syncing..." : "Refresh"}</span>
             </button>
 
             <button
               type="button"
               onClick={() => alert("Booking report exported successfully (CSV format).")}
-              className="px-4 py-2 rounded-xl text-xs font-semibold gold-button-outline flex items-center gap-2"
+              className="px-2.5 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-semibold gold-button-outline flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer"
             >
-              <FileText className="w-4 h-4" />
+              <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
               <span>Export CSV</span>
             </button>
 
             <button
               type="button"
               onClick={handleAdminLogout}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-500/10 border border-rose-500/30 text-rose-400 hover:bg-rose-500 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-semibold bg-rose-500/10 border border-rose-500/30 text-rose-400 hover:bg-rose-500 hover:text-white flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
               title="Sign Out of Dispatch Console"
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <LogOut className="w-3.5 h-3.5 flex-shrink-0" />
               <span>Logout</span>
             </button>
           </div>
@@ -733,8 +733,8 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
-        {/* Tab Navigation */}
-        <div className="flex flex-wrap border-b border-[var(--border-subtle)] mb-6 gap-5 sm:gap-6 text-xs font-semibold">
+        {/* Tab Navigation (Horizontally swipeable single row on mobile) */}
+        <div className="flex flex-nowrap overflow-x-auto border-b border-[var(--border-subtle)] mb-6 gap-5 sm:gap-6 text-xs font-semibold whitespace-nowrap -mx-4 px-4 sm:mx-0 sm:px-0">
           <button
             type="button"
             onClick={() => setActiveTab("bookings")}
