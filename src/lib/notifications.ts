@@ -198,6 +198,13 @@ export interface BookingNotificationPayload {
   flightNumber?: string | null;
   specialRequests?: string | null;
   fareAmount: number;
+  baseFare?: number;
+  discountAmount?: number;
+  airportFee?: number;
+  hstTax?: number;
+  tipAmount?: number;
+  offerId?: string | null;
+  isNegotiated?: boolean;
   paymentMethod: string;
 }
 
@@ -247,7 +254,21 @@ export async function notifyBookingCreated(data: BookingNotificationPayload) {
     ["Passengers / Luggage", `${data.passengers ?? 1} Pax / ${data.luggage ?? 1} Bags`],
     ["Flight Number", data.flightNumber || "N/A"],
     ["Payment Method", data.paymentMethod],
-    ["Quoted Total", formattedFare],
+    ...(data.isNegotiated && data.offerId
+      ? [["Fare Type", `Agreed Negotiated Fare (Offer ${data.offerId})`]]
+      : [["Fare Type", "Standard Black SUV Fare"]]),
+    ...(typeof data.baseFare === "number" ? [["Agreed Ride Fare", `$${data.baseFare.toFixed(2)} CAD`]] : []),
+    ...(typeof data.discountAmount === "number" && data.discountAmount > 0
+      ? [["Coupon Discount", `-$${data.discountAmount.toFixed(2)} CAD`]]
+      : []),
+    ...(typeof data.airportFee === "number" && data.airportFee > 0
+      ? [["Airport / Regulatory Fee", `$${data.airportFee.toFixed(2)} CAD`]]
+      : []),
+    ...(typeof data.hstTax === "number" ? [["Ontario HST (13%)", `$${data.hstTax.toFixed(2)} CAD`]] : []),
+    ...(typeof data.tipAmount === "number" && data.tipAmount > 0
+      ? [["Optional Gratuity", `$${data.tipAmount.toFixed(2)} CAD`]]
+      : []),
+    ["Total Payable (Locked)", formattedFare],
     ["Special Requests", data.specialRequests || "None"],
   ];
 
@@ -453,4 +474,155 @@ export async function notifyContactInquiry(data: {
       html: `<pre style="font-family:Arial,sans-serif;white-space:pre-wrap;">${escapeHtml(ownerText)}</pre>`,
     }),
   ]);
+}
+
+
+export interface OfferNotificationData {
+  offerId: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  pickup: string;
+  dropoff: string;
+  date: string;
+  time: string;
+  vehicle: string;
+  distanceKm: number;
+  durationMin: number;
+  originalFare: number;
+  proposedFare: number;
+  counterOfferFare?: number | null;
+  agreedFare?: number | null;
+  status: string;
+  expiresAt: string;
+  note?: string | null;
+}
+
+export async function notifyOfferSubmitted(data: OfferNotificationData) {
+  const ownerWhatsapp = process.env.OWNER_WHATSAPP_NUMBER || DEFAULT_OWNER_WHATSAPP;
+  const ownerEmail = process.env.OWNER_EMAIL || DEFAULT_OWNER_EMAIL;
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://royal-limo-psi.vercel.app").replace(/\/$/, "");
+  const diff = data.proposedFare - data.originalFare;
+  const diffLabel = `${diff >= 0 ? "+" : "-"}$${Math.abs(diff).toFixed(2)} CAD`;
+
+  const ownerText = [
+    `💼 *NEW RIDE FARE OFFER: ${data.offerId}*`,
+    `Passenger: ${data.customerName} (${data.customerPhone})`,
+    `Email: ${data.customerEmail}`,
+    `Route: ${data.pickup} → ${data.dropoff}`,
+    `Schedule: ${data.date} at ${data.time} (${data.distanceKm} km / ${data.durationMin} min)`,
+    `Vehicle: ${data.vehicle}`,
+    `Standard Fare: $${data.originalFare.toFixed(2)} CAD`,
+    `Customer Offer: $${data.proposedFare.toFixed(2)} CAD (${diffLabel})`,
+    `Expires At: ${new Date(data.expiresAt).toLocaleString("en-CA", { timeZone: "America/Toronto" })} EST`,
+    `Review in Admin Portal: ${siteUrl}/admin`,
+  ].join("\n");
+
+  const customerText = [
+    `Hello ${data.customerName},`,
+    `Your fare offer (${data.offerId}) of $${data.proposedFare.toFixed(2)} CAD for ${data.pickup} → ${data.dropoff} on ${data.date} at ${data.time} has been submitted.`,
+    `You will receive a notification once your offer has been reviewed by Royal Twelve Limo dispatch.`,
+    `Track your offer status: ${siteUrl}/?offerId=${encodeURIComponent(data.offerId)}#booking-quote-engine`,
+  ].join("\n\n");
+
+  const tasks: Promise<unknown>[] = [
+    sendFormspree({
+      type: "RIDE_FARE_OFFER",
+      offerId: data.offerId,
+      customerName: data.customerName,
+      customerEmail: data.customerEmail,
+      customerPhone: data.customerPhone,
+      pickup: data.pickup,
+      dropoff: data.dropoff,
+      schedule: `${data.date} at ${data.time}`,
+      routeMetrics: `${data.distanceKm} km / ${data.durationMin} min`,
+      standardFare: `$${data.originalFare.toFixed(2)} CAD`,
+      proposedFare: `$${data.proposedFare.toFixed(2)} CAD (${diffLabel})`,
+      expiresAt: data.expiresAt,
+      reviewUrl: `${siteUrl}/admin`,
+      _subject: `New Fare Offer ${data.offerId}: $${data.proposedFare.toFixed(2)} CAD (Std $${data.originalFare.toFixed(2)}) — ${data.customerName}`,
+    }),
+    sendWhatsAppMessage(ownerWhatsapp, ownerText),
+    sendEmailNotification({
+      to: ownerEmail,
+      replyTo: data.customerEmail,
+      subject: `New Ride Offer ${data.offerId}: $${data.proposedFare.toFixed(2)} CAD — ${data.customerName}`,
+      text: ownerText,
+      html: `<pre style="font-family:Arial,sans-serif;white-space:pre-wrap;line-height:1.5;">${escapeHtml(ownerText)}</pre>`,
+    }),
+  ];
+
+  if (data.customerEmail) {
+    tasks.push(
+      sendEmailNotification({
+        to: data.customerEmail,
+        replyTo: ownerEmail,
+        subject: `Fare Offer Submitted (${data.offerId}) — Royal Twelve Limo`,
+        text: customerText,
+        html: `<p style="font-family:Arial,sans-serif;line-height:1.6;">${escapeHtml(customerText).replace(/\n/g, "<br/>")}</p>`,
+      })
+    );
+  }
+
+  return Promise.allSettled(tasks);
+}
+
+export async function notifyOfferStatusChanged(data: OfferNotificationData) {
+  const ownerWhatsapp = process.env.OWNER_WHATSAPP_NUMBER || DEFAULT_OWNER_WHATSAPP;
+  const ownerEmail = process.env.OWNER_EMAIL || DEFAULT_OWNER_EMAIL;
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://royal-limo-psi.vercel.app").replace(/\/$/, "");
+  const resumeUrl = `${siteUrl}/?offerId=${encodeURIComponent(data.offerId)}#booking-quote-engine`;
+
+  let headline = `Offer ${data.offerId} Update: ${data.status}`;
+  let customerBody = "";
+
+  if (data.status === "Accepted") {
+    headline = `Offer Accepted ($${(data.agreedFare ?? data.proposedFare).toFixed(2)} CAD) — ${data.offerId}`;
+    customerBody = `Great news ${data.customerName}! Your proposed Black SUV fare of $${(data.agreedFare ?? data.proposedFare).toFixed(2)} CAD (+ applicable taxes/fees) for ${data.pickup} → ${data.dropoff} has been APPROVED. Please complete and confirm your booking here: ${resumeUrl}`;
+  } else if (data.status === "Rejected") {
+    headline = `Offer Declined — ${data.offerId}`;
+    customerBody = `Hello ${data.customerName}, your proposed fare of $${data.proposedFare.toFixed(2)} CAD for ${data.pickup} → ${data.dropoff} could not be accepted. You can submit a revised offer or book immediately at the standard fare ($${data.originalFare.toFixed(2)} CAD): ${resumeUrl}`;
+  } else if (data.status === "Counter Offer Sent") {
+    headline = `Driver Counter-Offer ($${(data.counterOfferFare ?? data.originalFare).toFixed(2)} CAD) — ${data.offerId}`;
+    customerBody = `Hello ${data.customerName}, Royal Twelve Limo dispatch reviewed your $${data.proposedFare.toFixed(2)} CAD offer and sent a counter-offer of $${(data.counterOfferFare ?? data.originalFare).toFixed(2)} CAD (+ applicable taxes/fees). Review and Accept or Decline your counter-offer here: ${resumeUrl}`;
+  } else if (data.status === "Counter Offer Accepted") {
+    headline = `Customer Accepted Counter-Offer ($${(data.agreedFare ?? data.counterOfferFare ?? 0).toFixed(2)} CAD) — ${data.offerId}`;
+    customerBody = `Thank you ${data.customerName}! Your agreed fare of $${(data.agreedFare ?? data.counterOfferFare ?? 0).toFixed(2)} CAD is now locked. Please finalize your booking confirmation here: ${resumeUrl}`;
+  } else if (data.status === "Counter Offer Declined") {
+    headline = `Counter-Offer Declined — ${data.offerId}`;
+    customerBody = `Hello ${data.customerName}, you declined the counter-offer for ${data.offerId}. You may still book at the standard fare ($${data.originalFare.toFixed(2)} CAD) or submit a new offer anytime: ${resumeUrl}`;
+  } else if (data.status === "Expired") {
+    headline = `Offer Expired — ${data.offerId}`;
+    customerBody = `Hello ${data.customerName}, your ride fare offer (${data.offerId}) has expired. You may submit a fresh offer or book directly at the standard fare: ${siteUrl}/#booking-quote-engine`;
+  } else {
+    customerBody = `Hello ${data.customerName}, the status of your ride offer (${data.offerId}) is now: ${data.status}.`;
+  }
+
+  const tasks: Promise<unknown>[] = [
+    sendEmailNotification({
+      to: ownerEmail,
+      subject: `[Offer ${data.status}] ${data.offerId} — ${data.customerName}`,
+      text: `${headline}\nRoute: ${data.pickup} -> ${data.dropoff}\nStatus: ${data.status}\nNote: ${data.note || "N/A"}`,
+      html: `<p style="font-family:Arial,sans-serif;"><strong>${escapeHtml(headline)}</strong><br/>Route: ${escapeHtml(data.pickup)} &rarr; ${escapeHtml(data.dropoff)}<br/>Status: ${escapeHtml(data.status)}<br/>Note: ${escapeHtml(data.note || "N/A")}</p>`,
+    }),
+    sendWhatsAppMessage(ownerWhatsapp, `📋 *${headline}*\n${data.pickup} → ${data.dropoff}`),
+  ];
+
+  if (data.customerEmail) {
+    tasks.push(
+      sendEmailNotification({
+        to: data.customerEmail,
+        replyTo: ownerEmail,
+        subject: `${headline} | Royal Twelve Limo`,
+        text: customerBody,
+        html: `<p style="font-family:Arial,sans-serif;line-height:1.6;">${escapeHtml(customerBody)}</p>`,
+      })
+    );
+  }
+
+  if (data.customerPhone) {
+    tasks.push(sendWhatsAppMessage(data.customerPhone, customerBody));
+  }
+
+  return Promise.allSettled(tasks);
 }

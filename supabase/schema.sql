@@ -204,3 +204,89 @@ DROP TRIGGER IF EXISTS set_profiles_updated_at ON public.profiles;
 CREATE TRIGGER set_profiles_updated_at
     BEFORE UPDATE ON public.profiles
     FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
+
+
+-- ------------------------------------------------------------------------------
+-- 8. TABLE: public.pricing_settings (Central Black SUV Pricing & Offer Controls)
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.pricing_settings (
+    id VARCHAR(64) PRIMARY KEY DEFAULT 'black_suv_default',
+    config JSONB NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
+);
+
+ALTER TABLE public.pricing_settings ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Public can read pricing settings" ON public.pricing_settings;
+CREATE POLICY "Public can read pricing settings"
+    ON public.pricing_settings
+    FOR SELECT
+    USING (true);
+
+DROP POLICY IF EXISTS "Service role full access on pricing_settings" ON public.pricing_settings;
+CREATE POLICY "Service role full access on pricing_settings"
+    ON public.pricing_settings
+    FOR ALL
+    USING (auth.jwt()->>'role' = 'service_role');
+
+-- ------------------------------------------------------------------------------
+-- 9. TABLE: public.ride_offers (Customer Fare Negotiation & Audit Trail)
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.ride_offers (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    offer_ref VARCHAR(50) NOT NULL UNIQUE,
+    customer_name VARCHAR(255) NOT NULL,
+    customer_email VARCHAR(255) NOT NULL,
+    customer_phone VARCHAR(50) NOT NULL,
+    pickup_address TEXT NOT NULL,
+    dropoff_address TEXT NOT NULL,
+    pickup_date VARCHAR(50) NOT NULL,
+    pickup_time VARCHAR(50) NOT NULL,
+    vehicle_model VARCHAR(100) NOT NULL DEFAULT 'Black Chevrolet Suburban Premier',
+    passenger_count INTEGER DEFAULT 2,
+    luggage_count INTEGER DEFAULT 2,
+    flight_number VARCHAR(50),
+    special_requests TEXT,
+    trip_distance_km NUMERIC(8, 2) NOT NULL,
+    trip_duration_min INTEGER NOT NULL,
+    original_fare NUMERIC(10, 2) NOT NULL,
+    proposed_fare NUMERIC(10, 2) NOT NULL,
+    counter_offer_fare NUMERIC(10, 2),
+    agreed_fare NUMERIC(10, 2),
+    fare_lock_token TEXT,
+    counter_attempts INTEGER NOT NULL DEFAULT 0,
+    applicable_charges JSONB NOT NULL DEFAULT '{}'::jsonb,
+    status VARCHAR(50) NOT NULL DEFAULT 'Pending',
+    expires_at TIMESTAMPTZ NOT NULL,
+    booking_ref VARCHAR(50),
+    reviewed_by VARCHAR(50),
+    review_note TEXT,
+    history JSONB NOT NULL DEFAULT '[]'::jsonb,
+    created_at TIMESTAMPTZ DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_ride_offers_ref ON public.ride_offers(offer_ref);
+CREATE INDEX IF NOT EXISTS idx_ride_offers_status ON public.ride_offers(status);
+CREATE INDEX IF NOT EXISTS idx_ride_offers_email ON public.ride_offers(customer_email);
+CREATE INDEX IF NOT EXISTS idx_ride_offers_created_at ON public.ride_offers(created_at DESC);
+
+ALTER TABLE public.ride_offers ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Service role full access on ride_offers" ON public.ride_offers;
+CREATE POLICY "Service role full access on ride_offers"
+    ON public.ride_offers
+    FOR ALL
+    USING (auth.jwt()->>'role' = 'service_role');
+
+-- Extend bookings with optional negotiated offer linkage
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS offer_id VARCHAR(50);
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS is_negotiated BOOLEAN DEFAULT FALSE;
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS agreed_fare NUMERIC(10, 2);
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS airport_fee NUMERIC(10, 2) DEFAULT 0.00;
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS discount_amount NUMERIC(10, 2) DEFAULT 0.00;
+
+DROP TRIGGER IF EXISTS set_ride_offers_updated_at ON public.ride_offers;
+CREATE TRIGGER set_ride_offers_updated_at
+    BEFORE UPDATE ON public.ride_offers
+    FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();

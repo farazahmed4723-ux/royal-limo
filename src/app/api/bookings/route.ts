@@ -1,13 +1,19 @@
 import { NextResponse } from "next/server";
 import { supabase, supabaseAdmin } from "@/lib/supabase";
 import { notifyBookingCreated } from "@/lib/notifications";
+import {
+  getPricingConfig,
+  getRideOfferById,
+  markOfferBookingConfirmed,
+} from "@/lib/offerStore";
+import { calculateFareBreakdown, calculateStandardFare } from "@/lib/pricing";
+import { verifyOfferFareLock, verifyRouteQuoteToken } from "@/lib/fareSecurity";
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
     const {
       userId,
-      isVerified,
       customerName,
       customerEmail,
       customerPhone,
@@ -22,19 +28,19 @@ export async function POST(req: Request) {
       specialRequests,
       tripDistanceKm,
       tripDurationMin,
-      baseFare,
-      tax,
-      tipAmount,
-      fareAmount,
-      totalFare,
+      couponCode,
+      tipOption,
+      customTipAmount,
       paymentMethod,
       bookingRef,
       policyAgreed,
       policyAccepted,
+      routeQuoteToken,
+      offerId,
+      fareLockToken,
     } = body;
 
     const confirmedPolicy = Boolean(policyAgreed ?? policyAccepted ?? true);
-    const resolvedFareAmount = Number(fareAmount ?? totalFare ?? 0);
     const resolvedBookingRef =
       typeof bookingRef === "string" && bookingRef.trim()
         ? bookingRef.trim()
@@ -45,7 +51,8 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           success: false,
-          error: "Required details missing: Please provide customer name, phone number, pickup location, dropoff location, date, and time.",
+          error:
+            "Required details missing: Please provide customer name, phone number, pickup location, dropoff location, date, and time.",
         },
         { status: 400 }
       );
@@ -55,17 +62,128 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           success: false,
-          error: "Policy Agreement Required: You must agree to the 24/7 service terms and 24-hour cancellation policy.",
+          error:
+            "Policy Agreement Required: You must agree to the 24/7 service terms and 24-hour cancellation policy.",
         },
         { status: 400 }
       );
     }
 
-    const resolvedUserId = userId ? String(userId) : `guest_${Math.random().toString(36).substring(2, 10)}`;
+    // =========================================================================
+    // AUTHORITATIVE SERVER-SIDE FARE CALCULATION & LOCKING
+    // Never trust frontend-submitted fareAmount / baseFare / totalFare!
+    // =========================================================================
+    const config = await getPricingConfig();
 
-    // Insert into live Supabase database
+    let resolvedDistanceKm = Number(tripDistanceKm);
+    let resolvedDurationMin = Number(tripDurationMin);
+    let authoritativeStandardFare = 0;
+    let lockedAgreedFare: number | null = null;
+    let confirmedOfferId: string | null = null;
+
+    if (offerId && typeof offerId === "string" && offerId.trim()) {
+      const { offer, justExpired } = await getRideOfferById(offerId.trim());
+      if (!offer) {
+        return NextResponse.json(
+          { success: false, error: "Referenced fare offer was not found on the server." },
+          { status: 404 }
+        );
+      }
+      if (justExpired || offer.status === "Expired") {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "This fare offer has expired. Please submit a new offer or book at the standard fare.",
+          },
+          { status: 409 }
+        );
+      }
+      if (offer.status === "Booking Confirmed") {
+        return NextResponse.json(
+          { success: false, error: "This offer has already been confirmed for another booking." },
+          { status: 409 }
+        );
+      }
+      if (offer.status !== "Accepted" && offer.status !== "Counter Offer Accepted") {
+        return NextResponse.json(
+          {
+            success: false,
+            error: `Offer ${offer.id} has not been mutually agreed yet (status: ${offer.status}). Bookings cannot be confirmed before acceptance.`,
+          },
+          { status: 409 }
+        );
+      }
+
+      // Verify cryptographic fare lock token when present
+      const tokenToVerify = fareLockToken || offer.fareLockToken;
+      const verifiedLock = verifyOfferFareLock(tokenToVerify);
+      if (!verifiedLock || verifiedLock.offerId !== offer.id) {
+        return NextResponse.json(
+          { success: false, error: "Invalid or tampered offer fare lock. Please refresh your offer." },
+          { status: 403 }
+        );
+      }
+
+      resolvedDistanceKm = offer.distanceKm;
+      resolvedDurationMin = offer.durationMin;
+      authoritativeStandardFare = offer.originalFare;
+      lockedAgreedFare = verifiedLock.agreedFare;
+      confirmedOfferId = offer.id;
+    } else {
+      // Standard Fare Booking: verify signed route token if provided, else compute from distance/duration
+      const verifiedRoute = verifyRouteQuoteToken(routeQuoteToken);
+      if (verifiedRoute) {
+        resolvedDistanceKm = verifiedRoute.distanceKm;
+        resolvedDurationMin = verifiedRoute.durationMin;
+        authoritativeStandardFare = calculateStandardFare(
+          verifiedRoute.distanceKm,
+          verifiedRoute.durationMin,
+          config
+        ).standardFare;
+      } else {
+        const safeKm = Number.isFinite(resolvedDistanceKm) && resolvedDistanceKm >= 0 ? resolvedDistanceKm : 0;
+        const safeMin = Number.isFinite(resolvedDurationMin) && resolvedDurationMin >= 0 ? resolvedDurationMin : 0;
+        const calc = calculateStandardFare(safeKm, safeMin, config);
+        resolvedDistanceKm = calc.distanceKm;
+        resolvedDurationMin = calc.durationMin;
+        authoritativeStandardFare = calc.standardFare;
+      }
+    }
+
+    const safeTipOption =
+      tipOption === "10" || tipOption === "15" || tipOption === "20" || tipOption === "custom"
+        ? tipOption
+        : "0";
+
+    const breakdown = calculateFareBreakdown({
+      standardFare: authoritativeStandardFare,
+      agreedNegotiatedFare: lockedAgreedFare,
+      couponCode: typeof couponCode === "string" ? couponCode : null,
+      tipOption: safeTipOption,
+      customTipAmount: Number(customTipAmount || 0),
+      pickup,
+      dropoff,
+      config,
+    });
+
+    // Lock the accepted offer into "Booking Confirmed" atomically before persisting booking
+    if (confirmedOfferId) {
+      const confirmRes = await markOfferBookingConfirmed(confirmedOfferId, resolvedBookingRef);
+      if (!confirmRes.success) {
+        return NextResponse.json(
+          { success: false, error: confirmRes.error || "Could not lock offer for booking." },
+          { status: 409 }
+        );
+      }
+    }
+
+    const resolvedUserId = userId ? String(userId) : `guest_${Math.random().toString(36).substring(2, 10)}`;
+    const resolvedPaymentMethod =
+      paymentMethod === "in-person" ? "In-Person" : paymentMethod === "interac" ? "Interac e-Transfer" : paymentMethod || "Interac e-Transfer";
+
+    // Insert into live Supabase database (extended columns with safe fallback to base columns)
     const dbClient = supabaseAdmin || supabase;
-    const { data: insertedData, error } = await dbClient.from("bookings").insert({
+    const baseRow = {
       booking_ref: resolvedBookingRef,
       user_id: resolvedUserId,
       customer_name: customerName,
@@ -75,29 +193,51 @@ export async function POST(req: Request) {
       dropoff_address: dropoff,
       pickup_date: date,
       pickup_time: time,
-      vehicle_model: vehicle,
-      passenger_count: passengers,
-      luggage_count: luggage,
+      vehicle_model: vehicle || "Black Chevrolet Suburban Premier",
+      passenger_count: Number(passengers) || 2,
+      luggage_count: Number(luggage) || 2,
       flight_number: flightNumber || null,
-      special_requests: specialRequests || null,
-      trip_distance_km: tripDistanceKm || null,
-      trip_duration_min: tripDurationMin || null,
-      base_fare: baseFare || null,
-      tax_amount: tax || null,
-      tip_amount: tipAmount || null,
-      total_fare: resolvedFareAmount,
-      payment_method: paymentMethod,
+      special_requests: confirmedOfferId
+        ? `${specialRequests ? `${specialRequests} | ` : ""}[Agreed Negotiated Offer ${confirmedOfferId}: $${breakdown.activeRideFare.toFixed(2)} CAD]`
+        : specialRequests || null,
+      trip_distance_km: resolvedDistanceKm,
+      trip_duration_min: resolvedDurationMin,
+      base_fare: breakdown.activeRideFare,
+      tax_amount: breakdown.hstTax,
+      tip_amount: breakdown.tipAmount,
+      total_fare: breakdown.finalPayableTotal,
+      payment_method: resolvedPaymentMethod,
       payment_status: "Pending Verification",
       booking_status: "Pending",
       policy_agreed: true,
-    }).select().single();
+    };
 
-    if (error) {
-      console.error("Supabase insert error:", error);
-      // Even if schema isn't created yet in Supabase, return success with bookingRef so passenger UI doesn't crash
+    let insertedData = null;
+    const extendedInsert = await dbClient
+      .from("bookings")
+      .insert({
+        ...baseRow,
+        offer_id: confirmedOfferId,
+        is_negotiated: breakdown.isNegotiated,
+        agreed_fare: breakdown.activeRideFare,
+        airport_fee: breakdown.airportFee,
+        discount_amount: breakdown.couponDiscountAmount,
+      })
+      .select()
+      .single();
+
+    if (!extendedInsert.error) {
+      insertedData = extendedInsert.data;
+    } else {
+      const fallbackInsert = await dbClient.from("bookings").insert(baseRow).select().single();
+      if (!fallbackInsert.error) {
+        insertedData = fallbackInsert.data;
+      } else {
+        console.error("Supabase insert error:", fallbackInsert.error);
+      }
     }
 
-    // Dispatch Email & WhatsApp notifications (Owner + Customer) without blocking response failure
+    // Dispatch Email, Formspree & WhatsApp notifications with authoritative server-locked fare
     await notifyBookingCreated({
       bookingRef: resolvedBookingRef,
       customerName: customerName || "Passenger",
@@ -112,8 +252,15 @@ export async function POST(req: Request) {
       luggage,
       flightNumber,
       specialRequests,
-      fareAmount: resolvedFareAmount,
-      paymentMethod: paymentMethod || "interac",
+      fareAmount: breakdown.finalPayableTotal,
+      baseFare: breakdown.activeRideFare,
+      discountAmount: breakdown.couponDiscountAmount,
+      airportFee: breakdown.airportFee,
+      hstTax: breakdown.hstTax,
+      tipAmount: breakdown.tipAmount,
+      offerId: confirmedOfferId,
+      isNegotiated: breakdown.isNegotiated,
+      paymentMethod: resolvedPaymentMethod,
     });
 
     return NextResponse.json({
@@ -121,6 +268,8 @@ export async function POST(req: Request) {
       message: "Reservation securely recorded and submitted to executive dispatch.",
       bookingRef: resolvedBookingRef,
       booking: insertedData || null,
+      fareBreakdown: breakdown,
+      offerId: confirmedOfferId,
     });
   } catch (error: unknown) {
     console.error("Booking API error:", error);

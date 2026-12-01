@@ -1,15 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getPricingConfig } from "@/lib/offerStore";
+import { calculateStandardFare, calculateFareBreakdown } from "@/lib/pricing";
+import { signRouteQuote } from "@/lib/fareSecurity";
 
 export async function POST(req: NextRequest) {
+  let reqOrigin = "Toronto / GTA Pickup";
+  let reqDestination = "Destination";
+
   try {
-    const { origin, destination } = await req.json();
+    const body = await req.json();
+    const origin = typeof body?.origin === "string" ? body.origin.trim() : "";
+    const destination = typeof body?.destination === "string" ? body.destination.trim() : "";
+    reqOrigin = origin || reqOrigin;
+    reqDestination = destination || reqDestination;
 
     if (!origin || !destination) {
       return NextResponse.json(
-        { error: "Origin and Destination addresses are required." },
+        { success: false, error: "Origin and Destination addresses are required." },
         { status: 400 }
       );
     }
+
+    const config = await getPricingConfig();
 
     const apiKey =
       process.env.GOOGLE_MAPS_SERVER_KEY ||
@@ -17,12 +29,12 @@ export async function POST(req: NextRequest) {
 
     if (!apiKey) {
       return NextResponse.json(
-        { error: "Google Maps API key not configured." },
+        { success: false, error: "Google Maps API key not configured." },
         { status: 500 }
       );
     }
 
-    // Call Google Routes API
+    // Call Google Routes API for actual driving distance and traffic-aware duration
     const response = await fetch(
       "https://routes.googleapis.com/directions/v2:computeRoutes",
       {
@@ -34,8 +46,8 @@ export async function POST(req: NextRequest) {
             "routes.duration,routes.distanceMeters,routes.polyline.encodedPolyline,routes.description",
         },
         body: JSON.stringify({
-          origin: { address: origin.trim() },
-          destination: { address: destination.trim() },
+          origin: { address: origin },
+          destination: { address: destination },
           travelMode: "DRIVE",
           routingPreference: "TRAFFIC_AWARE",
         }),
@@ -68,54 +80,84 @@ export async function POST(req: NextRequest) {
 
     const distanceMeters = route.distanceMeters;
     const distanceKm = Number((distanceMeters / 1000).toFixed(1));
-    const durationSeconds = parseInt(route.duration.replace("s", ""), 10) || 1800;
-    const durationMin = Math.round(durationSeconds / 60);
+    const durationSeconds = parseInt(String(route.duration || "1800s").replace("s", ""), 10) || 1800;
+    const durationMin = Math.max(1, Math.round(durationSeconds / 60));
     const polyline = route.polyline?.encodedPolyline || "";
 
-    // Approved Royal 12 Pricing Engine Logic (Integer cents for precision)
-    // Minimum Journey Fare: $110.00 (Includes first 10 km)
-    // Additional km rate: $3.25 / km after 10 km
-    const baseCents = 11000;
-    const extraKm = Math.max(0, distanceKm - 10);
-    const distanceCents = Math.round(extraKm * 325);
-    const baseFareCents = baseCents + distanceCents;
-    const hstCents = Math.round(baseFareCents * 0.13); // Ontario 13% HST
-    const totalCents = baseFareCents + hstCents;
+    // Central Independent Black SUV Pricing Engine:
+    // Fare = MAX(40, 18 + (DistanceKM * 3.00) + (DurationMinutes * 0.60))
+    const calc = calculateStandardFare(distanceKm, durationMin, config);
+    const breakdown = calculateFareBreakdown({
+      standardFare: calc.standardFare,
+      pickup: origin,
+      dropoff: destination,
+      config,
+    });
+
+    const routeQuoteToken = signRouteQuote({
+      origin,
+      destination,
+      distanceKm: calc.distanceKm,
+      durationMin: calc.durationMin,
+      standardFare: calc.standardFare,
+      issuedAt: Date.now(),
+    });
 
     return NextResponse.json({
       success: true,
       origin,
       destination,
-      distanceKm,
-      durationMin,
+      distanceKm: calc.distanceKm,
+      durationMin: calc.durationMin,
       polyline,
-      baseFare: baseFareCents / 100,
-      hst: hstCents / 100,
-      totalFare: totalCents / 100,
+      baseFare: calc.standardFare,
+      standardFare: calc.standardFare,
+      fareCalculation: calc,
+      airportFee: breakdown.airportFee,
+      isAirportRoute: breakdown.isAirportRoute,
+      hst: breakdown.hstTax,
+      totalFare: breakdown.finalPayableTotal,
+      routeQuoteToken,
+      testingMode: config.testingMode,
       description: route.description || "Direct Highway Route",
     });
   } catch (err: unknown) {
     console.error("Route calculation error:", err);
-    // Graceful offline/timeout fallback: standard GTA estimate (approx 28 km)
+    const config = await getPricingConfig();
     const fallbackKm = 28.5;
     const fallbackMin = 35;
-    const baseCents = 11000;
-    const extraKm = Math.max(0, fallbackKm - 10);
-    const distanceCents = Math.round(extraKm * 325);
-    const baseFareCents = baseCents + distanceCents;
-    const hstCents = Math.round(baseFareCents * 0.13);
-    const totalCents = baseFareCents + hstCents;
+    const calc = calculateStandardFare(fallbackKm, fallbackMin, config);
+    const breakdown = calculateFareBreakdown({
+      standardFare: calc.standardFare,
+      pickup: reqOrigin,
+      dropoff: reqDestination,
+      config,
+    });
+    const routeQuoteToken = signRouteQuote({
+      origin: reqOrigin,
+      destination: reqDestination,
+      distanceKm: calc.distanceKm,
+      durationMin: calc.durationMin,
+      standardFare: calc.standardFare,
+      issuedAt: Date.now(),
+    });
 
     return NextResponse.json({
       success: true,
-      origin: "Toronto / GTA Pickup",
-      destination: "Destination",
-      distanceKm: fallbackKm,
-      durationMin: fallbackMin,
+      origin: reqOrigin,
+      destination: reqDestination,
+      distanceKm: calc.distanceKm,
+      durationMin: calc.durationMin,
       polyline: "",
-      baseFare: baseFareCents / 100,
-      hst: hstCents / 100,
-      totalFare: totalCents / 100,
+      baseFare: calc.standardFare,
+      standardFare: calc.standardFare,
+      fareCalculation: calc,
+      airportFee: breakdown.airportFee,
+      isAirportRoute: breakdown.isAirportRoute,
+      hst: breakdown.hstTax,
+      totalFare: breakdown.finalPayableTotal,
+      routeQuoteToken,
+      testingMode: config.testingMode,
       description: "GTA Highway Executive Route (Estimated)",
       isFallback: true,
     });

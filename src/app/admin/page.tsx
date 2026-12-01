@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import {
   Clock,
@@ -8,11 +8,16 @@ import {
   Search,
   ArrowLeft,
   Check,
-  ShieldCheck,
   RefreshCw,
   LogOut,
   Lock,
+  Tag,
+  Sliders,
+  X,
+  Send,
+  History,
 } from "lucide-react";
+import { DEFAULT_PRICING_CONFIG, PricingConfig } from "@/lib/pricing";
 
 interface BookingRecord {
   id: string;
@@ -32,16 +37,68 @@ interface BookingRecord {
   flightNumber?: string;
 }
 
+interface OfferHistoryItem {
+  timestamp: string;
+  action: string;
+  actor: string;
+  previousStatus: string | null;
+  newStatus: string;
+  amount?: number;
+  note?: string;
+}
+
+interface AdminRideOffer {
+  id: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  pickup: string;
+  dropoff: string;
+  date: string;
+  time: string;
+  vehicle: string;
+  passengers: number;
+  luggage: number;
+  distanceKm: number;
+  durationMin: number;
+  originalFare: number;
+  proposedFare: number;
+  counterOfferFare?: number | null;
+  agreedFare?: number | null;
+  counterAttempts: number;
+  status: string;
+  createdAt: string;
+  expiresAt: string;
+  bookingRef?: string | null;
+  reviewNote?: string | null;
+  history: OfferHistoryItem[];
+}
+
 export default function AdminDashboardPage() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [passcode, setPasscode] = useState("");
+  const [activePasscode, setActivePasscode] = useState("royal12vip");
   const [authError, setAuthError] = useState("");
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<"bookings" | "fares" | "inquiries" | "settings">("bookings");
+  const [activeTab, setActiveTab] = useState<"bookings" | "offers" | "fares" | "settings">("bookings");
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("All");
+
+  // Ride Offers State
+  const [offers, setOffers] = useState<AdminRideOffer[]>([]);
+  const [offerStatusFilter, setOfferStatusFilter] = useState<string>("All");
+  const [offerActionId, setOfferActionId] = useState<string | null>(null);
+  const [counterInputs, setCounterInputs] = useState<Record<string, string>>({});
+  const [counterNotes, setCounterNotes] = useState<Record<string, string>>({});
+  const [expandedHistoryId, setExpandedHistoryId] = useState<string | null>(null);
+  const [offerFeedback, setOfferFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  // Pricing & Negotiation Config State
+  const [pricingConfig, setPricingConfig] = useState<PricingConfig>(DEFAULT_PRICING_CONFIG);
+  const [savingConfig, setSavingConfig] = useState(false);
+  const [configMessage, setConfigMessage] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   const [bookings, setBookings] = useState<BookingRecord[]>([
     {
@@ -160,16 +217,53 @@ export default function AdminDashboardPage() {
       .finally(() => setIsRefreshing(false));
   };
 
+  const fetchOffers = useCallback((adminPass: string) => {
+    fetch("/api/offers", {
+      headers: { "x-admin-passcode": adminPass },
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.success && Array.isArray(data.offers)) {
+          setOffers(data.offers as AdminRideOffer[]);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const fetchPricingConfig = useCallback(() => {
+    fetch("/api/pricing")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.success && data.config) {
+          setPricingConfig(data.config as PricingConfig);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const refreshAllData = useCallback(
+    (adminPass?: string) => {
+      fetchBookings();
+      fetchPricingConfig();
+      fetchOffers(adminPass || activePasscode);
+    },
+    [activePasscode, fetchOffers, fetchPricingConfig]
+  );
+
   useEffect(() => {
     const timer = setTimeout(() => {
       const stored = sessionStorage.getItem("royal12_admin_authenticated");
+      const storedPass = sessionStorage.getItem("royal12_admin_passcode") || "royal12vip";
+      setActivePasscode(storedPass);
       if (stored === "true") {
         setIsAuthenticated(true);
+        fetchOffers(storedPass);
       }
       fetchBookings();
+      fetchPricingConfig();
     }, 0);
     return () => clearTimeout(timer);
-  }, []);
+  }, [fetchOffers, fetchPricingConfig]);
 
   const handleAdminLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -182,8 +276,11 @@ export default function AdminDashboardPage() {
       normalized === "royal12"
     ) {
       setIsAuthenticated(true);
+      setActivePasscode(normalized);
       sessionStorage.setItem("royal12_admin_authenticated", "true");
+      sessionStorage.setItem("royal12_admin_passcode", normalized);
       setAuthError("");
+      refreshAllData(normalized);
     } else {
       setAuthError("Incorrect admin passcode. Access restricted to authorized dispatch.");
     }
@@ -192,6 +289,81 @@ export default function AdminDashboardPage() {
   const handleAdminLogout = () => {
     setIsAuthenticated(false);
     sessionStorage.removeItem("royal12_admin_authenticated");
+    sessionStorage.removeItem("royal12_admin_passcode");
+  };
+
+  const handleOfferAction = async (
+    offerId: string,
+    action: "accept" | "reject" | "counter"
+  ) => {
+    setOfferFeedback(null);
+    const payload: Record<string, unknown> = {
+      action,
+      actor: "admin",
+      note: counterNotes[offerId] || undefined,
+    };
+
+    if (action === "counter") {
+      const amt = parseFloat(counterInputs[offerId] || "");
+      if (!Number.isFinite(amt) || amt <= 0) {
+        setOfferFeedback({ type: "err", text: "Enter a valid counter-offer amount in CAD before sending." });
+        return;
+      }
+      payload.counterAmount = amt;
+    }
+
+    setOfferActionId(offerId);
+    try {
+      const res = await fetch(`/api/offers/${encodeURIComponent(offerId)}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-passcode": activePasscode,
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!data.success) {
+        setOfferFeedback({ type: "err", text: data.error || "Could not update offer." });
+        if (data.offer) {
+          setOffers((prev) => prev.map((o) => (o.id === offerId ? data.offer : o)));
+        }
+        return;
+      }
+      setOffers((prev) => prev.map((o) => (o.id === offerId ? data.offer : o)));
+      setOfferFeedback({ type: "ok", text: data.message || `Offer ${offerId} updated.` });
+    } catch {
+      setOfferFeedback({ type: "err", text: "Network error while updating offer." });
+    } finally {
+      setOfferActionId(null);
+    }
+  };
+
+  const handleSavePricingConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingConfig(true);
+    setConfigMessage(null);
+    try {
+      const res = await fetch("/api/pricing", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-passcode": activePasscode,
+        },
+        body: JSON.stringify(pricingConfig),
+      });
+      const data = await res.json();
+      if (!data.success) {
+        setConfigMessage({ type: "err", text: data.error || "Failed to save pricing configuration." });
+        return;
+      }
+      setPricingConfig(data.config);
+      setConfigMessage({ type: "ok", text: "Black SUV pricing and negotiation settings saved." });
+    } catch {
+      setConfigMessage({ type: "err", text: "Network error saving configuration." });
+    } finally {
+      setSavingConfig(false);
+    }
   };
 
   // Status updates with permanent live Supabase synchronization
@@ -331,7 +503,7 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div className="pt-24 pb-20 bg-[var(--bg-primary)] text-[var(--text-primary)] min-h-screen transition-colors duration-300">
+    <div className="pt-32 pb-20 bg-[var(--bg-primary)] text-[var(--text-primary)] min-h-screen transition-colors duration-300">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Top Header */}
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between pb-6 border-b border-[var(--border-subtle)] gap-4">
@@ -361,10 +533,10 @@ export default function AdminDashboardPage() {
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={fetchBookings}
+              onClick={() => refreshAllData()}
               disabled={isRefreshing}
               className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-gold)] flex items-center gap-2 transition-colors cursor-pointer"
-              title="Refresh reservations from live database"
+              title="Refresh reservations and ride offers from live database"
             >
               <RefreshCw className={`w-3.5 h-3.5 text-[var(--accent-gold)] ${isRefreshing ? "animate-spin" : ""}`} />
               <span>{isRefreshing ? "Refreshing..." : "Refresh"}</span>
@@ -429,11 +601,11 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex border-b border-[var(--border-subtle)] mb-6 gap-6 text-xs font-semibold">
+        <div className="flex flex-wrap border-b border-[var(--border-subtle)] mb-6 gap-5 sm:gap-6 text-xs font-semibold">
           <button
             type="button"
             onClick={() => setActiveTab("bookings")}
-            className={`pb-3 transition-colors relative ${
+            className={`pb-3 transition-colors relative cursor-pointer ${
               activeTab === "bookings" ? "text-[var(--accent-gold)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             }`}
           >
@@ -445,25 +617,51 @@ export default function AdminDashboardPage() {
 
           <button
             type="button"
-            onClick={() => setActiveTab("fares")}
-            className={`pb-3 transition-colors relative ${
+            onClick={() => {
+              setActiveTab("offers");
+              fetchOffers(activePasscode);
+            }}
+            className={`pb-3 transition-colors relative cursor-pointer inline-flex items-center gap-1.5 ${
+              activeTab === "offers" ? "text-[var(--accent-gold)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            <Tag className="w-3.5 h-3.5" />
+            <span>Ride Offers ({offers.length})</span>
+            {offers.filter((o) => o.status === "Pending").length > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-black">
+                {offers.filter((o) => o.status === "Pending").length}
+              </span>
+            )}
+            {activeTab === "offers" && (
+              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--accent-gold)]" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("fares");
+              fetchPricingConfig();
+            }}
+            className={`pb-3 transition-colors relative cursor-pointer inline-flex items-center gap-1.5 ${
               activeTab === "fares" ? "text-[var(--accent-gold)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             }`}
           >
-            Approved Fare Rules & Tariffs
+            <Sliders className="w-3.5 h-3.5" />
+            <span>Pricing &amp; Offer Controls</span>
             {activeTab === "fares" && (
-              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#D4AF63]" />
+              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--accent-gold)]" />
             )}
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("settings")}
-            className={`pb-3 transition-colors relative ${
+            className={`pb-3 transition-colors relative cursor-pointer ${
               activeTab === "settings" ? "text-[var(--accent-gold)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             }`}
           >
-            System & Policies
+            System &amp; Policies
             {activeTab === "settings" && (
               <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--accent-gold)]" />
             )}
@@ -474,7 +672,7 @@ export default function AdminDashboardPage() {
         {activeTab === "bookings" && (
           <div className="space-y-4">
             {/* Search and Filters */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-[#0D131F] border border-[var(--border-subtle)]">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-sm">
               <div className="relative w-full sm:w-80">
                 <Search className="w-4 h-4 text-[var(--text-secondary)] absolute left-3 top-3" />
                 <input
@@ -482,7 +680,7 @@ export default function AdminDashboardPage() {
                   placeholder="Search reference, customer, or address..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-[#101826] border border-[var(--border-subtle)] rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-[#71717A] focus:outline-none focus:border-[var(--accent-gold)]"
+                  className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] rounded-xl pl-9 pr-3 py-2 text-xs text-[var(--text-primary)] placeholder-[var(--text-secondary)] focus:outline-none focus:border-[var(--accent-gold)]"
                 />
               </div>
 
@@ -491,7 +689,7 @@ export default function AdminDashboardPage() {
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="bg-[#101826] border border-[var(--border-subtle)] rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none"
+                  className="bg-[var(--bg-secondary)] border border-[var(--border-subtle)] rounded-xl px-3 py-1.5 text-xs text-[var(--text-primary)] focus:outline-none"
                 >
                   <option value="All">All Reservations</option>
                   <option value="Pending">Pending</option>
@@ -641,44 +839,628 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {/* TAB CONTENT: FARES */}
-        {activeTab === "fares" && (
-          <div className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)] p-6 space-y-6 text-left shadow-[var(--shadow-luxury)]">
-            <div>
-              <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">
-                Configured Fare Engine Rules
-              </h3>
-              <p className="text-xs text-[var(--text-secondary)] mt-1">
-                Version-controlled pricing schedule for Chevrolet Suburban premier livery across the GTA.
-              </p>
+        {/* TAB CONTENT: RIDE OFFERS DASHBOARD */}
+        {activeTab === "offers" && (
+          <div className="space-y-5 text-left">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-sm">
+              <div>
+                <h3 className="font-display text-lg font-bold text-[var(--text-primary)] flex items-center gap-2">
+                  <Tag className="w-4 h-4 text-[var(--accent-gold)]" />
+                  <span>Customer Ride Fare Offers</span>
+                  {pricingConfig.testingMode && (
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 border border-amber-500/30">
+                      Testing Mode
+                    </span>
+                  )}
+                </h3>
+                <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                  Review proposed Black SUV fares, accept, reject, or send a counter-offer. Offers never auto-accept or auto-charge.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <span className="text-xs text-[var(--text-secondary)]">Filter:</span>
+                <select
+                  value={offerStatusFilter}
+                  onChange={(e) => setOfferStatusFilter(e.target.value)}
+                  className="bg-[var(--bg-secondary)] border border-[var(--border-subtle)] rounded-xl px-3 py-1.5 text-xs text-[var(--text-primary)] focus:outline-none"
+                >
+                  <option value="All">All Statuses ({offers.length})</option>
+                  <option value="Pending">Pending</option>
+                  <option value="Counter Offer Sent">Counter Offer Sent</option>
+                  <option value="Accepted">Accepted</option>
+                  <option value="Counter Offer Accepted">Counter Offer Accepted</option>
+                  <option value="Rejected">Rejected</option>
+                  <option value="Counter Offer Declined">Counter Offer Declined</option>
+                  <option value="Expired">Expired</option>
+                  <option value="Cancelled">Cancelled</option>
+                  <option value="Booking Confirmed">Booking Confirmed</option>
+                </select>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)]">
-                <div className="text-xs text-[var(--text-secondary)]">Minimum Base Journey Fare</div>
-                <div className="text-xl font-bold text-[var(--accent-gold)] mt-1">$110.00 CAD</div>
-                <div className="text-[10px] text-[var(--text-secondary)] mt-0.5">Includes first 10 km</div>
+            {offerFeedback && (
+              <div
+                className={`p-3.5 rounded-xl border text-xs font-medium ${
+                  offerFeedback.type === "ok"
+                    ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-500"
+                    : "bg-rose-500/10 border-rose-500/40 text-rose-500"
+                }`}
+              >
+                {offerFeedback.text}
               </div>
+            )}
 
-              <div className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)]">
-                <div className="text-xs text-[var(--text-secondary)]">Distance Rate (After 10 km)</div>
-                <div className="text-xl font-bold text-[var(--accent-gold)] mt-1">$3.25 / km</div>
-                <div className="text-[10px] text-[var(--text-secondary)] mt-0.5">Calculated via Google Routes API</div>
+            {offers.filter((o) => offerStatusFilter === "All" || o.status === offerStatusFilter).length === 0 ? (
+              <div className="p-10 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)] text-center space-y-2">
+                <Tag className="w-8 h-8 text-[var(--accent-gold)] mx-auto opacity-60" />
+                <div className="text-sm font-bold text-[var(--text-primary)]">No Ride Offers Found</div>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Customer fare offers submitted from the booking calculator will appear here in real time.
+                </p>
               </div>
+            ) : (
+              <div className="space-y-4">
+                {offers
+                  .filter((o) => offerStatusFilter === "All" || o.status === offerStatusFilter)
+                  .map((offer) => {
+                    const diff = offer.proposedFare - offer.originalFare;
+                    const diffPct = offer.originalFare > 0 ? (diff / offer.originalFare) * 100 : 0;
+                    const canAccept = offer.status === "Pending";
+                    const canReject = offer.status === "Pending" || offer.status === "Counter Offer Sent";
+                    const canCounter =
+                      (offer.status === "Pending" || offer.status === "Counter Offer Declined") &&
+                      offer.counterAttempts < pricingConfig.maxCounterOfferAttempts;
 
-              <div className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)]">
-                <div className="text-xs text-[var(--text-secondary)]">Harmonized Sales Tax (HST)</div>
-                <div className="text-xl font-bold text-[var(--accent-gold)] mt-1">13.0%</div>
-                <div className="text-[10px] text-[var(--text-secondary)] mt-0.5">Province of Ontario statutory tax</div>
+                    return (
+                      <div
+                        key={offer.id}
+                        className="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-[var(--shadow-luxury)] space-y-4"
+                      >
+                        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                          {/* Left: Trip & Passenger Details */}
+                          <div className="space-y-2 flex-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-mono font-bold text-xs text-[var(--accent-gold)]">{offer.id}</span>
+                              <span
+                                className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
+                                  offer.status === "Booking Confirmed" ||
+                                  offer.status === "Accepted" ||
+                                  offer.status === "Counter Offer Accepted"
+                                    ? "bg-emerald-500/15 text-emerald-500 border-emerald-500/40"
+                                    : offer.status === "Counter Offer Sent"
+                                      ? "bg-blue-500/15 text-blue-500 border-blue-500/40"
+                                      : offer.status === "Pending"
+                                        ? "bg-amber-500/15 text-amber-500 border-amber-500/40"
+                                        : "bg-rose-500/15 text-rose-500 border-rose-500/40"
+                                }`}
+                              >
+                                {offer.status}
+                              </span>
+                              {offer.bookingRef && (
+                                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent-gold)]">
+                                  Booking {offer.bookingRef}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="text-xs text-[var(--text-primary)] font-semibold">
+                              {offer.customerName}{" "}
+                              <span className="font-normal text-[var(--text-secondary)]">
+                                • {offer.customerPhone} • {offer.customerEmail}
+                              </span>
+                            </div>
+
+                            <div className="text-xs space-y-1 text-[var(--text-primary)]">
+                              <div>
+                                <span className="text-emerald-500 font-bold">Pickup:</span> {offer.pickup}
+                              </div>
+                              <div>
+                                <span className="text-[var(--accent-gold)] font-bold">Drop-off:</span> {offer.dropoff}
+                              </div>
+                            </div>
+
+                            <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[var(--text-secondary)]">
+                              <span>
+                                <strong>Schedule:</strong> {offer.date} at {offer.time}
+                              </span>
+                              <span>
+                                <strong>Route:</strong> {offer.distanceKm} km • {offer.durationMin} min
+                              </span>
+                              <span>
+                                <strong>Vehicle:</strong> {offer.vehicle} ({offer.passengers} Pax / {offer.luggage} Bags)
+                              </span>
+                              <span>
+                                <strong>Expires:</strong>{" "}
+                                {new Date(offer.expiresAt).toLocaleString("en-CA", {
+                                  timeZone: "America/Toronto",
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                  month: "short",
+                                  day: "numeric",
+                                })}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Right: Fare Comparison Cards */}
+                          <div className="grid grid-cols-3 gap-2.5 lg:w-[330px] flex-shrink-0 text-center">
+                            <div className="p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)]">
+                              <div className="text-[10px] uppercase text-[var(--text-secondary)]">Standard</div>
+                              <div className="text-sm font-bold text-[var(--text-primary)] mt-0.5">
+                                ${offer.originalFare.toFixed(2)}
+                              </div>
+                            </div>
+                            <div className="p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--accent-gold)]/50">
+                              <div className="text-[10px] uppercase text-[var(--accent-gold)]">Proposed</div>
+                              <div className="text-sm font-bold text-[var(--accent-gold)] mt-0.5">
+                                ${offer.proposedFare.toFixed(2)}
+                              </div>
+                            </div>
+                            <div className="p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)]">
+                              <div className="text-[10px] uppercase text-[var(--text-secondary)]">Diff</div>
+                              <div className="text-sm font-bold text-amber-500 mt-0.5">
+                                {diff >= 0 ? "+" : "-"}${Math.abs(diff).toFixed(2)}
+                              </div>
+                              <div className="text-[10px] text-[var(--text-secondary)]">
+                                ({diffPct.toFixed(1)}%)
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {offer.counterOfferFare && (
+                          <div className="text-xs px-3 py-2 rounded-xl bg-blue-500/10 border border-blue-500/30 text-[var(--text-primary)] flex flex-wrap items-center justify-between gap-2">
+                            <span>
+                              <strong>Counter-Offer Sent:</strong> ${offer.counterOfferFare.toFixed(2)} CAD (Attempt{" "}
+                              {offer.counterAttempts}/{pricingConfig.maxCounterOfferAttempts})
+                            </span>
+                            {offer.agreedFare && (
+                              <span className="font-bold text-emerald-500">
+                                Agreed Locked Fare: ${offer.agreedFare.toFixed(2)} CAD
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Driver / Admin Action Bar */}
+                        {(canAccept || canReject || canCounter) && (
+                          <div className="pt-3 border-t border-[var(--border-subtle)] flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
+                            <div className="flex items-center gap-2">
+                              {canAccept && (
+                                <button
+                                  type="button"
+                                  disabled={offerActionId === offer.id}
+                                  onClick={() => handleOfferAction(offer.id, "accept")}
+                                  className="px-3.5 py-2 rounded-xl bg-emerald-500 text-black font-bold text-xs inline-flex items-center gap-1.5 hover:bg-emerald-400 transition-colors cursor-pointer disabled:opacity-50"
+                                >
+                                  <Check className="w-3.5 h-3.5" />
+                                  <span>Accept ${offer.proposedFare.toFixed(2)}</span>
+                                </button>
+                              )}
+                              {canReject && (
+                                <button
+                                  type="button"
+                                  disabled={offerActionId === offer.id}
+                                  onClick={() => handleOfferAction(offer.id, "reject")}
+                                  className="px-3.5 py-2 rounded-xl bg-rose-500/15 text-rose-500 border border-rose-500/40 font-bold text-xs inline-flex items-center gap-1.5 hover:bg-rose-500 hover:!text-white transition-colors cursor-pointer disabled:opacity-50"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                  <span>Reject</span>
+                                </button>
+                              )}
+                            </div>
+
+                            {canCounter && (
+                              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 flex-1">
+                                <div className="relative w-32">
+                                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[var(--accent-gold)]">
+                                    $
+                                  </span>
+                                  <input
+                                    type="number"
+                                    step="0.50"
+                                    min={pricingConfig.legalMinimumTariff}
+                                    max={offer.originalFare}
+                                    placeholder="Counter $"
+                                    value={counterInputs[offer.id] || ""}
+                                    onChange={(e) =>
+                                      setCounterInputs((prev) => ({ ...prev, [offer.id]: e.target.value }))
+                                    }
+                                    className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] rounded-xl pl-6 pr-2 py-2 text-xs text-[var(--text-primary)] focus:outline-none"
+                                  />
+                                </div>
+                                <input
+                                  type="text"
+                                  placeholder="Optional note to passenger..."
+                                  value={counterNotes[offer.id] || ""}
+                                  onChange={(e) =>
+                                    setCounterNotes((prev) => ({ ...prev, [offer.id]: e.target.value }))
+                                  }
+                                  className="flex-1 min-w-[140px] bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)] focus:outline-none"
+                                />
+                                <button
+                                  type="button"
+                                  disabled={offerActionId === offer.id}
+                                  onClick={() => handleOfferAction(offer.id, "counter")}
+                                  className="px-3.5 py-2 rounded-xl gold-button text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                                >
+                                  <Send className="w-3.5 h-3.5" />
+                                  <span>Counter Offer</span>
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Audit History Toggle */}
+                        <div className="pt-1">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedHistoryId(expandedHistoryId === offer.id ? null : offer.id)
+                            }
+                            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--accent-gold)] cursor-pointer"
+                          >
+                            <History className="w-3.5 h-3.5" />
+                            <span>
+                              {expandedHistoryId === offer.id
+                                ? "Hide Audit History"
+                                : `View Offer History (${offer.history?.length || 0} events)`}
+                            </span>
+                          </button>
+
+                          {expandedHistoryId === offer.id && (
+                            <div className="mt-2 p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] space-y-1.5 text-[11px]">
+                              {(offer.history || []).map((h, i) => (
+                                <div key={`${offer.id}-h-${i}`} className="flex flex-wrap justify-between gap-2">
+                                  <span className="text-[var(--text-primary)]">
+                                    <strong className="uppercase text-[var(--accent-gold)]">{h.actor}</strong>: {h.newStatus}
+                                    {typeof h.amount === "number" ? ` ($${h.amount.toFixed(2)} CAD)` : ""}{" "}
+                                    {h.note ? `— ${h.note}` : ""}
+                                  </span>
+                                  <span className="text-[var(--text-secondary)] font-mono text-[10px]">
+                                    {new Date(h.timestamp).toLocaleString("en-CA", {
+                                      timeZone: "America/Toronto",
+                                    })}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
               </div>
-            </div>
-
-            <div className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--accent-gold)]/30 text-xs text-[var(--text-secondary)] space-y-1">
-              <div className="font-bold text-[var(--text-primary)]">Cancellation Settlement Basis:</div>
-              <div>• Under 24h: 30% Non-refundable operational fee, 70% Refundable.</div>
-              <div>• 24h or more: Company review & full eligibility.</div>
-            </div>
+            )}
           </div>
+        )}
+
+        {/* TAB CONTENT: FARES & NEGOTIATION CONTROLS */}
+        {activeTab === "fares" && (
+          <form
+            onSubmit={handleSavePricingConfig}
+            className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)] p-6 space-y-6 text-left shadow-[var(--shadow-luxury)]"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--border-subtle)]">
+              <div>
+                <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">
+                  Independent Black SUV Pricing Engine &amp; Negotiation Controls
+                </h3>
+                <p className="text-xs text-[var(--text-secondary)] mt-1">
+                  Formula: Fare = MAX(MinFare, Base + DistanceKM × $/km + DurationMin × $/min) • Automatic Discount: 0% • Surge: Disabled
+                </p>
+              </div>
+              <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[var(--bg-secondary)] border border-amber-500/40 text-xs font-semibold text-[var(--text-primary)] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={pricingConfig.testingMode}
+                  onChange={(e) =>
+                    setPricingConfig((p) => ({ ...p, testingMode: e.target.checked }))
+                  }
+                />
+                <span>Testing Mode Active</span>
+              </label>
+            </div>
+
+            {configMessage && (
+              <div
+                className={`p-3 rounded-xl border text-xs font-medium ${
+                  configMessage.type === "ok"
+                    ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-500"
+                    : "bg-rose-500/10 border-rose-500/40 text-rose-500"
+                }`}
+              >
+                {configMessage.text}
+              </div>
+            )}
+
+            {/* Standard Black SUV Pricing Inputs */}
+            <div>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--accent-gold)] mb-3">
+                1. Standard Black SUV Rates (CAD)
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
+                    Base Fare ($ CAD)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.50"
+                    min="0"
+                    value={pricingConfig.baseFare}
+                    onChange={(e) =>
+                      setPricingConfig((p) => ({ ...p, baseFare: parseFloat(e.target.value) || 0 }))
+                    }
+                    className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
+                    Per Kilometre ($ CAD/km)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.10"
+                    min="0"
+                    value={pricingConfig.perKmRate}
+                    onChange={(e) =>
+                      setPricingConfig((p) => ({ ...p, perKmRate: parseFloat(e.target.value) || 0 }))
+                    }
+                    className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
+                    Per Minute ($ CAD/min)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.05"
+                    min="0"
+                    value={pricingConfig.perMinuteRate}
+                    onChange={(e) =>
+                      setPricingConfig((p) => ({ ...p, perMinuteRate: parseFloat(e.target.value) || 0 }))
+                    }
+                    className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
+                    Minimum Standard Fare ($ CAD)
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    value={pricingConfig.minimumStandardFare}
+                    onChange={(e) =>
+                      setPricingConfig((p) => ({
+                        ...p,
+                        minimumStandardFare: parseFloat(e.target.value) || 0,
+                      }))
+                    }
+                    className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
+                    Legal Minimum Tariff Floor ($ CAD)
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    value={pricingConfig.legalMinimumTariff}
+                    onChange={(e) =>
+                      setPricingConfig((p) => ({
+                        ...p,
+                        legalMinimumTariff: parseFloat(e.target.value) || 0,
+                      }))
+                    }
+                    className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
+                    Airport Pickup Fee ($ CAD)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.50"
+                    min="0"
+                    value={pricingConfig.airportPickupFee}
+                    onChange={(e) =>
+                      setPricingConfig((p) => ({
+                        ...p,
+                        airportPickupFee: parseFloat(e.target.value) || 0,
+                      }))
+                    }
+                    className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
+                    Ontario HST Rate (0.13 = 13%)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    max="0.3"
+                    value={pricingConfig.hstRate}
+                    onChange={(e) =>
+                      setPricingConfig((p) => ({ ...p, hstRate: parseFloat(e.target.value) || 0 }))
+                    }
+                    className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)]"
+                  />
+                </div>
+                <div className="p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)] flex flex-col justify-center">
+                  <div>
+                    <strong className="text-[var(--text-primary)]">Auto Discount:</strong> 0% (Locked)
+                  </div>
+                  <div>
+                    <strong className="text-[var(--text-primary)]">Surge Pricing:</strong> Disabled
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Negotiation Rules & Guardrails */}
+            <div className="pt-4 border-t border-[var(--border-subtle)]">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--accent-gold)] mb-3">
+                2. Customer Fare Negotiation (Make Your Own Offer) Controls
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
+                    Min Permitted Offer ($ CAD)
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    min={pricingConfig.legalMinimumTariff}
+                    value={pricingConfig.minPermittedOffer}
+                    onChange={(e) =>
+                      setPricingConfig((p) => ({
+                        ...p,
+                        minPermittedOffer: parseFloat(e.target.value) || 0,
+                      }))
+                    }
+                    className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
+                    Max Permitted Reduction (%)
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    max="80"
+                    value={pricingConfig.maxPermittedReductionPercent}
+                    onChange={(e) =>
+                      setPricingConfig((p) => ({
+                        ...p,
+                        maxPermittedReductionPercent: parseInt(e.target.value, 10) || 0,
+                      }))
+                    }
+                    className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
+                    Offer Expiration (Minutes)
+                  </label>
+                  <input
+                    type="number"
+                    step="5"
+                    min="5"
+                    max="1440"
+                    value={pricingConfig.offerExpirationMinutes}
+                    onChange={(e) =>
+                      setPricingConfig((p) => ({
+                        ...p,
+                        offerExpirationMinutes: parseInt(e.target.value, 10) || 30,
+                      }))
+                    }
+                    className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
+                    Max Counter-Offer Attempts
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="1"
+                    max="10"
+                    value={pricingConfig.maxCounterOfferAttempts}
+                    onChange={(e) =>
+                      setPricingConfig((p) => ({
+                        ...p,
+                        maxCounterOfferAttempts: parseInt(e.target.value, 10) || 2,
+                      }))
+                    }
+                    className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <label className="flex items-center gap-2.5 p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={pricingConfig.makeOfferEnabled}
+                    onChange={(e) =>
+                      setPricingConfig((p) => ({ ...p, makeOfferEnabled: e.target.checked }))
+                    }
+                  />
+                  <span className="text-[var(--text-primary)] font-medium">
+                    Enable &ldquo;Make Your Own Offer&rdquo; for Customers
+                  </span>
+                </label>
+
+                <label className="flex items-center gap-2.5 p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={pricingConfig.allowCouponsOnNegotiatedFares}
+                    onChange={(e) =>
+                      setPricingConfig((p) => ({
+                        ...p,
+                        allowCouponsOnNegotiatedFares: e.target.checked,
+                      }))
+                    }
+                  />
+                  <span className="text-[var(--text-primary)] font-medium">
+                    Allow Coupon Stacking on Negotiated Fares
+                  </span>
+                </label>
+
+                <label className="flex items-center gap-2.5 p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={pricingConfig.allowDriverApproval}
+                    onChange={(e) =>
+                      setPricingConfig((p) => ({ ...p, allowDriverApproval: e.target.checked }))
+                    }
+                  />
+                  <span className="text-[var(--text-primary)] font-medium">
+                    Allow Authorized Driver Offer Approval
+                  </span>
+                </label>
+
+                <label className="flex items-center gap-2.5 p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={pricingConfig.allowAdminApproval}
+                    onChange={(e) =>
+                      setPricingConfig((p) => ({ ...p, allowAdminApproval: e.target.checked }))
+                    }
+                  />
+                  <span className="text-[var(--text-primary)] font-medium">
+                    Allow Administrator Offer Approval (Auto-Accept Always Disabled)
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-4 border-t border-[var(--border-subtle)]">
+              <div className="text-[11px] text-[var(--text-secondary)]">
+                Negotiated fares, counter-offers, and coupons are server-enforced never to drop below the legal minimum tariff (${pricingConfig.legalMinimumTariff.toFixed(2)} CAD).
+              </div>
+              <button
+                type="submit"
+                disabled={savingConfig}
+                className="px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider gold-button cursor-pointer disabled:opacity-50 whitespace-nowrap"
+              >
+                {savingConfig ? "Saving..." : "Save Pricing & Controls"}
+              </button>
+            </div>
+          </form>
         )}
 
         {/* TAB CONTENT: SETTINGS */}

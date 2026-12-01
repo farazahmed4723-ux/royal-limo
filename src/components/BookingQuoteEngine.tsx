@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import {
   MapPin,
   Clock,
@@ -12,14 +12,61 @@ import {
   ShieldCheck,
   ArrowRight,
   Plane,
-  Lock,
   UserCheck,
   Banknote,
+  Tag,
+  RefreshCw,
+  Check,
+  X,
+  Info,
 } from "lucide-react";
 import { BookingData } from "./BookingWidget";
 import InteractiveRouteMap from "./InteractiveRouteMap";
 import ScrollReveal, { PopCard } from "./ScrollReveal";
 import { useAuth } from "@/context/AuthContext";
+import {
+  DEFAULT_PRICING_CONFIG,
+  PricingConfig,
+  calculateFareBreakdown,
+  calculateStandardFare,
+  getNegotiationBounds,
+} from "@/lib/pricing";
+
+interface ActiveRideOffer {
+  id: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  pickup: string;
+  dropoff: string;
+  date: string;
+  time: string;
+  vehicle: string;
+  passengers: number;
+  luggage: number;
+  distanceKm: number;
+  durationMin: number;
+  originalFare: number;
+  proposedFare: number;
+  counterOfferFare?: number | null;
+  agreedFare?: number | null;
+  fareLockToken?: string | null;
+  counterAttempts: number;
+  status:
+    | "Pending"
+    | "Accepted"
+    | "Rejected"
+    | "Counter Offer Sent"
+    | "Counter Offer Accepted"
+    | "Counter Offer Declined"
+    | "Expired"
+    | "Cancelled"
+    | "Booking Confirmed";
+  createdAt: string;
+  expiresAt: string;
+  reviewNote?: string | null;
+  bookingRef?: string | null;
+}
 
 interface BookingQuoteEngineProps {
   initialData?: BookingData | null;
@@ -106,18 +153,101 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
   const [tripDistanceKm, setTripDistanceKm] = useState(26.7);
   const [tripDurationMin, setTripDurationMin] = useState(25);
   const [routePolyline, setRoutePolyline] = useState("");
+  const [routeQuoteToken, setRouteQuoteToken] = useState<string | null>(null);
   const [isCalculatingRoute, setIsCalculatingRoute] = useState(false);
   const [routeError, setRouteError] = useState<string | null>(null);
+
+  // Central Backend Pricing Config & Offer Negotiation State
+  const [pricingConfig, setPricingConfig] = useState<PricingConfig>(DEFAULT_PRICING_CONFIG);
+  const [showMakeOffer, setShowMakeOffer] = useState(false);
+  const [proposedFareInput, setProposedFareInput] = useState("");
+  const [offerSubmitting, setOfferSubmitting] = useState(false);
+  const [offerError, setOfferError] = useState<string | null>(null);
+  const [offerNotice, setOfferNotice] = useState<string | null>(null);
+  const [activeOffer, setActiveOffer] = useState<ActiveRideOffer | null>(null);
+  const [offerActionLoading, setOfferActionLoading] = useState(false);
 
   // Pricing calculations
   const [tipOption, setTipOption] = useState<"0" | "10" | "15" | "20" | "custom">("0");
   const [customTip, setCustomTip] = useState("");
   const [couponCode, setCouponCode] = useState("");
   const [couponApplied, setCouponApplied] = useState(false);
+  const [couponMessage, setCouponMessage] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<"interac" | "in-person">("interac");
-    const [copiedEmail, setCopiedEmail] = useState(false);
+  const [copiedEmail, setCopiedEmail] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [bookingRef, setBookingRef] = useState("R12-784920");
+  const [confirmedServerTotal, setConfirmedServerTotal] = useState<number | null>(null);
+
+  // Fetch central Black SUV pricing config from backend
+  useEffect(() => {
+    let active = true;
+    fetch("/api/pricing")
+      .then((res) => res.json())
+      .then((data) => {
+        if (active && data?.success && data.config) {
+          setPricingConfig(data.config);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Load/refresh offer status by ID
+  const refreshOfferStatus = useCallback(async (offerId: string, hydrateTrip = false) => {
+    try {
+      const res = await fetch(`/api/offers/${encodeURIComponent(offerId)}`);
+      const data = await res.json();
+      if (data?.success && data.offer) {
+        const fetched = data.offer as ActiveRideOffer;
+        setActiveOffer(fetched);
+        if (hydrateTrip) {
+          setPickup(fetched.pickup);
+          setDropoff(fetched.dropoff);
+          setDate(fetched.date);
+          setTime(fetched.time);
+          setVehicle(fetched.vehicle);
+          setPassengers(fetched.passengers);
+          setLuggage(fetched.luggage);
+          setTripDistanceKm(fetched.distanceKm);
+          setTripDurationMin(fetched.durationMin);
+          setCustomerName(fetched.customerName);
+          setCustomerEmail(fetched.customerEmail);
+          setCustomerPhone(fetched.customerPhone);
+        }
+        return fetched;
+      }
+    } catch {
+      // ignore network error during polling
+    }
+    return null;
+  }, []);
+
+  // Hydrate offer from URL (?offerId=OFF-...) or sessionStorage
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const urlOfferId = params.get("offerId");
+    const savedOfferId = urlOfferId || sessionStorage.getItem("royal12_active_offer_id");
+    if (savedOfferId) {
+      const t = setTimeout(() => {
+        refreshOfferStatus(savedOfferId, Boolean(urlOfferId));
+      }, 0);
+      return () => clearTimeout(t);
+    }
+  }, [refreshOfferStatus]);
+
+  // Poll offer status every 12s while awaiting driver review or customer decision
+  useEffect(() => {
+    if (!activeOffer) return;
+    if (activeOffer.status !== "Pending" && activeOffer.status !== "Counter Offer Sent") return;
+    const interval = setInterval(() => {
+      refreshOfferStatus(activeOffer.id, false);
+    }, 12000);
+    return () => clearInterval(interval);
+  }, [activeOffer, refreshOfferStatus]);
 
   // Call real Google Routes API on mount or route changes
   useEffect(() => {
@@ -144,6 +274,7 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
           setTripDistanceKm(data.distanceKm);
           setTripDurationMin(data.durationMin);
           setRoutePolyline(data.polyline);
+          setRouteQuoteToken(data.routeQuoteToken || null);
         } else {
           setRouteError(data.error || "Could not calculate direct driving route.");
         }
@@ -205,50 +336,188 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
     };
   }, []);
 
-  // Dynamic Fare Calculation (Server-side model emulation)
-  // Distance pricing: Base fare ($110) + $3.25/km after 10 km
-  const baseJourneyFare = Math.max(110, 110 + (tripDistanceKm > 10 ? (tripDistanceKm - 10) * 3.25 : 0));
-  const discountAmount = couponApplied ? baseJourneyFare * 0.1 : 0;
-  const taxableFare = baseJourneyFare - discountAmount;
-  const hstTax = taxableFare * 0.13; // Ontario 13% HST
-  const subtotalWithTax = taxableFare + hstTax;
+  // Independent Black SUV Pricing Engine:
+  // Fare = MAX(40, 18 + (DistanceKM * 3.00) + (DurationMinutes * 0.60))
+  const standardFareCalc = useMemo(
+    () => calculateStandardFare(tripDistanceKm, tripDurationMin, pricingConfig),
+    [tripDistanceKm, tripDurationMin, pricingConfig]
+  );
 
-  const tipAmount = useMemo(() => {
-    if (tipOption === "custom") {
-      const parsed = parseFloat(customTip);
-      return !isNaN(parsed) && parsed > 0 ? parsed : 0;
-    }
-    const pct = parseInt(tipOption, 10);
-    return !isNaN(pct) && pct > 0 ? (subtotalWithTax * pct) / 100 : 0;
-  }, [tipOption, customTip, subtotalWithTax]);
+  const isOfferLocked =
+    activeOffer !== null &&
+    (activeOffer.status === "Accepted" || activeOffer.status === "Counter Offer Accepted") &&
+    typeof activeOffer.agreedFare === "number" &&
+    activeOffer.agreedFare > 0;
 
-  const finalPayableTotal = subtotalWithTax + tipAmount;
-  
+  const negotiationBounds = useMemo(
+    () => getNegotiationBounds(standardFareCalc.standardFare, pricingConfig),
+    [standardFareCalc.standardFare, pricingConfig]
+  );
+
+  const fareBreakdown = useMemo(
+    () =>
+      calculateFareBreakdown({
+        standardFare: standardFareCalc.standardFare,
+        agreedNegotiatedFare: isOfferLocked ? activeOffer.agreedFare : null,
+        couponCode: couponApplied ? couponCode : null,
+        tipOption,
+        customTipAmount: tipOption === "custom" ? parseFloat(customTip) || 0 : 0,
+        pickup,
+        dropoff,
+        config: pricingConfig,
+      }),
+    [
+      standardFareCalc.standardFare,
+      isOfferLocked,
+      activeOffer,
+      couponApplied,
+      couponCode,
+      tipOption,
+      customTip,
+      pickup,
+      dropoff,
+      pricingConfig,
+    ]
+  );
+
+  const baseJourneyFare = fareBreakdown.activeRideFare;
+  const discountAmount = fareBreakdown.couponDiscountAmount;
+  const hstTax = fareBreakdown.hstTax;
+  const tipAmount = fareBreakdown.tipAmount;
+  const finalPayableTotal = fareBreakdown.finalPayableTotal;
+
   const handleApplyCoupon = (e: React.FormEvent) => {
     e.preventDefault();
-    if (couponCode.toUpperCase() === "ROYAL12VIP" || couponCode.toUpperCase() === "ROYAL10") {
+    setCouponMessage(null);
+    if (isOfferLocked && !pricingConfig.allowCouponsOnNegotiatedFares) {
+      setCouponApplied(false);
+      setCouponMessage("Coupons cannot be stacked with negotiated fares.");
+      return;
+    }
+    const normalized = couponCode.trim().toUpperCase();
+    if (normalized === "ROYAL12VIP" || normalized === "ROYAL10") {
       setCouponApplied(true);
+      setCouponMessage("10% coupon applied (subject to applicable minimum tariff).");
     } else {
-      alert("Invalid coupon code. Try 'ROYAL12VIP'");
+      setCouponApplied(false);
+      setCouponMessage("Invalid coupon code. Try 'ROYAL12VIP'.");
     }
   };
 
-  const handleSignInAndReview = () => {
-    saveTripDraft({
-      pickup,
-      dropoff,
-      date,
-      time,
-      vehicle,
-      passengers,
-      luggage,
-      flightNumber,
-      specialRequests,
-      customerName,
-      customerEmail,
-      customerPhone,
-    });
-    openAuthModal("signin");
+  const handleSubmitOffer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setOfferError(null);
+    setOfferNotice(null);
+
+    const parsedOffer = parseFloat(proposedFareInput);
+    if (!Number.isFinite(parsedOffer) || parsedOffer <= 0) {
+      setOfferError("Please enter a valid fare amount in CAD.");
+      return;
+    }
+    if (!customerName.trim() || !customerEmail.trim() || !customerPhone.trim()) {
+      setOfferError("Please enter your full name, email address, and phone number so we can notify you once reviewed.");
+      return;
+    }
+
+    setOfferSubmitting(true);
+    try {
+      const res = await fetch("/api/offers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerName,
+          customerEmail,
+          customerPhone,
+          pickup,
+          dropoff,
+          date,
+          time,
+          vehicle,
+          passengers,
+          luggage,
+          flightNumber,
+          specialRequests,
+          distanceKm: tripDistanceKm,
+          durationMin: tripDurationMin,
+          proposedFare: parsedOffer,
+          routeQuoteToken,
+        }),
+      });
+      const data = await res.json();
+      if (!data.success || !data.offer) {
+        setOfferError(data.error || "Unable to submit your offer. Please check the permitted fare range.");
+        return;
+      }
+
+      setActiveOffer(data.offer as ActiveRideOffer);
+      setShowMakeOffer(false);
+      setOfferNotice(
+        data.message ||
+          "Your offer has been submitted. You will receive a notification once your offer has been reviewed."
+      );
+      try {
+        sessionStorage.setItem("royal12_active_offer_id", data.offer.id);
+      } catch {
+        // ignore storage restriction
+      }
+    } catch {
+      setOfferError("Network error while submitting your offer. Please try again.");
+    } finally {
+      setOfferSubmitting(false);
+    }
+  };
+
+  const handleCustomerOfferDecision = async (action: "accept_counter" | "decline_counter" | "cancel") => {
+    if (!activeOffer) return;
+    setOfferActionLoading(true);
+    setOfferError(null);
+    try {
+      const res = await fetch(`/api/offers/${encodeURIComponent(activeOffer.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action,
+          actor: "customer",
+          customerEmail: activeOffer.customerEmail,
+        }),
+      });
+      const data = await res.json();
+      if (!data.success) {
+        setOfferError(data.error || "Could not update offer.");
+        if (data.offer) setActiveOffer(data.offer);
+        return;
+      }
+      setActiveOffer(data.offer as ActiveRideOffer);
+      if (action === "accept_counter") {
+        if (!pricingConfig.allowCouponsOnNegotiatedFares) {
+          setCouponApplied(false);
+          setCouponCode("");
+        }
+        setOfferNotice(
+          `Counter-offer of $${Number(data.offer.agreedFare).toFixed(2)} CAD accepted! Complete your booking below.`
+        );
+      } else if (action === "decline_counter") {
+        setOfferNotice("Counter-offer declined. You may submit a revised offer or book at the standard fare.");
+      } else {
+        setOfferNotice("Offer cancelled. You may submit a new offer or book at the standard fare.");
+      }
+    } catch {
+      setOfferError("Network error while responding to offer.");
+    } finally {
+      setOfferActionLoading(false);
+    }
+  };
+
+  const handleResetOfferForStandard = () => {
+    setActiveOffer(null);
+    setShowMakeOffer(false);
+    setOfferError(null);
+    setOfferNotice(null);
+    try {
+      sessionStorage.removeItem("royal12_active_offer_id");
+    } catch {
+      // ignore
+    }
   };
 
   const handleCompleteBooking = async (e: React.FormEvent) => {
@@ -289,11 +558,12 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
           customerPhone,
           tripDistanceKm,
           tripDurationMin,
-          baseFare: baseJourneyFare,
-          tax: hstTax,
-          tipAmount,
-          fareAmount: finalPayableTotal,
-          totalFare: finalPayableTotal,
+          couponCode: couponApplied ? couponCode : null,
+          tipOption,
+          customTipAmount: tipOption === "custom" ? parseFloat(customTip) || 0 : 0,
+          routeQuoteToken,
+          offerId: isOfferLocked && activeOffer ? activeOffer.id : null,
+          fareLockToken: isOfferLocked && activeOffer ? activeOffer.fareLockToken : null,
           paymentMethod,
           paymentStatus: "Pending Verification",
           policyAgreed: true,
@@ -302,6 +572,25 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
 
       const data = await res.json();
       if (data.success) {
+        const authoritativeTotal =
+          typeof data.fareBreakdown?.finalPayableTotal === "number"
+            ? data.fareBreakdown.finalPayableTotal
+            : finalPayableTotal;
+        setConfirmedServerTotal(authoritativeTotal);
+
+        if (isOfferLocked && activeOffer) {
+          setActiveOffer({
+            ...activeOffer,
+            status: "Booking Confirmed",
+            bookingRef: data.bookingRef || generatedRef,
+          });
+          try {
+            sessionStorage.removeItem("royal12_active_offer_id");
+          } catch {
+            // ignore
+          }
+        }
+
         // Also dispatch directly to Formspree for client-side delivery guarantee
         fetch("https://formspree.io/f/myewalgy", {
           method: "POST",
@@ -312,6 +601,7 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
           body: JSON.stringify({
             type: "CONFIRMED_BOOKING_RESERVATION",
             bookingRef: data.bookingRef || generatedRef,
+            fareType: isOfferLocked && activeOffer ? `Negotiated Offer (${activeOffer.id})` : "Standard Black SUV Fare",
             customerName,
             customerEmail,
             customerPhone,
@@ -323,12 +613,12 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
             passengers: String(passengers),
             luggage: String(luggage),
             flightNumber: flightNumber || "N/A",
-            fareTotal: `$${finalPayableTotal.toFixed(2)} CAD`,
+            fareTotal: `$${authoritativeTotal.toFixed(2)} CAD`,
             paymentMethod,
             specialRequests: specialRequests || "None",
-            _subject: `New Confirmed Booking ${data.bookingRef || generatedRef} - ${customerName} ($${finalPayableTotal.toFixed(2)} CAD)`,
+            _subject: `New Confirmed Booking ${data.bookingRef || generatedRef} - ${customerName} ($${authoritativeTotal.toFixed(2)} CAD)`,
           }),
-        }).catch((e) => console.warn("Formspree client reservation dispatch:", e));
+        }).catch((err) => console.warn("Formspree client reservation dispatch:", err));
 
         setBookingRef(data.bookingRef || generatedRef);
         setStep(4);
@@ -561,30 +851,81 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
               {/* Price Breakdown Right */}
               <div className="lg:col-span-5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] p-6 flex flex-col justify-between space-y-5">
                 <div>
-                  <h4 className="font-display text-lg font-bold text-[var(--text-primary)] pb-3 border-b border-[var(--border-subtle)] flex items-center justify-between">
-                    <span>Fare Breakdown</span>
-                    <span className="text-xs font-sans font-normal text-[var(--text-secondary)]">CAD</span>
-                  </h4>
+                  <div className="pb-3 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
+                    <h4 className="font-display text-lg font-bold text-[var(--text-primary)]">
+                      Fare Breakdown
+                    </h4>
+                    <div className="flex items-center gap-1.5">
+                      {pricingConfig.testingMode && (
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 border border-amber-500/30">
+                          Testing Mode
+                        </span>
+                      )}
+                      <span className="text-xs font-sans font-semibold text-[var(--text-secondary)]">CAD</span>
+                    </div>
+                  </div>
 
-                  <div className="space-y-3 py-4 text-xs">
-                    <div className="flex justify-between text-[var(--text-primary)]">
-                      <span>Base Journey Rate</span>
+                  {/* Active Negotiated Fare Locked Banner */}
+                  {isOfferLocked && activeOffer && (
+                    <div className="mt-3 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/40 text-xs space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-emerald-500 flex items-center gap-1.5">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Agreed Negotiated Fare Locked</span>
+                        </span>
+                        <span className="text-[10px] font-mono text-[var(--text-secondary)]">{activeOffer.id}</span>
+                      </div>
+                      <p className="text-[11px] text-[var(--text-secondary)]">
+                        Standard fare ${activeOffer.originalFare.toFixed(2)} → Agreed{" "}
+                        <strong className="text-[var(--text-primary)]">${baseJourneyFare.toFixed(2)} CAD</strong> (plus applicable taxes &amp; fees).
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="space-y-2.5 py-4 text-xs">
+                    <div className="flex justify-between text-[var(--text-primary)] font-semibold">
+                      <span>
+                        {isOfferLocked
+                          ? "Agreed Black SUV Ride Fare"
+                          : "Standard Black SUV Fare"}
+                      </span>
                       <span>${baseJourneyFare.toFixed(2)}</span>
                     </div>
 
-                    {couponApplied && (
+                    {!isOfferLocked && (
+                      <div className="text-[11px] text-[var(--text-secondary)] bg-[var(--bg-card)]/70 rounded-lg px-2.5 py-1.5 border border-[var(--border-subtle)]/70 space-y-0.5">
+                        <div className="flex justify-between">
+                          <span>Base ${pricingConfig.baseFare.toFixed(2)} + {tripDistanceKm} km × ${pricingConfig.perKmRate.toFixed(2)} + {tripDurationMin} min × ${pricingConfig.perMinuteRate.toFixed(2)}</span>
+                        </div>
+                        <div className="flex justify-between text-[10px]">
+                          <span>Min Fare: ${pricingConfig.minimumStandardFare.toFixed(2)} CAD • No Surge</span>
+                          {standardFareCalc.minimumApplied && (
+                            <span className="text-[var(--accent-gold)] font-semibold">Min Applied</span>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {fareBreakdown.couponDiscountAmount > 0 && (
                       <div className="flex justify-between text-emerald-500 font-semibold">
-                        <span>Coupon Discount (10%)</span>
+                        <span>Coupon Discount ({fareBreakdown.couponCode})</span>
                         <span>-${discountAmount.toFixed(2)}</span>
                       </div>
                     )}
 
+                    {fareBreakdown.airportFee > 0 && (
+                      <div className="flex justify-between text-[var(--text-secondary)]">
+                        <span>Airport Terminal / Staging Fee</span>
+                        <span>${fareBreakdown.airportFee.toFixed(2)}</span>
+                      </div>
+                    )}
+
                     <div className="flex justify-between text-[var(--text-secondary)]">
-                      <span>Ontario HST (13%)</span>
+                      <span>Ontario HST ({Math.round(pricingConfig.hstRate * 100)}%)</span>
                       <span>${hstTax.toFixed(2)}</span>
                     </div>
 
-                    {/* Gratuity Selector (Section 13) */}
+                    {/* Gratuity Selector */}
                     <div className="pt-2 border-t border-[var(--border-subtle)]">
                       <div className="flex items-center justify-between mb-2 text-xs">
                         <span className="text-[var(--accent-gold)] font-semibold">Optional Gratuity:</span>
@@ -626,7 +967,7 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                               placeholder="e.g. 15"
                               value={customTip}
                               onChange={(e) => setCustomTip(e.target.value)}
-                              className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] rounded-lg pl-7 pr-3 py-1.5 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-gold)]"
+                              className="w-full bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded-lg pl-7 pr-3 py-1.5 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-gold)]"
                             />
                           </div>
                         </div>
@@ -642,37 +983,345 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                         <div className="text-2xl font-extrabold text-[var(--accent-gold)]">
                           ${finalPayableTotal.toFixed(2)}
                         </div>
-                        <div className="text-[10px] text-[var(--text-secondary)]">Includes all fees & taxes</div>
+                        <div className="text-[10px] text-[var(--text-secondary)]">CAD • Includes 13% HST</div>
                       </div>
+                    </div>
+
+                    {/* Mandatory Fees & Tariff Disclosure */}
+                    <div className="text-[10px] text-[var(--text-secondary)] flex items-start gap-1.5 pt-1 leading-relaxed">
+                      <Info className="w-3.5 h-3.5 text-[var(--accent-gold)] flex-shrink-0 mt-0.5" />
+                      <span>{fareBreakdown.tollsNotice}</span>
                     </div>
                   </div>
 
-                  {/* Coupon Form */}
-                  <form onSubmit={handleApplyCoupon} className="pt-2 flex gap-2">
-                    <input
-                      type="text"
-                      placeholder="Coupon Code (e.g. ROYAL12VIP)"
-                      value={couponCode}
-                      onChange={(e) => setCouponCode(e.target.value)}
-                      className="flex-1 bg-[var(--bg-card)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] rounded-xl px-3 py-1.5 text-xs text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 uppercase"
-                    />
-                    <button
-                      type="submit"
-                      className="px-3 py-1.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--accent-gold)] text-xs font-semibold hover:bg-[var(--accent-gold)] hover:text-black transition-colors"
-                    >
-                      Apply
-                    </button>
-                  </form>
+                  {/* Coupon Form (disabled on negotiated fares unless enabled by admin) */}
+                  {(!isOfferLocked || pricingConfig.allowCouponsOnNegotiatedFares) ? (
+                    <div>
+                      <form onSubmit={handleApplyCoupon} className="pt-1 flex gap-2">
+                        <input
+                          type="text"
+                          placeholder="Coupon Code (e.g. ROYAL12VIP)"
+                          value={couponCode}
+                          onChange={(e) => setCouponCode(e.target.value)}
+                          className="flex-1 min-w-0 bg-[var(--bg-card)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] rounded-xl px-3 py-1.5 text-xs text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 uppercase"
+                        />
+                        <button
+                          type="submit"
+                          className="px-3 py-1.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--accent-gold)] text-xs font-semibold hover:bg-[var(--accent-gold)] hover:text-black transition-colors cursor-pointer"
+                        >
+                          Apply
+                        </button>
+                      </form>
+                      {couponMessage && (
+                        <p className={`text-[11px] mt-1.5 ${couponApplied ? "text-emerald-500" : "text-amber-500"}`}>
+                          {couponMessage}
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="text-[11px] text-[var(--text-secondary)] bg-[var(--bg-card)]/60 px-3 py-2 rounded-xl border border-[var(--border-subtle)]">
+                      Promotional coupons are not stackable with agreed negotiated fares.
+                    </div>
+                  )}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setStep(2)}
-                  className="w-full py-3.5 rounded-xl text-center text-xs sm:text-sm font-bold uppercase tracking-wider gold-button flex items-center justify-center gap-2 shadow-xl shadow-[var(--accent-gold)]/25"
-                >
-                  <span>Continue to Passenger Details</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
+                {/* TWO CLEAR CUSTOMER BOOKING OPTIONS */}
+                <div className="space-y-3 pt-2 border-t border-[var(--border-subtle)]">
+                  {/* OPTION A: Book at Standard Fare (or Complete Locked Agreed Fare) */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (isOfferLocked && activeOffer && customerName && customerEmail && customerPhone) {
+                        setStep(3);
+                      } else {
+                        setStep(2);
+                      }
+                    }}
+                    className="w-full py-3.5 px-4 rounded-xl text-center text-xs sm:text-sm font-bold uppercase tracking-wider gold-button flex items-center justify-center gap-2 shadow-xl shadow-[var(--accent-gold)]/25 cursor-pointer"
+                  >
+                    <span>
+                      {isOfferLocked
+                        ? `Book at Agreed Fare ($${baseJourneyFare.toFixed(2)})`
+                        : `Book at Standard Fare ($${standardFareCalc.standardFare.toFixed(2)})`}
+                    </span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+
+                  {/* ACTIVE OFFER STATUS & COUNTER-OFFER CARD */}
+                  {activeOffer && activeOffer.status !== "Booking Confirmed" && (
+                    <div className="p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--accent-gold)]/40 space-y-3 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <Tag className="w-3.5 h-3.5 text-[var(--accent-gold)]" />
+                          <span className="font-bold text-[var(--text-primary)]">Offer {activeOffer.id}</span>
+                        </div>
+                        <span
+                          className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+                            activeOffer.status === "Accepted" || activeOffer.status === "Counter Offer Accepted"
+                              ? "bg-emerald-500/15 text-emerald-500 border-emerald-500/40"
+                              : activeOffer.status === "Counter Offer Sent"
+                                ? "bg-blue-500/15 text-blue-500 border-blue-500/40"
+                                : activeOffer.status === "Rejected" ||
+                                    activeOffer.status === "Expired" ||
+                                    activeOffer.status === "Counter Offer Declined" ||
+                                    activeOffer.status === "Cancelled"
+                                  ? "bg-rose-500/15 text-rose-500 border-rose-500/40"
+                                  : "bg-amber-500/15 text-amber-500 border-amber-500/40"
+                          }`}
+                        >
+                          {activeOffer.status}
+                        </span>
+                      </div>
+
+                      {offerNotice && (
+                        <div className="p-2.5 rounded-xl bg-[var(--bg-secondary)] text-[11px] text-[var(--text-primary)] leading-relaxed">
+                          {offerNotice}
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-2 gap-2 text-[11px] bg-[var(--bg-secondary)]/70 p-2.5 rounded-xl">
+                        <div>
+                          <span className="text-[var(--text-secondary)] block">Standard Fare</span>
+                          <span className="font-bold text-[var(--text-primary)]">${activeOffer.originalFare.toFixed(2)} CAD</span>
+                        </div>
+                        <div>
+                          <span className="text-[var(--text-secondary)] block">Your Offer</span>
+                          <span className="font-bold text-[var(--accent-gold)]">${activeOffer.proposedFare.toFixed(2)} CAD</span>
+                        </div>
+                      </div>
+
+                      {/* Pending review actions */}
+                      {activeOffer.status === "Pending" && (
+                        <div className="flex items-center justify-between gap-2 text-[11px]">
+                          <button
+                            type="button"
+                            onClick={() => refreshOfferStatus(activeOffer.id, false)}
+                            className="inline-flex items-center gap-1 text-[var(--accent-gold)] font-semibold hover:underline cursor-pointer"
+                          >
+                            <RefreshCw className="w-3 h-3" />
+                            <span>Check Status</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={offerActionLoading}
+                            onClick={() => handleCustomerOfferDecision("cancel")}
+                            className="text-[var(--text-secondary)] hover:text-rose-500 cursor-pointer"
+                          >
+                            Cancel Offer
+                          </button>
+                        </div>
+                      )}
+
+                      {/* Counter Offer Received — Customer Accept or Decline */}
+                      {activeOffer.status === "Counter Offer Sent" && activeOffer.counterOfferFare && (
+                        <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/30 space-y-2.5">
+                          <div>
+                            <div className="text-[11px] uppercase font-bold tracking-wider text-blue-500">
+                              Driver Counter-Offer Received
+                            </div>
+                            <div className="text-lg font-extrabold text-[var(--text-primary)] mt-0.5">
+                              ${activeOffer.counterOfferFare.toFixed(2)} CAD{" "}
+                              <span className="text-[11px] font-normal text-[var(--text-secondary)]">+ applicable taxes/fees</span>
+                            </div>
+                            {activeOffer.reviewNote && (
+                              <p className="text-[11px] text-[var(--text-secondary)] mt-1">{activeOffer.reviewNote}</p>
+                            )}
+                          </div>
+                          <div className="flex flex-col sm:flex-row gap-2">
+                            <button
+                              type="button"
+                              disabled={offerActionLoading}
+                              onClick={() => handleCustomerOfferDecision("accept_counter")}
+                              className="flex-1 py-2 px-3 rounded-lg bg-emerald-500 text-black font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-emerald-400 transition-colors cursor-pointer disabled:opacity-50"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                              <span>Accept ${activeOffer.counterOfferFare.toFixed(2)}</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={offerActionLoading}
+                              onClick={() => handleCustomerOfferDecision("decline_counter")}
+                              className="flex-1 py-2 px-3 rounded-lg bg-[var(--bg-secondary)] border border-rose-500/40 text-rose-500 font-semibold text-xs flex items-center justify-center gap-1.5 hover:bg-rose-500/10 transition-colors cursor-pointer disabled:opacity-50"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                              <span>Decline</span>
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Rejected / Expired / Declined — Revise or Book Standard */}
+                      {(activeOffer.status === "Rejected" ||
+                        activeOffer.status === "Expired" ||
+                        activeOffer.status === "Counter Offer Declined" ||
+                        activeOffer.status === "Cancelled") && (
+                        <div className="flex flex-wrap gap-2 pt-1">
+                          {pricingConfig.makeOfferEnabled && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActiveOffer(null);
+                                setShowMakeOffer(true);
+                                setOfferNotice(null);
+                                setOfferError(null);
+                              }}
+                              className="flex-1 py-2 px-3 rounded-lg bg-[var(--bg-secondary)] border border-[var(--accent-gold)]/50 text-[var(--accent-gold)] font-semibold text-[11px] hover:bg-[var(--accent-soft)] cursor-pointer"
+                            >
+                              Submit Revised Offer
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={handleResetOfferForStandard}
+                            className="flex-1 py-2 px-3 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text-primary)] font-semibold text-[11px] hover:border-[var(--accent-gold)] cursor-pointer"
+                          >
+                            Book Standard Fare
+                          </button>
+                        </div>
+                      )}
+
+                      {isOfferLocked && (
+                        <button
+                          type="button"
+                          onClick={handleResetOfferForStandard}
+                          className="text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline cursor-pointer"
+                        >
+                          Switch back to Standard Fare
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {/* OPTION B: Make Your Own Offer (Optional — Configurable from Backend) */}
+                  {pricingConfig.makeOfferEnabled && !isOfferLocked && (!activeOffer || activeOffer.status === "Booking Confirmed") && (
+                    <div className="rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)] p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="space-y-1">
+                          <div className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
+                            <Tag className="w-3.5 h-3.5 text-[var(--accent-gold)]" />
+                            <span>Option B: Make Your Own Offer</span>
+                          </div>
+                          <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                            Have a price in mind? Make an offer. Your proposed fare is subject to driver approval.
+                          </p>
+                        </div>
+                      </div>
+
+                      {!showMakeOffer ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowMakeOffer(true);
+                            setOfferError(null);
+                            if (!proposedFareInput) {
+                              const suggested = Math.max(
+                                negotiationBounds.minAllowedOffer,
+                                Math.round(standardFareCalc.standardFare * 0.9)
+                              );
+                              setProposedFareInput(
+                                suggested < standardFareCalc.standardFare ? String(suggested) : ""
+                              );
+                            }
+                          }}
+                          className="w-full py-2.5 px-4 rounded-xl text-xs font-bold uppercase tracking-wider gold-button-outline flex items-center justify-center gap-2 cursor-pointer"
+                        >
+                          <Tag className="w-3.5 h-3.5" />
+                          <span>Make Your Own Offer</span>
+                        </button>
+                      ) : (
+                        <form onSubmit={handleSubmitOffer} className="space-y-3 pt-1">
+                          <div>
+                            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--accent-gold)] mb-1">
+                              Your Proposed Ride Fare (CAD)
+                            </label>
+                            <div className="relative">
+                              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[var(--accent-gold)]">
+                                $
+                              </span>
+                              <input
+                                type="number"
+                                step="0.50"
+                                min={negotiationBounds.minAllowedOffer}
+                                max={Math.max(negotiationBounds.minAllowedOffer, standardFareCalc.standardFare - 0.5)}
+                                required
+                                value={proposedFareInput}
+                                onChange={(e) => setProposedFareInput(e.target.value)}
+                                placeholder={`Min ${negotiationBounds.minAllowedOffer.toFixed(2)} CAD`}
+                                className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] rounded-xl pl-7 pr-14 py-2 text-xs sm:text-sm text-[var(--text-primary)] focus:outline-none"
+                              />
+                              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-[var(--text-secondary)]">
+                                CAD
+                              </span>
+                            </div>
+                            <p className="text-[10px] text-[var(--text-secondary)] mt-1">
+                              Permitted range: ${negotiationBounds.minAllowedOffer.toFixed(2)} – $
+                              {Math.max(negotiationBounds.minAllowedOffer, standardFareCalc.standardFare - 1).toFixed(2)} CAD (+ 13% HST &amp; applicable charges). Valid for {pricingConfig.offerExpirationMinutes} mins.
+                            </p>
+                          </div>
+
+                          {/* Quick Passenger Details for Offer Notification */}
+                          <div className="grid grid-cols-1 gap-2">
+                            <input
+                              type="text"
+                              required
+                              value={customerName}
+                              onChange={(e) => setCustomerName(e.target.value)}
+                              placeholder="Full Name *"
+                              className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)] focus:outline-none"
+                            />
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                              <input
+                                type="email"
+                                required
+                                value={customerEmail}
+                                onChange={(e) => setCustomerEmail(e.target.value)}
+                                placeholder="Email Address *"
+                                className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)] focus:outline-none"
+                              />
+                              <input
+                                type="tel"
+                                required
+                                value={customerPhone}
+                                onChange={(e) => setCustomerPhone(e.target.value)}
+                                placeholder="Phone Number *"
+                                className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)] focus:outline-none"
+                              />
+                            </div>
+                          </div>
+
+                          {offerError && (
+                            <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-[11px] text-rose-500">
+                              {offerError}
+                            </div>
+                          )}
+
+                          <div className="flex gap-2">
+                            <button
+                              type="submit"
+                              disabled={offerSubmitting}
+                              className="flex-1 py-2.5 px-4 rounded-xl text-xs font-bold uppercase tracking-wider gold-button cursor-pointer disabled:opacity-50"
+                            >
+                              {offerSubmitting ? "Submitting..." : "Submit Offer"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowMakeOffer(false);
+                                setOfferError(null);
+                              }}
+                              className="px-3 py-2.5 rounded-xl text-xs font-semibold bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                          <p className="text-[10px] text-[var(--text-secondary)] text-center">
+                            Submitting an offer does not confirm a booking or charge you.
+                          </p>
+                        </form>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -873,17 +1522,27 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
               {/* Price Breakdown */}
               <div className="pt-1 space-y-1.5">
                 <div className="flex justify-between text-[var(--text-secondary)]">
-                  <span>Base Fare ({tripDistanceKm} km)</span>
+                  <span>
+                    {isOfferLocked && activeOffer
+                      ? `Agreed Negotiated Fare (${activeOffer.id})`
+                      : `Standard Black SUV Fare (${tripDistanceKm} km • ${tripDurationMin} min)`}
+                  </span>
                   <span>${baseJourneyFare.toFixed(2)} CAD</span>
                 </div>
-                {couponApplied && (
+                {fareBreakdown.couponDiscountAmount > 0 && (
                   <div className="flex justify-between text-emerald-500">
-                    <span>Coupon Discount (10%)</span>
+                    <span>Coupon Discount ({fareBreakdown.couponCode})</span>
                     <span>-${discountAmount.toFixed(2)} CAD</span>
                   </div>
                 )}
+                {fareBreakdown.airportFee > 0 && (
+                  <div className="flex justify-between text-[var(--text-secondary)]">
+                    <span>Airport Terminal / Staging Fee</span>
+                    <span>${fareBreakdown.airportFee.toFixed(2)} CAD</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-[var(--text-secondary)]">
-                  <span>Ontario HST (13%)</span>
+                  <span>Ontario HST ({Math.round(pricingConfig.hstRate * 100)}%)</span>
                   <span>${hstTax.toFixed(2)} CAD</span>
                 </div>
                 {tipAmount > 0 && (
@@ -893,8 +1552,13 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                   </div>
                 )}
                 <div className="flex justify-between pt-2 border-t border-[var(--border-subtle)] font-bold text-sm">
-                  <span className="text-[var(--text-primary)]">Guaranteed Total Quoted Fare:</span>
+                  <span className="text-[var(--text-primary)]">
+                    {isOfferLocked ? "Agreed Locked Total Fare:" : "Guaranteed Total Quoted Fare:"}
+                  </span>
                   <span className="text-[var(--accent-gold)] text-base">${finalPayableTotal.toFixed(2)} CAD</span>
+                </div>
+                <div className="text-[10px] text-[var(--text-secondary)] pt-1">
+                  {fareBreakdown.tollsNotice}
                 </div>
               </div>
             </div>
@@ -1111,8 +1775,10 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                 </span>
               </div>
               <div className="flex justify-between pt-2 border-t border-[var(--border-subtle)] text-sm font-bold text-[var(--text-primary)]">
-                <span>Quoted Total:</span>
-                <span className="text-[var(--accent-gold)] text-base">${finalPayableTotal.toFixed(2)} CAD</span>
+                <span>Confirmed Total (Server-Locked):</span>
+                <span className="text-[var(--accent-gold)] text-base">
+                  ${(confirmedServerTotal ?? finalPayableTotal).toFixed(2)} CAD
+                </span>
               </div>
             </div>
 
@@ -1125,8 +1791,10 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
               onClick={() => {
                 setStep(1);
                 setTermsAccepted(false);
+                setConfirmedServerTotal(null);
+                handleResetOfferForStandard();
               }}
-              className="px-6 py-2.5 rounded-full text-xs font-semibold gold-button"
+              className="px-6 py-2.5 rounded-full text-xs font-semibold gold-button cursor-pointer"
             >
               Book Another Journey
             </button>
