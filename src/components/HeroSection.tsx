@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { BookingData } from "./BookingWidget";
+import FirstRidePromoBanner from "./FirstRidePromoBanner";
 
 interface HeroSectionProps {
   onFindRide?: (data: BookingData) => void;
@@ -205,6 +206,9 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
         {/* Subtle bottom tarmac vignette for the horizontal booking console */}
         <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-[#02050C]/90 via-[#040A18]/50 to-transparent pointer-events-none" />
       </div>
+
+      {/* FIRST-RIDE 10% OFF WELCOME PROMO BANNER */}
+      <FirstRidePromoBanner />
 
       {/* TOP SKY AREA: Open Headline, Value Proposition & Direct Contact (Above Jet & Suburban) */}
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full pt-1 sm:pt-3">

@@ -50,7 +50,8 @@ export const DEFAULT_PRICING_CONFIG: PricingConfig = {
 
 export const VALID_COUPONS: Record<string, { discountPercent: number; label: string }> = {
   ROYAL12VIP: { discountPercent: 10, label: "ROYAL12VIP (10% Off)" },
-  ROYAL10: { discountPercent: 10, label: "ROYAL10 (10% Off)" },
+  ROYAL10: { discountPercent: 10, label: "ROYAL10 (10% Off First Ride)" },
+  FIRST10: { discountPercent: 10, label: "FIRST10 (10% Off First Ride)" },
 };
 
 export interface StandardFareCalculation {

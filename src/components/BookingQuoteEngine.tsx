@@ -393,14 +393,34 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
       return;
     }
     const normalized = couponCode.trim().toUpperCase();
-    if (normalized === "ROYAL12VIP" || normalized === "ROYAL10") {
+    if (normalized === "ROYAL12VIP" || normalized === "ROYAL10" || normalized === "FIRST10") {
       setCouponApplied(true);
-      setCouponMessage("10% coupon applied (subject to applicable minimum tariff).");
+      setCouponMessage("10% First-Ride coupon applied (subject to applicable minimum tariff).");
     } else {
       setCouponApplied(false);
-      setCouponMessage("Invalid coupon code. Try 'ROYAL12VIP'.");
+      setCouponMessage("Invalid coupon code. Try 'ROYAL10' for 10% off your first ride.");
     }
   };
+
+  // Listen for explicit "Claim 10% Off" click from the First-Ride Welcome Banner
+  useEffect(() => {
+    const onClaimPromo = (ev: Event) => {
+      const customEv = ev as CustomEvent<{ code?: string }>;
+      const code = (customEv.detail?.code || "ROYAL10").toUpperCase();
+      setCouponCode(code);
+      if (isOfferLocked && !pricingConfig.allowCouponsOnNegotiatedFares) {
+        setCouponApplied(false);
+        setCouponMessage("Coupons cannot be stacked with negotiated fares.");
+      } else {
+        setCouponApplied(true);
+        setCouponMessage(
+          `10% First-Ride welcome offer (${code}) applied! Subject to applicable minimum tariff.`
+        );
+      }
+    };
+    window.addEventListener("royal12_claim_promo", onClaimPromo);
+    return () => window.removeEventListener("royal12_claim_promo", onClaimPromo);
+  }, [isOfferLocked, pricingConfig.allowCouponsOnNegotiatedFares]);
 
   const handleSubmitOffer = async (e: React.FormEvent) => {
     e.preventDefault();
