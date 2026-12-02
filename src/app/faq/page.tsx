@@ -33,9 +33,9 @@ const ALL_FAQS: FaqItem[] = [
       "Every airport arrival reservation includes automated real-time flight tracking. Whether your flight lands 30 minutes early or 3 hours late due to weather or airspace congestion, your pickup time adjusts automatically with complimentary wait time on all arrivals.",
   },
   {
-    question: "What vehicle do you own and operate in your fleet?",
+    question: "What vehicle options are available to book?",
     answer:
-      "We own and directly dispatch our flagship Executive Black Chevrolet Suburban (maximum capacity: 6 passengers with generous luggage space for up to 6 full-sized bags). If you prefer a Cadillac Escalade, GMC Yukon, or another luxury vehicle, you can submit a Custom Vehicle Request subject to availability and separate pricing confirmation.",
+      "You can select between Black SUV and Black directly in our booking and quote forms. Looking for a different vehicle? Contact us with your requirements, and we'll do our best to arrange your preferred vehicle, subject to availability.",
   },
   {
     question: "What is your cancellation and refund policy?",

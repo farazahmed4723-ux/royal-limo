@@ -6,7 +6,7 @@ import { ShieldCheck, Award, Phone, Mail, ArrowRight, Clock, Users } from "lucid
 export const metadata: Metadata = {
   title: "About Us & Leadership | Royal 12 Limo - Syed Kamran Ali",
   description:
-    "Learn about Royal 12 Limo, founded by Syed Kamran Ali with 2+ years of luxury livery experience in Mississauga and the Greater Toronto Area. Operating exclusively black Chevrolet Suburbans.",
+    "Learn about Royal 12 Limo, founded by Syed Kamran Ali with 2+ years of luxury livery experience in Mississauga and the Greater Toronto Area offering Black SUV and Black chauffeur options.",
 };
 
 export default function AboutPage() {
@@ -125,9 +125,9 @@ export default function AboutPage() {
             <div className="w-10 h-10 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent-gold)]">
               <Users className="w-5 h-5" />
             </div>
-            <h3 className="font-display text-base font-bold text-[var(--text-primary)]">100% Jet Black Suburban</h3>
+            <h3 className="font-display text-base font-bold text-[var(--text-primary)]">Black SUV &amp; Black</h3>
             <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-              We operate exclusively Chevrolet Suburbans accommodating up to 6 passengers with 6 large luggage bags. No substitute models.
+              Choose between Black SUV and Black for comfortable, private chauffeured travel. Looking for a different vehicle? Contact us with your requirements, subject to availability.
             </p>
           </div>
 

@@ -31,7 +31,7 @@ export default function ServicesSection() {
       image: "/images/royal12/fairmont-royal-york-night.jpg",
       icon: Sparkles,
       description:
-        "Unrivaled luxury and executive comfort with our flagship Chevrolet Suburban fleet. Handcrafted leather interior, climate control, and whisper-quiet privacy.",
+        "Unrivaled luxury and executive comfort with our Black SUV and Black chauffeur options. Handcrafted leather interior, climate control, and whisper-quiet privacy.",
     },
     {
       id: "corporate-travel",
@@ -67,7 +67,7 @@ export default function ServicesSection() {
       image: "/images/royal12/toronto-bay-street-night.jpg",
       icon: Clock,
       description:
-        "Total freedom with hourly chauffeured disposal. Make multiple stops, keep your Suburban staged on standby, and adjust your itinerary on the fly.",
+        "Total freedom with hourly chauffeured disposal. Make multiple stops, keep your vehicle staged on standby, and adjust your itinerary on the fly.",
     },
   ];
 
@@ -85,8 +85,7 @@ export default function ServicesSection() {
             </h2>
           </div>
           <p className="text-sm text-[var(--text-secondary)] max-w-md mt-4 md:mt-0">
-            Every journey with Royal 12 is executed with our flagship Black
-            Chevrolet Suburban, accommodating up to 6 passengers with supreme comfort.
+            Choose between Black SUV and Black for your chauffeured travel with supreme comfort and reliability.
           </p>
         </ScrollReveal>
 

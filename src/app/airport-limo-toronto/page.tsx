@@ -32,7 +32,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: "Can your Toronto airport limo accommodate corporate groups with heavy luggage?",
     answer:
-      "Absolutely. Our directly bookable flagship vehicle is the Executive Black Chevrolet Suburban (maximum capacity: 6 passengers and up to 6 large suitcases plus carry-on bags). If you prefer another luxury vehicle such as a Cadillac Escalade or GMC Yukon, we can arrange it upon request subject to availability and a separate quote.",
+      "Absolutely. Our Black SUV and Black options offer spacious seating and generous luggage capacity for airport travel. Looking for a different vehicle? Contact us with your requirements, and we'll do our best to arrange your preferred vehicle, subject to availability.",
   },
   {
     question: "How far in advance should I book my Toronto airport limo?",

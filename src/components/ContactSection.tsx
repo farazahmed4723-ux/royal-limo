@@ -104,7 +104,7 @@ export default function ContactSection() {
               </div>
 
               <p className="text-xs text-[var(--text-secondary)] leading-relaxed mb-4">
-                Personally reviewing every booking and ensuring each Chevrolet Suburban arrives immaculately prepared with white-glove executive hospitality.
+                Personally reviewing every booking and ensuring each Black SUV and Black vehicle arrives immaculately prepared with white-glove executive hospitality.
               </p>
 
               <div className="space-y-3 pt-3 border-t border-[var(--border-subtle)] text-xs">

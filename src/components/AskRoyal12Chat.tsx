@@ -291,7 +291,7 @@ export default function AskRoyal12Chat() {
       lower.includes("capacity")
     ) {
       reply =
-        "Royal 12's owned and directly bookable flagship vehicle is the Executive Black Chevrolet Suburban (maximum capacity: 6 passengers with up to 6 large suitcases, handcrafted leather seating, privacy glass, and tri-zone climate controls). Prefer a Cadillac Escalade, GMC Yukon, or another luxury vehicle? Use our 'Request Your Preferred Vehicle' form and our team will check availability and send a separate personalized quotation.";
+        "Royal 12 offers Black SUV and Black chauffeur options with handcrafted leather seating, privacy glass, and climate controls. Looking for a different vehicle? Contact us with your requirements, and we'll do our best to arrange your preferred vehicle, subject to availability.";
       action = {
         type: "book",
         label: "Reserve Luxury SUV",
@@ -352,7 +352,7 @@ export default function AskRoyal12Chat() {
       };
     } else {
       reply =
-        "Thank you for contacting Royal 12. We are Mississauga and Toronto's premier black Chevrolet Suburban chauffeured service. How can I help you book or plan your itinerary today?";
+        "Thank you for contacting Royal 12. We are Mississauga and Toronto's premier Black SUV and Black chauffeured service. How can I help you book or plan your itinerary today?";
       action = {
         type: "book",
         label: "Instant Online Booking",
@@ -782,7 +782,7 @@ export default function AskRoyal12Chat() {
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleSend()}
-              placeholder="Ask about rates, owner, Jet Black Suburban..."
+              placeholder="Ask about rates, Black SUV, Black..."
               className="flex-1 bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-primary)] placeholder-[var(--text-secondary)]/50 focus:outline-none transition-all"
             />
             <button

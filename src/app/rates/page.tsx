@@ -26,7 +26,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: "Why do you not publish fixed dollar prices online?",
     answer:
-      "Our owned Executive Black Chevrolet Suburban uses transparent distance-and-time pricing online, with an optional Make Your Own Offer feature. For custom itineraries or custom luxury vehicle requests (subject to availability), price is confirmed by personalized quotation before you book.",
+      "Our Black SUV and Black options feature transparent distance-and-time pricing online, with an optional Make Your Own Offer feature. For custom itineraries or additional vehicle requests, price is confirmed before you book.",
   },
   {
     question: "What is included in every confirmed flat-rate quote?",

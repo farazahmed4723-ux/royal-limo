@@ -220,9 +220,8 @@ export default function AboutSection() {
             </p>
 
             <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
-              Unlike generic car services that dispatch unpredictable third-party vehicles, Royal Twelve Limo
-              maintains a dedicated, pristine fleet of <strong>all-black Chevrolet Suburbans</strong>,
-              providing spacious comfort for up to 6 passengers with generous luggage capacity.
+              Royal Twelve Limo offers dedicated, pristine <strong>Black SUV</strong> and <strong>Black</strong> chauffeur service,
+              providing spacious comfort with generous luggage capacity.
               Every reservation is personally reviewed and confirmed by our manual dispatch team to guarantee flawless execution.
             </p>
 

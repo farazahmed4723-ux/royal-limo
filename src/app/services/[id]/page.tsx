@@ -131,7 +131,7 @@ const serviceDatabase: Record<string, ServiceData> = {
     features: [
       "Direct door-to-door intercity travel across Ontario",
       "Guaranteed transparent flat rates with no surge pricing",
-      "Owned Executive Black Chevrolet Suburban (max 6 passengers), with custom vehicles available on request",
+      "Black SUV and Black options, with additional vehicles arranged upon request subject to availability",
       "Flexible departure times & complimentary route stops",
     ],
   },

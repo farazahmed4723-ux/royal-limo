@@ -32,7 +32,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: "How many passengers and pieces of luggage can your airport SUVs accommodate?",
     answer:
-      "Our owned and directly bookable flagship vehicle is the Executive Black Chevrolet Suburban, comfortably seating up to 6 passengers with dedicated cargo capacity for up to 6 full-sized luggage bags. Other luxury models can be requested subject to availability.",
+      "Our Black SUV and Black options offer comfortable seating and generous luggage capacity for airport transfers. Looking for a different vehicle? Contact us with your requirements, subject to availability.",
   },
   {
     question: "Where do I meet my chauffeur at Pearson Airport Terminal 1 and Terminal 3?",
@@ -201,7 +201,7 @@ export default function MississaugaAirportLimoPage() {
                 Massive Luggage Capacity
               </h3>
               <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
-                Traveling with family or oversized bags? Our Executive Black Chevrolet Suburban accommodates up to 6 passengers and 6 suitcases with ease.
+                Traveling with family or oversized bags? Our Black SUV and Black options accommodate your luggage with ease.
               </p>
             </div>
 

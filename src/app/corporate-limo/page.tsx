@@ -32,7 +32,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: "Can business executives work productively inside your vehicles?",
     answer:
-      "Our owned Executive Black Chevrolet Suburban SUV is a mobile executive suite featuring quiet acoustic glass, tinted privacy windows, fast device charging ports, and whisper-quiet suspension for phone calls and laptop work. Other luxury models can also be arranged upon request subject to availability.",
+      "Our Black SUV and Black vehicles provide a quiet, private cabin featuring acoustic glass, tinted privacy windows, fast device charging ports, and smooth suspension for phone calls and laptop work.",
   },
   {
     question: "How is passenger confidentiality maintained?",

@@ -42,7 +42,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: "What vehicles are used for hourly chauffeur bookings?",
     answer:
-      "Standard hourly charters operate with our owned Executive Black Chevrolet Suburban (maximum capacity: 6 passengers) with generous space and privacy. Custom luxury vehicles can also be requested subject to availability and a personalized quotation.",
+      "Hourly charters are available with our Black SUV and Black options, offering generous space and privacy. Looking for a different vehicle? Contact us with your requirements, subject to availability.",
   },
   {
     question: "What is the cancellation policy on hourly charters?",

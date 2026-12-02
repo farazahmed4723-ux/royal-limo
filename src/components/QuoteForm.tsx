@@ -139,7 +139,7 @@ export default function QuoteForm({
                 time: "",
                 passengers: "2",
                 luggage: "2",
-                vehicle: "Black Chevrolet Suburban Premier (Up to 7 Pass / 7 Bags)",
+                vehicle: "Black SUV",
                 flightNumber: "",
                 notes: "",
               });

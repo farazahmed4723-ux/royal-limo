@@ -32,7 +32,7 @@ export default function HowItWorksSection() {
     {
       number: "05",
       title: "Manual Dispatch Confirmation",
-      description: "Our dispatch team reviews your itinerary, assigns your Suburban, and sends full staging details.",
+      description: "Our dispatch team reviews your itinerary, assigns your vehicle, and sends full staging details.",
       icon: ShieldCheck,
     },
   ];
@@ -48,7 +48,7 @@ export default function HowItWorksSection() {
             How It Works
           </h2>
           <p className="text-sm sm:text-base text-[var(--text-secondary)] mt-3">
-            Five streamlined steps to securing your executive Chevrolet Suburban in Toronto and the Greater Toronto Area.
+            Five streamlined steps to securing your Black SUV or Black chauffeur in Toronto and the Greater Toronto Area.
           </p>
         </ScrollReveal>
 

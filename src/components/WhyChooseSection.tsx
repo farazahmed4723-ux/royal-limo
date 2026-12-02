@@ -19,9 +19,9 @@ export default function WhyChooseSection() {
       icon: UserCheck,
     },
     {
-      title: "Inspected Chevrolet Suburban Fleet",
+      title: "Inspected Black SUV & Black Fleet",
       description:
-        "All vehicles are inspected regularly for mechanical integrity, immaculate cleanliness, and passenger safety. We maintain a modern Chevrolet Suburban fleet with full commercial passenger insurance.",
+        "All vehicles are inspected regularly for mechanical integrity, immaculate cleanliness, and passenger safety, backed by full commercial passenger insurance.",
       icon: ShieldCheck,
     },
     {

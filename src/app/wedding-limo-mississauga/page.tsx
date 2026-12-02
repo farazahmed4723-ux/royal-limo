@@ -27,7 +27,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: "Which vehicles are available for weddings in Mississauga and the GTA?",
     answer:
-      "Our owned flagship vehicle is the Executive Black Chevrolet Suburban (maximum capacity: 6 passengers), offering spacious seating for bridal gowns and VIP family travel. If you prefer a Cadillac Escalade, GMC Yukon, or another luxury vehicle for your wedding day, submit a Custom Vehicle Request and we will check availability and provide a personalized quotation.",
+      "You can book Black SUV or Black for your wedding day transportation. Looking for a different vehicle? Contact us with your requirements, and we'll do our best to arrange your preferred vehicle, subject to availability.",
   },
   {
     question: "Can we make multiple stops for wedding photography between ceremony and reception?",
@@ -154,7 +154,7 @@ export default function WeddingLimoMississaugaPage() {
           </h1>
 
           <p className="text-sm sm:text-lg text-[var(--text-secondary)] max-w-2xl leading-relaxed">
-            Make your special day unforgettable with punctual, red-carpet bridal party transportation. Our spotless Executive Black Chevrolet Suburban provides majestic comfort for brides, grooms, and VIP families, with custom luxury vehicles also available upon request subject to availability.
+            Make your special day unforgettable with punctual, red-carpet bridal party transportation. Our spotless Black SUV and Black vehicles provide refined comfort for brides, grooms, and VIP families.
           </p>
 
           <div className="flex flex-wrap items-center gap-4 pt-2">

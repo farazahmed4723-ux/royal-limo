@@ -9,9 +9,9 @@ export default function FAQSection() {
 
   const faqs = [
     {
-      question: "Which vehicle is dispatched for standard bookings, and can I request another luxury model?",
+      question: "Which vehicle options are available to book?",
       answer:
-        "Royal 12 owns and directly operates our flagship Executive Black Chevrolet Suburban (maximum capacity: 6 passengers, generous luggage space), which is automatically selected for standard bookings. If you prefer a Cadillac Escalade, GMC Yukon, or another luxury vehicle, you can submit a Custom Vehicle Request — our team will check availability and provide a personalized quotation.",
+        "You can select between Black SUV and Black directly in our booking and quote forms. Looking for a different vehicle? Contact us with your requirements, and we'll do our best to arrange your preferred vehicle, subject to availability.",
     },
     {
       question: "What is the official cancellation and refund policy?",
@@ -56,7 +56,7 @@ export default function FAQSection() {
             Frequently Asked Questions
           </h2>
           <p className="text-sm text-[var(--text-secondary)] mt-3">
-            Transparent answers regarding our Chevrolet Suburban fleet, Pearson airport transfers,
+            Transparent answers regarding our Black SUV &amp; Black options, Pearson airport transfers,
             and booking policies.
           </p>
         </ScrollReveal>
