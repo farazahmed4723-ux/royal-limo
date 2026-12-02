@@ -9,6 +9,7 @@ import {
   roundCurrency,
   validateOfferAmount,
   calculateFareBreakdown,
+  normalizeVehicleCategory,
 } from "@/lib/pricing";
 import { signOfferFareLock } from "@/lib/fareSecurity";
 
@@ -183,6 +184,34 @@ export async function updatePricingConfig(patch: Partial<PricingConfig>): Promis
       Number(patch.minimumStandardFare) >= 0
         ? roundCurrency(Number(patch.minimumStandardFare))
         : current.minimumStandardFare,
+    blackBaseFare:
+      patch.blackBaseFare !== undefined &&
+      Number.isFinite(Number(patch.blackBaseFare)) &&
+      Number(patch.blackBaseFare) >= 0
+        ? roundCurrency(Number(patch.blackBaseFare))
+        : current.blackBaseFare,
+    blackPerKmRate:
+      patch.blackPerKmRate !== undefined &&
+      Number.isFinite(Number(patch.blackPerKmRate)) &&
+      Number(patch.blackPerKmRate) >= 0
+        ? roundCurrency(Number(patch.blackPerKmRate))
+        : current.blackPerKmRate,
+    blackPerMinuteRate:
+      patch.blackPerMinuteRate !== undefined &&
+      Number.isFinite(Number(patch.blackPerMinuteRate)) &&
+      Number(patch.blackPerMinuteRate) >= 0
+        ? roundCurrency(Number(patch.blackPerMinuteRate))
+        : current.blackPerMinuteRate,
+    blackMinimumStandardFare:
+      patch.blackMinimumStandardFare !== undefined &&
+      Number.isFinite(Number(patch.blackMinimumStandardFare)) &&
+      Number(patch.blackMinimumStandardFare) >= 0
+        ? roundCurrency(Number(patch.blackMinimumStandardFare))
+        : current.blackMinimumStandardFare,
+    blackMaxPassengers:
+      patch.blackMaxPassengers !== undefined && Number.isFinite(Number(patch.blackMaxPassengers))
+        ? Math.max(1, Math.min(6, Math.round(Number(patch.blackMaxPassengers))))
+        : current.blackMaxPassengers,
     automaticDiscountPercent: 0, // Explicitly 0% automatic discount
     surgeEnabled: false, // Surge pricing strictly disabled
     hstRate:
@@ -413,7 +442,14 @@ export async function createRideOffer(
   input: CreateOfferInput,
   config: PricingConfig
 ): Promise<{ success: boolean; offer?: RideOffer; error?: string }> {
-  const validation = validateOfferAmount(input.proposedFare, input.originalFare, config, "customer_offer");
+  const vehicleCategory = normalizeVehicleCategory(input.vehicle);
+  const validation = validateOfferAmount(
+    input.proposedFare,
+    input.originalFare,
+    config,
+    "customer_offer",
+    vehicleCategory
+  );
   if (!validation.valid || !validation.normalizedAmount) {
     return { success: false, error: validation.error || "Invalid proposed fare." };
   }
@@ -432,6 +468,7 @@ export async function createRideOffer(
     pickup: input.pickup,
     dropoff: input.dropoff,
     config,
+    vehicleCategory,
   });
 
   const applicableCharges: OfferApplicableCharges = {
@@ -453,8 +490,14 @@ export async function createRideOffer(
     dropoff: input.dropoff.trim(),
     date: input.date,
     time: input.time,
-    vehicle: input.vehicle || "Black Chevrolet Suburban Premier",
-    passengers: Math.max(1, Math.min(7, Number(input.passengers) || 2)),
+    vehicle: vehicleCategory,
+    passengers: Math.max(
+      1,
+      Math.min(
+        vehicleCategory === "Black" ? config.blackMaxPassengers : config.blackSuvMaxPassengers,
+        Number(input.passengers) || 2
+      )
+    ),
     luggage: Math.max(0, Math.min(7, Number(input.luggage) || 2)),
     flightNumber: input.flightNumber?.trim() || null,
     specialRequests: input.specialRequests?.trim() || null,
@@ -729,7 +772,8 @@ export async function transitionRideOffer(params: {
         Number(params.counterAmount),
         existing.originalFare,
         params.config,
-        "counter_offer"
+        "counter_offer",
+        normalizeVehicleCategory(existing.vehicle)
       );
       if (!validation.valid || !validation.normalizedAmount) {
         return { success: false, error: validation.error || "Invalid counter-offer amount.", statusCode: 400 };

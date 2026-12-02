@@ -5,7 +5,7 @@ import {
   getRideOfferById,
   listRideOffers,
 } from "@/lib/offerStore";
-import { calculateStandardFare } from "@/lib/pricing";
+import { calculateStandardFare, normalizeVehicleCategory } from "@/lib/pricing";
 import { isAuthorizedAdminPasscode, verifyRouteQuoteToken } from "@/lib/fareSecurity";
 import { notifyOfferStatusChanged, notifyOfferSubmitted } from "@/lib/notifications";
 
@@ -174,7 +174,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const serverCalc = calculateStandardFare(authoritativeDistanceKm, authoritativeDurationMin, config);
+    const vehicleCategory = normalizeVehicleCategory(vehicle);
+    const serverCalc = calculateStandardFare(
+      authoritativeDistanceKm,
+      authoritativeDurationMin,
+      config,
+      vehicleCategory
+    );
 
     const created = await createRideOffer(
       {

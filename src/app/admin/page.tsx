@@ -30,6 +30,7 @@ interface BookingRecord {
   dropoff: string;
   date: string;
   time: string;
+  vehicle?: string;
   passengers: number;
   luggage: number;
   fareAmount: number;
@@ -232,6 +233,7 @@ export default function AdminDashboardPage() {
             dropoff_address?: string;
             pickup_date?: string;
             pickup_time?: string;
+            vehicle_model?: string;
             passenger_count?: number;
             luggage_count?: number;
             total_fare?: number | string;
@@ -249,6 +251,7 @@ export default function AdminDashboardPage() {
             dropoff: b.dropoff_address || "",
             date: b.pickup_date || "",
             time: b.pickup_time || "",
+            vehicle: b.vehicle_model || "Black SUV",
             passengers: b.passenger_count || 1,
             luggage: b.luggage_count || 1,
             fareAmount: Number(b.total_fare || 0),
@@ -891,7 +894,7 @@ export default function AdminDashboardPage() {
                             <span className="text-[var(--accent-gold)] font-bold">To:</span> {b.dropoff}
                           </div>
                           <div className="text-[10px] text-[var(--text-secondary)] mt-1">
-                            Pax: {b.passengers} • Bags: {b.luggage} • Black Suburban
+                            Pax: {b.passengers} • Bags: {b.luggage} • {b.vehicle || "Black SUV"}
                           </div>
                         </td>
 
@@ -1460,6 +1463,106 @@ export default function AdminDashboardPage() {
                   <div>
                     <strong className="text-[var(--text-primary)]">Surge Pricing:</strong> Disabled
                   </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Separate Black Vehicle Category Pricing Inputs */}
+            <div className="pt-4 border-t border-[var(--border-subtle)]">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--accent-gold)] mb-3">
+                1b. Standard Black Category Rates (CAD • Max {pricingConfig.blackMaxPassengers} Passengers)
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
+                    Black Base Fare ($ CAD)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.50"
+                    min="0"
+                    value={pricingConfig.blackBaseFare}
+                    onChange={(e) =>
+                      setPricingConfig((p) => ({
+                        ...p,
+                        blackBaseFare: parseFloat(e.target.value) || 0,
+                      }))
+                    }
+                    className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
+                    Black Per KM ($ CAD/km)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.10"
+                    min="0"
+                    value={pricingConfig.blackPerKmRate}
+                    onChange={(e) =>
+                      setPricingConfig((p) => ({
+                        ...p,
+                        blackPerKmRate: parseFloat(e.target.value) || 0,
+                      }))
+                    }
+                    className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
+                    Black Per Min ($ CAD/min)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.05"
+                    min="0"
+                    value={pricingConfig.blackPerMinuteRate}
+                    onChange={(e) =>
+                      setPricingConfig((p) => ({
+                        ...p,
+                        blackPerMinuteRate: parseFloat(e.target.value) || 0,
+                      }))
+                    }
+                    className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
+                    Black Minimum Fare ($ CAD)
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    value={pricingConfig.blackMinimumStandardFare}
+                    onChange={(e) =>
+                      setPricingConfig((p) => ({
+                        ...p,
+                        blackMinimumStandardFare: parseFloat(e.target.value) || 0,
+                      }))
+                    }
+                    className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
+                    Black Max Passengers
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="1"
+                    max="6"
+                    value={pricingConfig.blackMaxPassengers}
+                    onChange={(e) =>
+                      setPricingConfig((p) => ({
+                        ...p,
+                        blackMaxPassengers: Math.max(1, Math.min(6, parseInt(e.target.value, 10) || 4)),
+                      }))
+                    }
+                    className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)]"
+                  />
                 </div>
               </div>
             </div>

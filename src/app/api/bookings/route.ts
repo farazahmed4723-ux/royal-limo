@@ -6,7 +6,12 @@ import {
   getRideOfferById,
   markOfferBookingConfirmed,
 } from "@/lib/offerStore";
-import { calculateFareBreakdown, calculateStandardFare } from "@/lib/pricing";
+import {
+  calculateFareBreakdown,
+  calculateStandardFare,
+  getCategoryPricingRates,
+  normalizeVehicleCategory,
+} from "@/lib/pricing";
 import { verifyOfferFareLock, verifyRouteQuoteToken } from "@/lib/fareSecurity";
 
 export async function POST(req: Request) {
@@ -74,12 +79,15 @@ export async function POST(req: Request) {
     // Never trust frontend-submitted fareAmount / baseFare / totalFare!
     // =========================================================================
     const config = await getPricingConfig();
+    const vehicleCategory = normalizeVehicleCategory(vehicle);
+    const categoryRates = getCategoryPricingRates(vehicleCategory, config);
 
     let resolvedDistanceKm = Number(tripDistanceKm);
     let resolvedDurationMin = Number(tripDurationMin);
     let authoritativeStandardFare = 0;
     let lockedAgreedFare: number | null = null;
     let confirmedOfferId: string | null = null;
+    let resolvedVehicleCategory = vehicleCategory;
 
     if (offerId && typeof offerId === "string" && offerId.trim()) {
       const { offer, justExpired } = await getRideOfferById(offerId.trim());
@@ -129,6 +137,7 @@ export async function POST(req: Request) {
       authoritativeStandardFare = offer.originalFare;
       lockedAgreedFare = verifiedLock.agreedFare;
       confirmedOfferId = offer.id;
+      resolvedVehicleCategory = normalizeVehicleCategory(offer.vehicle);
     } else {
       // Standard Fare Booking: verify signed route token if provided, else compute from distance/duration
       const verifiedRoute = verifyRouteQuoteToken(routeQuoteToken);
@@ -138,12 +147,13 @@ export async function POST(req: Request) {
         authoritativeStandardFare = calculateStandardFare(
           verifiedRoute.distanceKm,
           verifiedRoute.durationMin,
-          config
+          config,
+          resolvedVehicleCategory
         ).standardFare;
       } else {
         const safeKm = Number.isFinite(resolvedDistanceKm) && resolvedDistanceKm >= 0 ? resolvedDistanceKm : 0;
         const safeMin = Number.isFinite(resolvedDurationMin) && resolvedDurationMin >= 0 ? resolvedDurationMin : 0;
-        const calc = calculateStandardFare(safeKm, safeMin, config);
+        const calc = calculateStandardFare(safeKm, safeMin, config, resolvedVehicleCategory);
         resolvedDistanceKm = calc.distanceKm;
         resolvedDurationMin = calc.durationMin;
         authoritativeStandardFare = calc.standardFare;
@@ -164,6 +174,7 @@ export async function POST(req: Request) {
       pickup,
       dropoff,
       config,
+      vehicleCategory: resolvedVehicleCategory,
     });
 
     // Lock the accepted offer into "Booking Confirmed" atomically before persisting booking
@@ -193,8 +204,11 @@ export async function POST(req: Request) {
       dropoff_address: dropoff,
       pickup_date: date,
       pickup_time: time,
-      vehicle_model: vehicle || "Black Chevrolet Suburban Premier",
-      passenger_count: Number(passengers) || 2,
+      vehicle_model: resolvedVehicleCategory,
+      passenger_count: Math.max(
+        1,
+        Math.min(categoryRates.maxPassengers, Number(passengers) || 2)
+      ),
       luggage_count: Number(luggage) || 2,
       flight_number: flightNumber || null,
       special_requests: confirmedOfferId
@@ -247,7 +261,7 @@ export async function POST(req: Request) {
       dropoff: dropoff || "",
       date: date || "",
       time: time || "",
-      vehicle: vehicle || "Black Chevrolet Suburban Premier",
+      vehicle: resolvedVehicleCategory,
       passengers,
       luggage,
       flightNumber,

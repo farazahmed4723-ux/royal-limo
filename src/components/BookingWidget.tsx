@@ -451,7 +451,12 @@ export default function BookingWidget({ onFindRide }: BookingWidgetProps) {
                   <button
                     key={option}
                     type="button"
-                    onClick={() => setVehicle(option)}
+                    onClick={() => {
+                      setVehicle(option);
+                      if (option === "Black" && passengers > 4) {
+                        setPassengers(4);
+                      }
+                    }}
                     className={`rounded-xl px-3 py-2.5 sm:px-3.5 border flex items-center justify-between gap-1.5 sm:gap-2 transition-all cursor-pointer ${
                       isSelected
                         ? "bg-[var(--bg-secondary)] border-[var(--accent-gold)] ring-1 ring-[var(--accent-gold)]/70"
@@ -492,23 +497,23 @@ export default function BookingWidget({ onFindRide }: BookingWidgetProps) {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
-                Passengers (Max 6)
+                Passengers (Max {vehicle === "Black" ? 4 : 6})
               </label>
               <div className="relative flex items-center">
                 <div className="absolute left-3 text-[var(--accent-gold)]">
                   <Users className="w-4 h-4" />
                 </div>
                 <select
-                  value={passengers}
+                  value={Math.min(passengers, vehicle === "Black" ? 4 : 6)}
                   onChange={(e) => setPassengers(Number(e.target.value))}
                   className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] rounded-xl pl-9 pr-4 py-2.5 text-xs sm:text-sm text-[var(--text-primary)] focus:outline-none transition-all"
                 >
-                  <option value={1}>1 Passenger</option>
-                  <option value={2}>2 Passengers</option>
-                  <option value={3}>3 Passengers</option>
-                  <option value={4}>4 Passengers</option>
-                  <option value={5}>5 Passengers</option>
-                  <option value={6}>6 Passengers (Max)</option>
+                  {Array.from({ length: vehicle === "Black" ? 4 : 6 }, (_, i) => i + 1).map((num) => (
+                    <option key={num} value={num}>
+                      {num} {num === 1 ? "Passenger" : "Passengers"}
+                      {num === (vehicle === "Black" ? 4 : 6) ? " (Max)" : ""}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>

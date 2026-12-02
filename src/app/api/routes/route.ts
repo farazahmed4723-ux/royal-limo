@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPricingConfig } from "@/lib/offerStore";
-import { calculateStandardFare, calculateFareBreakdown } from "@/lib/pricing";
+import {
+  calculateStandardFare,
+  calculateFareBreakdown,
+  normalizeVehicleCategory,
+} from "@/lib/pricing";
 import { signRouteQuote } from "@/lib/fareSecurity";
 
 export async function POST(req: NextRequest) {
@@ -11,6 +15,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const origin = typeof body?.origin === "string" ? body.origin.trim() : "";
     const destination = typeof body?.destination === "string" ? body.destination.trim() : "";
+    const vehicleCategory = normalizeVehicleCategory(body?.vehicle);
     reqOrigin = origin || reqOrigin;
     reqDestination = destination || reqDestination;
 
@@ -84,14 +89,18 @@ export async function POST(req: NextRequest) {
     const durationMin = Math.max(1, Math.round(durationSeconds / 60));
     const polyline = route.polyline?.encodedPolyline || "";
 
-    // Central Independent Black SUV Pricing Engine:
-    // Fare = MAX(40, 18 + (DistanceKM * 3.00) + (DurationMinutes * 0.60))
-    const calc = calculateStandardFare(distanceKm, durationMin, config);
+    // Central Vehicle Pricing Engine (reuses existing architecture):
+    // - Black SUV: MAX(40, 18 + (DistanceKM * 3.00) + (DurationMinutes * 0.60))
+    // - Black:     MAX(35, 12 + (DistanceKM * 2.30) + (DurationMinutes * 0.50))
+    const calc = calculateStandardFare(distanceKm, durationMin, config, vehicleCategory);
+    const blackSuvCalc = calculateStandardFare(distanceKm, durationMin, config, "Black SUV");
+    const blackCalc = calculateStandardFare(distanceKm, durationMin, config, "Black");
     const breakdown = calculateFareBreakdown({
       standardFare: calc.standardFare,
       pickup: origin,
       dropoff: destination,
       config,
+      vehicleCategory,
     });
 
     const routeQuoteToken = signRouteQuote({
@@ -107,12 +116,17 @@ export async function POST(req: NextRequest) {
       success: true,
       origin,
       destination,
+      vehicleCategory,
       distanceKm: calc.distanceKm,
       durationMin: calc.durationMin,
       polyline,
       baseFare: calc.standardFare,
       standardFare: calc.standardFare,
       fareCalculation: calc,
+      faresByCategory: {
+        "Black SUV": blackSuvCalc,
+        Black: blackCalc,
+      },
       airportFee: breakdown.airportFee,
       isAirportRoute: breakdown.isAirportRoute,
       hst: breakdown.hstTax,

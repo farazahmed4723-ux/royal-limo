@@ -280,7 +280,7 @@ export default function QuoteForm({
                 onChange={(e) => setFormData({ ...formData, passengers: e.target.value })}
                 className="w-full pl-10 pr-4 py-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] text-xs sm:text-sm text-[var(--text-primary)] focus:outline-none"
               >
-                {[1, 2, 3, 4, 5, 6, 7].map((num) => (
+                {Array.from({ length: formData.vehicle === "Black" ? 4 : 6 }, (_, i) => i + 1).map((num) => (
                   <option key={num} value={num}>
                     {num} {num === 1 ? "Passenger" : "Passengers"}
                   </option>
@@ -317,7 +317,14 @@ export default function QuoteForm({
               <Car className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--accent-gold)]" />
               <select
                 value={formData.vehicle}
-                onChange={(e) => setFormData({ ...formData, vehicle: e.target.value })}
+                onChange={(e) => {
+                  const nextVehicle = e.target.value;
+                  const nextPax =
+                    nextVehicle === "Black" && Number(formData.passengers) > 4
+                      ? "4"
+                      : formData.passengers;
+                  setFormData({ ...formData, vehicle: nextVehicle, passengers: nextPax });
+                }}
                 className="w-full pl-10 pr-4 py-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] text-xs sm:text-sm text-[var(--text-primary)] focus:outline-none"
               >
                 <option value="Black SUV">Black SUV</option>

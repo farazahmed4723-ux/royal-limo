@@ -26,7 +26,7 @@ const VEHICLE_OPTIONS = [
     desc: "Refined all-black chauffeured transportation across Toronto, Pearson Airport (YYZ), and the Greater Toronto Area with private, quiet comfort for business and airport travel.",
     image: "/images/royal12/fleet-suburban-black.jpg",
     specs: [
-      { label: "Service", value: "Private Chauffeur", icon: Users },
+      { label: "Max Passengers", value: "Up to 4 Passengers", icon: Users },
       { label: "Luggage Space", value: "Generous Cargo", icon: Briefcase },
       { label: "Option", value: "Black", icon: Shield },
       { label: "Exterior Color", value: "Jet Obsidian Black", icon: Sparkles },

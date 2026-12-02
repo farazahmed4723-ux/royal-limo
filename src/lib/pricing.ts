@@ -1,11 +1,39 @@
 export const CURRENCY = "CAD" as const;
 
+export type VehicleCategory = "Black SUV" | "Black";
+
+export function normalizeVehicleCategory(vehicle?: string | null): VehicleCategory {
+  if (typeof vehicle === "string" && vehicle.trim().toLowerCase() === "black") {
+    return "Black";
+  }
+  return "Black SUV";
+}
+
+export interface CategoryPricingRates {
+  vehicleCategory: VehicleCategory;
+  baseFare: number;
+  perKmRate: number;
+  perMinuteRate: number;
+  minimumStandardFare: number;
+  legalMinimumTariff: number;
+  minPermittedOffer: number;
+  maxPassengers: number;
+}
+
 export interface PricingConfig {
   currency: "CAD";
+  // Black SUV Pricing Configuration (existing, unchanged)
   baseFare: number; // $18.00 CAD
   perKmRate: number; // $3.00 CAD / km
   perMinuteRate: number; // $0.60 CAD / min
   minimumStandardFare: number; // $40.00 CAD
+  blackSuvMaxPassengers: number; // 6
+  // Black Pricing Configuration (separate category)
+  blackBaseFare: number; // $12.00 CAD
+  blackPerKmRate: number; // $2.30 CAD / km
+  blackPerMinuteRate: number; // $0.50 CAD / min
+  blackMinimumStandardFare: number; // $35.00 CAD
+  blackMaxPassengers: number; // 4
   automaticDiscountPercent: number; // 0%
   surgeEnabled: boolean; // false
   hstRate: number; // 0.13 (13% Ontario HST)
@@ -31,6 +59,12 @@ export const DEFAULT_PRICING_CONFIG: PricingConfig = {
   perKmRate: 3.0,
   perMinuteRate: 0.6,
   minimumStandardFare: 40.0,
+  blackSuvMaxPassengers: 6,
+  blackBaseFare: 12.0,
+  blackPerKmRate: 2.3,
+  blackPerMinuteRate: 0.5,
+  blackMinimumStandardFare: 35.0,
+  blackMaxPassengers: 4,
   automaticDiscountPercent: 0,
   surgeEnabled: false,
   hstRate: 0.13,
@@ -48,6 +82,48 @@ export const DEFAULT_PRICING_CONFIG: PricingConfig = {
   autoAcceptOffers: false,
 };
 
+export function getCategoryPricingRates(
+  vehicleCategory: VehicleCategory = "Black SUV",
+  config: PricingConfig = DEFAULT_PRICING_CONFIG
+): CategoryPricingRates {
+  if (vehicleCategory === "Black") {
+    const blackMin = Number.isFinite(config.blackMinimumStandardFare)
+      ? config.blackMinimumStandardFare
+      : DEFAULT_PRICING_CONFIG.blackMinimumStandardFare;
+    return {
+      vehicleCategory: "Black",
+      baseFare: Number.isFinite(config.blackBaseFare)
+        ? config.blackBaseFare
+        : DEFAULT_PRICING_CONFIG.blackBaseFare,
+      perKmRate: Number.isFinite(config.blackPerKmRate)
+        ? config.blackPerKmRate
+        : DEFAULT_PRICING_CONFIG.blackPerKmRate,
+      perMinuteRate: Number.isFinite(config.blackPerMinuteRate)
+        ? config.blackPerMinuteRate
+        : DEFAULT_PRICING_CONFIG.blackPerMinuteRate,
+      minimumStandardFare: blackMin,
+      legalMinimumTariff: Math.min(config.legalMinimumTariff, blackMin),
+      minPermittedOffer: Math.min(config.minPermittedOffer, blackMin),
+      maxPassengers: Number.isFinite(config.blackMaxPassengers)
+        ? config.blackMaxPassengers
+        : DEFAULT_PRICING_CONFIG.blackMaxPassengers,
+    };
+  }
+
+  return {
+    vehicleCategory: "Black SUV",
+    baseFare: config.baseFare,
+    perKmRate: config.perKmRate,
+    perMinuteRate: config.perMinuteRate,
+    minimumStandardFare: config.minimumStandardFare,
+    legalMinimumTariff: config.legalMinimumTariff,
+    minPermittedOffer: config.minPermittedOffer,
+    maxPassengers: Number.isFinite(config.blackSuvMaxPassengers)
+      ? config.blackSuvMaxPassengers
+      : DEFAULT_PRICING_CONFIG.blackSuvMaxPassengers,
+  };
+}
+
 export const VALID_COUPONS: Record<string, { discountPercent: number; label: string }> = {
   ROYAL12VIP: { discountPercent: 10, label: "ROYAL12VIP (10% Off)" },
   ROYAL10: { discountPercent: 10, label: "ROYAL10 (10% Off First Ride)" },
@@ -56,6 +132,7 @@ export const VALID_COUPONS: Record<string, { discountPercent: number; label: str
 
 export interface StandardFareCalculation {
   currency: "CAD";
+  vehicleCategory: VehicleCategory;
   distanceKm: number;
   durationMin: number;
   baseComponent: number;
@@ -103,31 +180,34 @@ export function detectAirportRoute(pickup: string, dropoff: string): boolean {
 }
 
 /**
- * Independent Black SUV Pricing Formula:
- * Fare = MAX(minimumStandardFare, baseFare + (DistanceKM * perKmRate) + (DurationMinutes * perMinuteRate))
- * Defaults: MAX(40, 18 + (DistanceKM * 3.00) + (DurationMinutes * 0.60))
+ * Independent Vehicle Pricing Engine:
+ * - Black SUV: MAX(40, 18 + (DistanceKM * 3.00) + (DurationMinutes * 0.60))
+ * - Black:     MAX(35, 12 + (DistanceKM * 2.30) + (DurationMinutes * 0.50))
  * No automatic discounts (0%) and surge pricing disabled.
  */
 export function calculateStandardFare(
   distanceKm: number,
   durationMin: number,
-  config: PricingConfig = DEFAULT_PRICING_CONFIG
+  config: PricingConfig = DEFAULT_PRICING_CONFIG,
+  vehicleCategory: VehicleCategory = "Black SUV"
 ): StandardFareCalculation {
   const safeKm = Math.max(0, Number.isFinite(distanceKm) ? distanceKm : 0);
   const safeMin = Math.max(0, Number.isFinite(durationMin) ? durationMin : 0);
+  const rates = getCategoryPricingRates(vehicleCategory, config);
 
   // Integer-cent arithmetic to eliminate IEEE-754 rounding drift
-  const baseCents = Math.round(config.baseFare * 100);
-  const distanceCents = Math.round(safeKm * Math.round(config.perKmRate * 100));
-  const durationCents = Math.round(safeMin * Math.round(config.perMinuteRate * 100));
+  const baseCents = Math.round(rates.baseFare * 100);
+  const distanceCents = Math.round(safeKm * Math.round(rates.perKmRate * 100));
+  const durationCents = Math.round(safeMin * Math.round(rates.perMinuteRate * 100));
   const rawCents = baseCents + distanceCents + durationCents;
 
-  const minFloor = Math.max(config.minimumStandardFare, config.legalMinimumTariff);
+  const minFloor = Math.max(rates.minimumStandardFare, rates.legalMinimumTariff);
   const minCents = Math.round(minFloor * 100);
   const finalCents = Math.max(minCents, rawCents);
 
   return {
     currency: "CAD",
+    vehicleCategory: rates.vehicleCategory,
     distanceKm: roundCurrency(safeKm),
     durationMin: Math.round(safeMin),
     baseComponent: baseCents / 100,
@@ -142,26 +222,28 @@ export function calculateStandardFare(
 /**
  * Compute authoritative minimum permitted customer offer for a given standard fare,
  * strictly enforcing configurable minPermittedOffer, maxPermittedReductionPercent,
- * AND applicable legalMinimumTariff.
+ * AND applicable legalMinimumTariff for the selected vehicle category.
  */
 export function getNegotiationBounds(
   standardFare: number,
-  config: PricingConfig = DEFAULT_PRICING_CONFIG
+  config: PricingConfig = DEFAULT_PRICING_CONFIG,
+  vehicleCategory: VehicleCategory = "Black SUV"
 ): {
   minAllowedOffer: number;
   maxAllowedOffer: number;
   maxReductionAmount: number;
   legalFloor: number;
 } {
-  const legalFloor = Math.max(0, roundCurrency(config.legalMinimumTariff));
+  const rates = getCategoryPricingRates(vehicleCategory, config);
+  const legalFloor = Math.max(0, roundCurrency(rates.legalMinimumTariff));
   const reductionFactor = Math.max(0, Math.min(100, config.maxPermittedReductionPercent)) / 100;
   const maxReductionAmount = roundCurrency(standardFare * reductionFactor);
   const reducedFloor = roundCurrency(standardFare - maxReductionAmount);
 
-  // Minimum offer must satisfy ALL three floors: legal tariff, admin minimum offer, and max % reduction
+  // Minimum offer must satisfy ALL three floors: legal tariff, category minimum offer, and max % reduction
   const minAllowedOffer = Math.min(
     roundCurrency(standardFare),
-    roundCurrency(Math.max(legalFloor, config.minPermittedOffer, reducedFloor))
+    roundCurrency(Math.max(legalFloor, rates.minPermittedOffer, reducedFloor))
   );
 
   // Customer offer cannot exceed standard fare (no reason to overpay; counter offers also bounded)
@@ -182,9 +264,11 @@ export function validateOfferAmount(
   proposedFare: number,
   standardFare: number,
   config: PricingConfig = DEFAULT_PRICING_CONFIG,
-  mode: "customer_offer" | "counter_offer" = "customer_offer"
+  mode: "customer_offer" | "counter_offer" = "customer_offer",
+  vehicleCategory: VehicleCategory = "Black SUV"
 ): { valid: boolean; error?: string; normalizedAmount?: number; bounds: ReturnType<typeof getNegotiationBounds> } {
-  const bounds = getNegotiationBounds(standardFare, config);
+  const rates = getCategoryPricingRates(vehicleCategory, config);
+  const bounds = getNegotiationBounds(standardFare, config, vehicleCategory);
 
   if (!Number.isFinite(proposedFare) || proposedFare <= 0) {
     return { valid: false, error: "Please enter a valid fare amount in CAD.", bounds };
@@ -213,7 +297,7 @@ export function validateOfferAmount(
     if (normalized < bounds.minAllowedOffer) {
       return {
         valid: false,
-        error: `Minimum permitted offer for this trip is $${bounds.minAllowedOffer.toFixed(2)} CAD (max ${config.maxPermittedReductionPercent}% reduction, minimum $${Math.max(config.minPermittedOffer, bounds.legalFloor).toFixed(2)} CAD).`,
+        error: `Minimum permitted offer for this trip is $${bounds.minAllowedOffer.toFixed(2)} CAD (max ${config.maxPermittedReductionPercent}% reduction, minimum $${Math.max(rates.minPermittedOffer, bounds.legalFloor).toFixed(2)} CAD).`,
         bounds,
       };
     }
@@ -241,7 +325,7 @@ export function validateOfferAmount(
 
 /**
  * Compute full tax, coupon, applicable fee & optional gratuity breakdown.
- * Prevents double HST taxation and respects coupon stacking rules + legal minimum tariff.
+ * Prevents double HST taxation and respects coupon stacking rules + category minimum tariff.
  */
 export function calculateFareBreakdown(params: {
   standardFare: number;
@@ -252,19 +336,21 @@ export function calculateFareBreakdown(params: {
   pickup?: string;
   dropoff?: string;
   config?: PricingConfig;
+  vehicleCategory?: VehicleCategory;
 }): FareBreakdown {
   const config = params.config || DEFAULT_PRICING_CONFIG;
-  const standardFare = roundCurrency(Math.max(config.legalMinimumTariff, params.standardFare));
+  const rates = getCategoryPricingRates(params.vehicleCategory || "Black SUV", config);
+  const standardFare = roundCurrency(Math.max(rates.legalMinimumTariff, params.standardFare));
   const isNegotiated =
     typeof params.agreedNegotiatedFare === "number" &&
     Number.isFinite(params.agreedNegotiatedFare) &&
     params.agreedNegotiatedFare > 0;
 
   const activeRideFare = isNegotiated
-    ? roundCurrency(Math.max(config.legalMinimumTariff, params.agreedNegotiatedFare!))
+    ? roundCurrency(Math.max(rates.legalMinimumTariff, params.agreedNegotiatedFare!))
     : standardFare;
 
-  // Check coupon validity & stacking policy (no automatic 10% discount!)
+  // Check coupon validity & stacking policy (no automatic discount!)
   const normalizedCode = params.couponCode ? params.couponCode.trim().toUpperCase() : "";
   const matchedCoupon = normalizedCode ? VALID_COUPONS[normalizedCode] : undefined;
   const couponAllowed = Boolean(matchedCoupon) && (!isNegotiated || config.allowCouponsOnNegotiatedFares);
@@ -274,7 +360,7 @@ export function calculateFareBreakdown(params: {
 
   if (couponAllowed && matchedCoupon) {
     const rawDiscount = roundCurrency((activeRideFare * matchedCoupon.discountPercent) / 100);
-    const maxLegalDiscount = Math.max(0, roundCurrency(activeRideFare - config.legalMinimumTariff));
+    const maxLegalDiscount = Math.max(0, roundCurrency(activeRideFare - rates.legalMinimumTariff));
     if (rawDiscount > maxLegalDiscount) {
       couponDiscountAmount = maxLegalDiscount;
       couponCappedByTariff = true;

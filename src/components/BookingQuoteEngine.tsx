@@ -29,7 +29,9 @@ import {
   PricingConfig,
   calculateFareBreakdown,
   calculateStandardFare,
+  getCategoryPricingRates,
   getNegotiationBounds,
+  normalizeVehicleCategory,
 } from "@/lib/pricing";
 
 interface ActiveRideOffer {
@@ -334,22 +336,55 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
     };
   }, []);
 
-  // Independent Black SUV Pricing Engine:
-  // Fare = MAX(40, 18 + (DistanceKM * 3.00) + (DurationMinutes * 0.60))
+  // Re-hydrate from Hero/Widget quick search when initialData changes
+  useEffect(() => {
+    if (!initialData) return;
+    const t = setTimeout(() => {
+      if (initialData.pickup) setPickup(initialData.pickup);
+      if (initialData.dropoff) setDropoff(initialData.dropoff);
+      if (initialData.date) setDate(initialData.date);
+      if (initialData.time) setTime(initialData.time);
+      if (initialData.vehicle) {
+        const nextCat = normalizeVehicleCategory(initialData.vehicle);
+        setVehicle(nextCat);
+        if (nextCat === "Black") {
+          setPassengers((p) => Math.min(p, pricingConfig.blackMaxPassengers));
+        }
+      }
+      if (initialData.passengers) {
+        const nextCat = normalizeVehicleCategory(initialData.vehicle || vehicle);
+        const cap = nextCat === "Black" ? pricingConfig.blackMaxPassengers : pricingConfig.blackSuvMaxPassengers;
+        setPassengers(Math.min(initialData.passengers, cap));
+      }
+      if (initialData.luggage) setLuggage(initialData.luggage);
+    }, 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialData]);
+
+  // Independent Vehicle Pricing Engine (Black SUV & Black):
+  // - Black SUV: MAX(40, 18 + (DistanceKM * 3.00) + (DurationMinutes * 0.60))
+  // - Black:     MAX(35, 12 + (DistanceKM * 2.30) + (DurationMinutes * 0.50))
+  const activeCategoryRates = useMemo(
+    () => getCategoryPricingRates(vehicle, pricingConfig),
+    [vehicle, pricingConfig]
+  );
+
   const standardFareCalc = useMemo(
-    () => calculateStandardFare(tripDistanceKm, tripDurationMin, pricingConfig),
-    [tripDistanceKm, tripDurationMin, pricingConfig]
+    () => calculateStandardFare(tripDistanceKm, tripDurationMin, pricingConfig, vehicle),
+    [tripDistanceKm, tripDurationMin, pricingConfig, vehicle]
   );
 
   const isOfferLocked =
     activeOffer !== null &&
+    normalizeVehicleCategory(activeOffer.vehicle) === vehicle &&
     (activeOffer.status === "Accepted" || activeOffer.status === "Counter Offer Accepted") &&
     typeof activeOffer.agreedFare === "number" &&
     activeOffer.agreedFare > 0;
 
   const negotiationBounds = useMemo(
-    () => getNegotiationBounds(standardFareCalc.standardFare, pricingConfig),
-    [standardFareCalc.standardFare, pricingConfig]
+    () => getNegotiationBounds(standardFareCalc.standardFare, pricingConfig, vehicle),
+    [standardFareCalc.standardFare, pricingConfig, vehicle]
   );
 
   const fareBreakdown = useMemo(
@@ -363,6 +398,7 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
         pickup,
         dropoff,
         config: pricingConfig,
+        vehicleCategory: vehicle,
       }),
     [
       standardFareCalc.standardFare,
@@ -375,6 +411,7 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
       pickup,
       dropoff,
       pricingConfig,
+      vehicle,
     ]
   );
 
@@ -782,7 +819,24 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                           <button
                             key={option}
                             type="button"
-                            onClick={() => setVehicle(option)}
+                            onClick={() => {
+                              setVehicle(option);
+                              const nextMaxPax =
+                                option === "Black"
+                                  ? pricingConfig.blackMaxPassengers
+                                  : pricingConfig.blackSuvMaxPassengers;
+                              if (passengers > nextMaxPax) {
+                                setPassengers(nextMaxPax);
+                              }
+                              if (activeOffer && normalizeVehicleCategory(activeOffer.vehicle) !== option) {
+                                setActiveOffer(null);
+                                setOfferNotice(null);
+                                setOfferError(null);
+                                if (typeof window !== "undefined") {
+                                  sessionStorage.removeItem("royal12_active_offer_id");
+                                }
+                              }
+                            }}
                             className={`px-3 py-3.5 sm:p-4 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-1.5 sm:gap-2 ${
                               isSelected
                                 ? "bg-[var(--bg-secondary)] border-[var(--accent-gold)] shadow-md shadow-[var(--accent-gold)]/10 ring-1 ring-[var(--accent-gold)]/70"
@@ -913,8 +967,8 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                     <div className="flex justify-between text-[var(--text-primary)] font-semibold">
                       <span>
                         {isOfferLocked
-                          ? "Agreed Black SUV Ride Fare"
-                          : "Standard Black SUV Fare"}
+                          ? `Agreed ${vehicle} Ride Fare`
+                          : `Standard ${vehicle} Fare`}
                       </span>
                       <span>${baseJourneyFare.toFixed(2)}</span>
                     </div>
@@ -922,10 +976,10 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                     {!isOfferLocked && (
                       <div className="text-[11px] text-[var(--text-secondary)] bg-[var(--bg-card)]/70 rounded-lg px-2.5 py-1.5 border border-[var(--border-subtle)]/70 space-y-0.5">
                         <div className="flex justify-between">
-                          <span>Base ${pricingConfig.baseFare.toFixed(2)} + {tripDistanceKm} km × ${pricingConfig.perKmRate.toFixed(2)} + {tripDurationMin} min × ${pricingConfig.perMinuteRate.toFixed(2)}</span>
+                          <span>Base ${activeCategoryRates.baseFare.toFixed(2)} + {tripDistanceKm} km × ${activeCategoryRates.perKmRate.toFixed(2)} + {tripDurationMin} min × ${activeCategoryRates.perMinuteRate.toFixed(2)}</span>
                         </div>
                         <div className="flex justify-between text-[10px]">
-                          <span>Min Fare: ${pricingConfig.minimumStandardFare.toFixed(2)} CAD • No Surge</span>
+                          <span>Min Fare: ${activeCategoryRates.minimumStandardFare.toFixed(2)} CAD • Max {activeCategoryRates.maxPassengers} Pax • No Surge</span>
                           {standardFareCalc.minimumApplied && (
                             <span className="text-[var(--accent-gold)] font-semibold">Min Applied</span>
                           )}
@@ -1552,7 +1606,7 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                   <span>
                     {isOfferLocked && activeOffer
                       ? `Agreed Negotiated Fare (${activeOffer.id})`
-                      : `Standard Black SUV Fare (${tripDistanceKm} km • ${tripDurationMin} min)`}
+                      : `Standard ${vehicle} Fare (${tripDistanceKm} km • ${tripDurationMin} min)`}
                   </span>
                   <span>${baseJourneyFare.toFixed(2)} CAD</span>
                 </div>

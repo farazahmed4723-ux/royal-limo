@@ -42,7 +42,7 @@ const FLEET_OPTIONS = [
   },
   {
     name: "Black",
-    passengers: "Private Executive Seating",
+    passengers: "Up to 4 passengers",
     luggage: "Generous Luggage Capacity",
     image: "/images/royal12/suburban-black-2.jpg",
     alt: "Black chauffeur service in Mississauga and Toronto",
