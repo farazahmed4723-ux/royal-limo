@@ -22,7 +22,6 @@ import {
 } from "lucide-react";
 import { BookingData } from "./BookingWidget";
 import InteractiveRouteMap from "./InteractiveRouteMap";
-import CustomVehicleRequestModal from "./CustomVehicleRequestModal";
 import ScrollReveal, { PopCard } from "./ScrollReveal";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -97,8 +96,9 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
     }
   }, [date]);
   const [time, setTime] = useState(initialData?.time || "14:00");
-  const [vehicle] = useState("Chevrolet Suburban — Executive Black SUV");
-  const [vehicleRequestOpen, setVehicleRequestOpen] = useState(false);
+  const [vehicle, setVehicle] = useState<"Black SUV" | "Black">(
+    initialData?.vehicle === "Black" ? "Black" : "Black SUV"
+  );
   const [passengers, setPassengers] = useState(initialData?.passengers || 2);
   const [luggage, setLuggage] = useState(initialData?.luggage || 2);
   const [flightNumber, setFlightNumber] = useState("");
@@ -766,70 +766,68 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                     </div>
                   </div>
 
-                  {/* Directly Bookable Owned Vehicle — Chevrolet Suburban */}
+                  {/* Vehicle Options: Black SUV & Black */}
                   <div className="space-y-3">
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] uppercase flex items-center justify-between">
-                      <span>Selected Vehicle (Owned Fleet)</span>
-                      <span className="text-[10px] text-[var(--accent-gold)] font-medium">
-                        Auto-Selected Default
-                      </span>
+                      <span>Select Vehicle</span>
                     </label>
 
                     <div
-                      data-testid="owned-vehicle-card"
-                      className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--accent-gold)] shadow-md shadow-[var(--accent-gold)]/10 ring-1 ring-[var(--accent-gold)]/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      data-testid="vehicle-options-grid"
+                      className="grid grid-cols-2 gap-3"
                     >
-                      <div className="flex items-start gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent-gold)]/40 flex items-center justify-center flex-shrink-0 text-[var(--accent-gold)]">
-                          <Car className="w-5 h-5" />
-                        </div>
-                        <div className="space-y-0.5">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-sm font-bold text-[var(--text-primary)]">
-                              Chevrolet Suburban
-                            </span>
-                            <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent-gold)] border border-[var(--accent-gold)]/30">
-                              Executive Black SUV
-                            </span>
-                          </div>
-                          <div className="text-xs text-[var(--text-secondary)]">
-                            Maximum capacity: 6 passengers • Up to 6 luggage • Directly bookable owned vehicle
-                          </div>
-                        </div>
-                      </div>
-                      <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-500 flex-shrink-0">
-                        <CheckCircle2 className="w-4 h-4" />
-                        <span>Selected</span>
-                      </div>
+                      {(["Black SUV", "Black"] as const).map((option) => {
+                        const isSelected = vehicle === option;
+                        return (
+                          <button
+                            key={option}
+                            type="button"
+                            onClick={() => setVehicle(option)}
+                            className={`px-3 py-3.5 sm:p-4 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-1.5 sm:gap-2 ${
+                              isSelected
+                                ? "bg-[var(--bg-secondary)] border-[var(--accent-gold)] shadow-md shadow-[var(--accent-gold)]/10 ring-1 ring-[var(--accent-gold)]/70"
+                                : "bg-[var(--bg-secondary)]/60 border-[var(--border-subtle)] hover:border-[var(--accent-gold)]/50 text-[var(--text-secondary)]"
+                            }`}
+                          >
+                            <div className="flex items-center gap-1.5 sm:gap-2.5">
+                              <Car
+                                className={`w-4 h-4 flex-shrink-0 ${
+                                  isSelected
+                                    ? "text-[var(--accent-gold)]"
+                                    : "text-[var(--text-secondary)]"
+                                }`}
+                              />
+                              <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)] whitespace-nowrap">
+                                {option}
+                              </span>
+                            </div>
+                            {isSelected && (
+                              <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" />
+                            )}
+                          </button>
+                        );
+                      })}
                     </div>
 
-                    {/* Looking for a Different Vehicle? — Custom Vehicle Request Option */}
+                    {/* Additional Vehicle Request */}
                     <div
                       data-testid="custom-vehicle-request-card"
-                      className="p-4 rounded-xl bg-[var(--bg-secondary)]/70 border border-[var(--border-subtle)] hover:border-[var(--accent-gold)]/40 transition-colors space-y-2.5"
+                      className="p-4 rounded-xl bg-[var(--bg-secondary)]/70 border border-[var(--border-subtle)] hover:border-[var(--accent-gold)]/40 transition-colors"
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="space-y-1">
-                          <h4 className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
-                            Looking for a Different Vehicle?
-                          </h4>
-                          <p className="text-[11px] sm:text-xs text-[var(--text-secondary)] leading-relaxed">
-                            Prefer a Cadillac Escalade, GMC Yukon, or another luxury vehicle? Let us know your preference, and we will do our best to arrange it for you, subject to availability.
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setVehicleRequestOpen(true)}
-                          className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-semibold gold-button-outline text-center whitespace-nowrap cursor-pointer flex-shrink-0 sm:self-center"
+                        <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                          Looking for a different vehicle? Contact us with your requirements, and we&rsquo;ll do our best to arrange your preferred vehicle, subject to availability.
+                        </p>
+                        <a
+                          href={`https://wa.me/14372149283?text=${encodeURIComponent(
+                            `Hello Royal Twelve Limo, I am looking for a different vehicle.${pickup ? ` Pickup: ${pickup}.` : ""}${dropoff ? ` Drop-off: ${dropoff}.` : ""}${date ? ` Date: ${date} ${time}.` : ""}`
+                          )}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-semibold gold-button-outline text-center whitespace-nowrap cursor-pointer flex-shrink-0 sm:self-center inline-flex items-center justify-center"
                         >
-                          Request Your Preferred Vehicle
-                        </button>
-                      </div>
-                      <div className="text-[10px] text-[var(--text-secondary)] flex items-start sm:items-center gap-1.5">
-                        <Info className="w-3.5 h-3.5 text-[var(--accent-gold)] flex-shrink-0 mt-0.5 sm:mt-0" />
-                        <span>
-                          Requested vehicles are arranged subject to availability and separate pricing confirmation. Standard Suburban rates do not apply.
-                        </span>
+                          Request Another Vehicle
+                        </a>
                       </div>
                     </div>
                   </div>
@@ -1830,23 +1828,6 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
           </div>
         )}
       </div>
-
-      {/* Custom Vehicle Request Modal (Prefilled from current booking inputs) */}
-      <CustomVehicleRequestModal
-        isOpen={vehicleRequestOpen}
-        onClose={() => setVehicleRequestOpen(false)}
-        prefill={{
-          pickup,
-          dropoff,
-          date,
-          time,
-          passengers,
-          customerName,
-          customerPhone,
-          customerEmail,
-          additionalRequirements: specialRequests,
-        }}
-      />
     </section>
   );
 }

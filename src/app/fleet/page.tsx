@@ -7,16 +7,16 @@ import FaqAccordion, { FaqItem } from "@/components/FaqAccordion";
 import CustomVehicleRequestBanner from "@/components/CustomVehicleRequestBanner";
 
 export const metadata: Metadata = {
-  title: "Our Executive Fleet | Chevrolet Suburban Black SUV – Royal Twelve Limo",
+  title: "Fleet Selection | Black SUV & Black – Royal Twelve Limo",
   description:
-    "Book Royal Twelve Limo's owned Executive Black Chevrolet Suburban SUV (max 6 passengers) or submit a custom luxury vehicle request subject to availability.",
+    "Choose Black SUV or Black chauffeured transportation across Mississauga, Toronto, and Pearson Airport (YYZ). Looking for a different vehicle? Contact us with your requirements.",
   alternates: {
     canonical: "https://royaltwelve.ca/fleet/",
   },
   openGraph: {
-    title: "Our Executive Fleet | Chevrolet Suburban Black SUV – Royal Twelve Limo",
+    title: "Fleet Selection | Black SUV & Black – Royal Twelve Limo",
     description:
-      "Book Royal Twelve Limo's owned Executive Black Chevrolet Suburban SUV (max 6 passengers) or submit a custom luxury vehicle request subject to availability.",
+      "Choose Black SUV or Black chauffeured transportation across Mississauga, Toronto, and Pearson Airport (YYZ).",
     url: "https://royaltwelve.ca/fleet/",
     siteName: "Royal Twelve Limo",
     locale: "en_CA",
@@ -24,43 +24,54 @@ export const metadata: Metadata = {
   },
 };
 
-const OWNED_FLEET_VEHICLE = {
-  name: "Chevrolet Suburban",
-  category: "Owned & Directly Bookable • Executive Black SUV",
-  passengers: "Maximum capacity: 6 passengers",
-  luggage: "Up to 6 Full-Size Luggage Bags",
-  image: "/images/royal12/fleet-suburban-black.jpg",
-  alt: "All-Black Chevrolet Suburban Executive Black SUV limousine in Mississauga and Toronto",
-  features: [
-    "All-Black Jet Metallic Exterior",
-    "Perforated Jet Black Leather Seating",
-    "Tri-Zone Automatic Climate Control",
-    "Acoustic Laminated Privacy Glass",
-    "High-Speed Mobile Device USB Ports",
-    "Magnetic Ride Control Suspension",
-  ],
-};
+const FLEET_OPTIONS = [
+  {
+    name: "Black SUV",
+    passengers: "Up to 6 passengers",
+    luggage: "Up to 6 Full-Size Luggage Bags",
+    image: "/images/royal12/fleet-suburban-black.jpg",
+    alt: "Black SUV chauffeur service in Mississauga and Toronto",
+    features: [
+      "All-Black Jet Metallic Exterior",
+      "Perforated Jet Black Leather Seating",
+      "Tri-Zone Automatic Climate Control",
+      "Acoustic Laminated Privacy Glass",
+      "High-Speed Mobile Device USB Ports",
+      "Smooth Executive Suspension",
+    ],
+  },
+  {
+    name: "Black",
+    passengers: "Private Executive Seating",
+    luggage: "Generous Luggage Capacity",
+    image: "/images/royal12/suburban-black-2.jpg",
+    alt: "Black chauffeur service in Mississauga and Toronto",
+    features: [
+      "All-Black Exterior Finish",
+      "Quiet Privacy Cabin",
+      "Climate-Controlled Interior",
+      "Onboard Charging Ports",
+      "Complimentary Bottled Water",
+      "24/7 Chauffeur Dispatch",
+    ],
+  },
+];
 
 const FAQ_ITEMS: FaqItem[] = [
   {
-    question: "Which vehicle do you directly own and operate?",
+    question: "Which vehicle options can I book online?",
     answer:
-      "Royal Twelve Limo owns and directly dispatches our flagship all-black Chevrolet Suburban (Executive Black SUV, maximum capacity 6 passengers). It is automatically selected for standard bookings.",
+      "You can select between Black SUV and Black directly in our online booking and quote forms.",
   },
   {
-    question: "Can I request a Cadillac Escalade, GMC Yukon, or another luxury vehicle?",
+    question: "Looking for a different vehicle?",
     answer:
-      "Yes. While those vehicles are not company-owned inventory, you can submit a Custom Vehicle Request through our website. Our team will check availability and provide a personalized quotation before anything is confirmed.",
+      "Contact us with your requirements, and we'll do our best to arrange your preferred vehicle, subject to availability.",
   },
   {
-    question: "How much luggage can fit in the Chevrolet Suburban?",
+    question: "How are the vehicles cleaned and inspected?",
     answer:
-      "Our full-size Executive Black Chevrolet Suburban provides dedicated cargo space for up to 6 full-sized checked suitcases plus carry-on bags without compromising passenger legroom.",
-  },
-  {
-    question: "How is the vehicle cleaned and inspected?",
-    answer:
-      "Our vehicle undergoes rigorous mechanical safety inspections and is fully hand-detailed, sanitized, and restocked with complimentary bottled water and phone chargers before every dispatch assignment.",
+      "Every vehicle undergoes rigorous mechanical safety inspections and is fully hand-detailed, sanitized, and restocked with complimentary bottled water and phone chargers before every dispatch assignment.",
   },
   {
     question: "Can I request child safety seats?",
@@ -121,28 +132,28 @@ export default function FleetPage() {
               Home
             </Link>
             <ChevronRight className="w-3 h-3" />
-            <span className="text-[var(--accent-gold)] font-medium">Executive Fleet</span>
+            <span className="text-[var(--accent-gold)] font-medium">Fleet</span>
           </nav>
 
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-xs font-bold uppercase tracking-wider text-[var(--accent-gold)]">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Owned &amp; Directly Bookable Flagship SUV</span>
+            <span>Black SUV &amp; Black</span>
           </div>
 
           <h1 className="font-display text-3xl sm:text-5xl lg:text-6xl font-black text-[var(--text-primary)] tracking-tight max-w-4xl leading-[1.1]">
-            Executive Black Chevrolet Suburban – Royal Twelve Limo
+            Fleet Selection – Royal Twelve Limo
           </h1>
 
           <p className="text-sm sm:text-lg text-[var(--text-secondary)] max-w-2xl leading-relaxed">
-            Our directly bookable flagship vehicle is the all-black Chevrolet Suburban (Executive Black SUV, maximum capacity 6 passengers). Need a different luxury model? Submit a Custom Vehicle Request below and our concierge will check availability and send a separate quotation.
+            Choose between Black SUV and Black for your airport, corporate, or private chauffeur travel across Mississauga, Toronto, and the GTA.
           </p>
 
           <div className="flex flex-wrap items-center gap-4 pt-2">
             <Link
-              href="/#booking-engine"
+              href="/#booking-quote-engine"
               className="px-7 py-3.5 rounded-full text-xs font-bold uppercase tracking-wider gold-button shadow-lg"
             >
-              Book Chevrolet Suburban
+              Book Online Now
             </Link>
             <a
               href="tel:+14372149283"
@@ -155,72 +166,74 @@ export default function FleetPage() {
         </div>
       </section>
 
-      {/* Owned Vehicle Showcase + Custom Vehicle Request Option */}
+      {/* Two Fleet Options: Black SUV & Black + Additional Vehicle Request */}
       <section className="py-20 bg-[var(--bg-card)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center p-6 sm:p-10 rounded-3xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] shadow-xl">
-            {/* Vehicle Image */}
-            <div className="lg:col-span-6 relative aspect-[16/10] w-full rounded-2xl overflow-hidden border border-[var(--border-subtle)]">
-              <Image
-                src={OWNED_FLEET_VEHICLE.image}
-                alt={OWNED_FLEET_VEHICLE.alt}
-                fill
-                quality={90}
-                className="object-cover"
-              />
-            </div>
-
-            {/* Vehicle Specs */}
-            <div className="lg:col-span-6 text-left space-y-5">
-              <div className="space-y-1">
-                <span className="text-xs font-bold uppercase tracking-wider text-[var(--accent-gold)]">
-                  {OWNED_FLEET_VEHICLE.category}
-                </span>
-                <h2 className="font-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
-                  {OWNED_FLEET_VEHICLE.name}
-                </h2>
+          {FLEET_OPTIONS.map((option) => (
+            <div
+              key={option.name}
+              className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center p-6 sm:p-10 rounded-3xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] shadow-xl"
+            >
+              {/* Vehicle Image (Existing Image Preserved) */}
+              <div className="lg:col-span-6 relative aspect-[16/10] w-full rounded-2xl overflow-hidden border border-[var(--border-subtle)]">
+                <Image
+                  src={option.image}
+                  alt={option.alt}
+                  fill
+                  quality={90}
+                  className="object-cover"
+                />
               </div>
 
-              {/* Capacity Badges */}
-              <div className="flex flex-wrap gap-3">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)]">
-                  <Users className="w-4 h-4 text-[var(--accent-gold)]" />
-                  <span>{OWNED_FLEET_VEHICLE.passengers}</span>
+              {/* Vehicle Specs */}
+              <div className="lg:col-span-6 text-left space-y-5">
+                <div className="space-y-1">
+                  <h2 className="font-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
+                    {option.name}
+                  </h2>
                 </div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)]">
-                  <Briefcase className="w-4 h-4 text-[var(--accent-gold)]" />
-                  <span>{OWNED_FLEET_VEHICLE.luggage}</span>
+
+                {/* Capacity Badges */}
+                <div className="flex flex-wrap gap-3">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)]">
+                    <Users className="w-4 h-4 text-[var(--accent-gold)]" />
+                    <span>{option.passengers}</span>
+                  </div>
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)]">
+                    <Briefcase className="w-4 h-4 text-[var(--accent-gold)]" />
+                    <span>{option.luggage}</span>
+                  </div>
+                </div>
+
+                {/* Features List */}
+                <div className="space-y-2 pt-2">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                    Key Amenities &amp; Standards:
+                  </h4>
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[var(--text-secondary)]">
+                    {option.features.map((feat) => (
+                      <li key={feat} className="flex items-center gap-2">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[var(--accent-gold)] flex-shrink-0" />
+                        <span>{feat}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="pt-3 flex flex-wrap gap-4">
+                  <Link
+                    href="/#booking-quote-engine"
+                    className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--accent-gold)] hover:underline"
+                  >
+                    <span>Book {option.name} Online</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </Link>
                 </div>
               </div>
-
-              {/* Features List */}
-              <div className="space-y-2 pt-2">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                  Key Amenities &amp; Specifications:
-                </h4>
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[var(--text-secondary)]">
-                  {OWNED_FLEET_VEHICLE.features.map((feat) => (
-                    <li key={feat} className="flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[var(--accent-gold)] flex-shrink-0" />
-                      <span>{feat}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="pt-3 flex flex-wrap gap-4">
-                <Link
-                  href="/#booking-engine"
-                  className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--accent-gold)] hover:underline"
-                >
-                  <span>Book Chevrolet Suburban Online</span>
-                  <ChevronRight className="w-4 h-4" />
-                </Link>
-              </div>
             </div>
-          </div>
+          ))}
 
-          {/* Looking for a Different Vehicle? */}
+          {/* Additional Vehicle Request */}
           <CustomVehicleRequestBanner />
         </div>
       </section>
@@ -229,9 +242,9 @@ export default function FleetPage() {
       <section id="quote-form" className="py-20 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <QuoteForm
           isAirport={false}
-          defaultService="Executive Fleet Booking"
+          defaultService="Fleet Booking"
           title="Request a Flat-Rate Quote"
-          subtitle="Request a quote for our owned Chevrolet Suburban or let us know if you would like us to arrange another luxury vehicle subject to availability."
+          subtitle="Select Black SUV or Black, enter your route details, and receive a confirmed flat-rate quote."
         />
       </section>
 
@@ -240,8 +253,8 @@ export default function FleetPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <FaqAccordion
             items={FAQ_ITEMS}
-            title="Executive Fleet FAQ"
-            subtitle="Frequently asked questions regarding our owned Chevrolet Suburban, custom vehicle requests, luggage limits, and cleanliness standards."
+            title="Fleet FAQ"
+            subtitle="Frequently asked questions regarding our vehicle options and service standards."
           />
         </div>
       </section>

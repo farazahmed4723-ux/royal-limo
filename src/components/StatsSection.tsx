@@ -7,18 +7,18 @@ import ScrollReveal, { StaggerContainer, PopItem, PopCard, FloatingPopBadge } fr
 
 const OWNED_SUBURBAN_VIEWS = [
   {
-    name: "Chevrolet Suburban — Executive Black SUV",
-    badge: "Owned Flagship • Max 6 Pax",
+    name: "Black SUV",
+    badge: "Black SUV",
     image: "/images/royal12/fleet-suburban-black.jpg",
   },
   {
-    name: "Chevrolet Suburban — Executive Cabin",
-    badge: "Handcrafted Leather Interior",
+    name: "Black",
+    badge: "Black",
     image: "/images/royal12/suburban-interior.jpg",
   },
   {
-    name: "Chevrolet Suburban — Jet Black Profile",
-    badge: "Directly Bookable • GTA",
+    name: "Black SUV",
+    badge: "Black SUV • Black",
     image: "/images/royal12/suburban-black-2.jpg",
   },
 ];
@@ -48,8 +48,8 @@ export default function StatsSection() {
     },
     {
       value: "6 Pax",
-      label: "Executive Black SUV",
-      subtext: "Owned Chevrolet Suburban",
+      label: "Black SUV & Black",
+      subtext: "Private Chauffeur Options",
       icon: Users,
     },
     {

@@ -8,8 +8,8 @@ import ThemeToggle from "./ThemeToggle";
 import { useAuth } from "@/context/AuthContext";
 
 const FLEET_HIGHLIGHTS = [
-  { name: "Chevrolet Suburban — Executive Black SUV (Max 6 Pax)", short: "Chevrolet Suburban" },
-  { name: "Custom Luxury Vehicles Available on Request", short: "Custom Requests" },
+  { name: "Black SUV", short: "Black SUV" },
+  { name: "Black", short: "Black" },
 ];
 
 export default function Navbar() {
@@ -71,10 +71,10 @@ export default function Navbar() {
                 <span className="sm:hidden text-[10px]">Fleet:</span>
               </span>
               <span className="hidden md:inline text-[var(--text-primary)]">
-                Chevrolet Suburban (Executive Black SUV • Max 6 Pax) • Custom Vehicles on Request
+                Black SUV • Black
               </span>
               <span className="hidden sm:inline md:hidden text-[var(--text-primary)]">
-                Chevrolet Suburban (Max 6 Pax)
+                Black SUV • Black
               </span>
             </div>
 
@@ -223,12 +223,12 @@ export default function Navbar() {
                 </div>
               </div>
 
-              {/* Owned Flagship Showcase in Drawer */}
+              {/* Vehicle Options in Drawer */}
               <div className="my-4 p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--accent-gold)]/30 space-y-2">
                 <div className="flex items-center justify-between text-xs font-bold">
                   <span className="text-[var(--accent-gold)] flex items-center gap-1.5">
                     <Car className="w-3.5 h-3.5 text-[var(--accent-gold)]" />
-                    <span>Owned Flagship Fleet</span>
+                    <span>Vehicle Options</span>
                   </span>
                   <span className="text-[9px] bg-emerald-500/20 text-emerald-400 font-bold px-1.5 py-0.5 rounded-full border border-emerald-500/30 flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
@@ -236,13 +236,19 @@ export default function Navbar() {
                   </span>
                 </div>
                 <div className="space-y-1.5">
-                  <div className="px-2.5 py-2 rounded-lg text-xs font-bold bg-[var(--accent-gold)] text-black shadow-md flex items-center justify-between">
-                    <span>Chevrolet Suburban • Executive Black SUV (Max 6 Pax)</span>
-                    <Sparkles className="w-3 h-3 text-black flex-shrink-0" />
-                  </div>
-                  <div className="px-2 py-1 text-[11px] text-[var(--text-secondary)]">
-                    Other luxury vehicles available upon request, subject to availability &amp; custom quote.
-                  </div>
+                  {FLEET_HIGHLIGHTS.map((item, idx) => (
+                    <div
+                      key={item.name}
+                      className={`px-2.5 py-2 rounded-lg text-xs font-bold flex items-center justify-between ${
+                        idx === activeCarIndex
+                          ? "bg-[var(--accent-gold)] text-black shadow-md"
+                          : "bg-[var(--bg-card)] text-[var(--text-primary)] border border-[var(--border-subtle)]"
+                      }`}
+                    >
+                      <span>{item.name}</span>
+                      {idx === activeCarIndex && <Sparkles className="w-3 h-3 text-black flex-shrink-0" />}
+                    </div>
+                  ))}
                 </div>
               </div>
 

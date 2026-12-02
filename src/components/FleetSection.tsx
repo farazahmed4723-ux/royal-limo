@@ -1,28 +1,43 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Users, Briefcase, Shield, Sparkles, Check, Car } from "lucide-react";
 import ScrollReveal, { StaggerContainer, PopItem, FloatingPopBadge } from "./ScrollReveal";
 import CustomVehicleRequestBanner from "./CustomVehicleRequestBanner";
 
-const OWNED_VEHICLE = {
-  id: "suburban",
-  name: "Chevrolet Suburban",
-  brand: "Chevrolet",
-  badge: "Owned & Directly Bookable • Executive Black SUV",
-  tagline: "The Benchmark in Executive Livery & Highway Comfort",
-  desc: "Engineered for executive privacy and effortless highway cruising across Toronto, Pearson Airport (YYZ), and the wider Golden Horseshoe. Unmatched rear passenger legroom and luggage volume.",
-  image: "/images/royal12/fleet-suburban-black.jpg",
-  specs: [
-    { label: "Max Passengers", value: "Up to 6 Passengers", icon: Users },
-    { label: "Luggage Capacity", value: "Up to 6 Suitcases", icon: Briefcase },
-    { label: "Vehicle Class", value: "Executive Black SUV", icon: Shield },
-    { label: "Exterior Color", value: "Jet Obsidian Black", icon: Sparkles },
-  ],
-};
+const VEHICLE_OPTIONS = [
+  {
+    id: "black-suv",
+    name: "Black SUV",
+    desc: "Engineered for executive privacy and effortless highway cruising across Toronto, Pearson Airport (YYZ), and the wider Golden Horseshoe. Unmatched rear passenger legroom and luggage volume.",
+    image: "/images/royal12/fleet-suburban-black.jpg",
+    specs: [
+      { label: "Max Passengers", value: "Up to 6 Passengers", icon: Users },
+      { label: "Luggage Capacity", value: "Up to 6 Suitcases", icon: Briefcase },
+      { label: "Option", value: "Black SUV", icon: Shield },
+      { label: "Exterior Color", value: "Jet Obsidian Black", icon: Sparkles },
+    ],
+  },
+  {
+    id: "black",
+    name: "Black",
+    desc: "Refined all-black chauffeured transportation across Toronto, Pearson Airport (YYZ), and the Greater Toronto Area with private, quiet comfort for business and airport travel.",
+    image: "/images/royal12/fleet-suburban-black.jpg",
+    specs: [
+      { label: "Service", value: "Private Chauffeur", icon: Users },
+      { label: "Luggage Space", value: "Generous Cargo", icon: Briefcase },
+      { label: "Option", value: "Black", icon: Shield },
+      { label: "Exterior Color", value: "Jet Obsidian Black", icon: Sparkles },
+    ],
+  },
+];
 
 export default function FleetSection() {
+  const [selectedIdx, setSelectedIdx] = useState(0);
+  const activeVehicle = VEHICLE_OPTIONS[selectedIdx];
+
   const features = [
     "Acoustic privacy glass & tinted passenger windows",
     "Executive heated and ventilated handcrafted leather seating",
@@ -41,18 +56,36 @@ export default function FleetSection() {
         <ScrollReveal direction="up" distance={35} className="text-center max-w-3xl mx-auto mb-10">
           <span className="text-xs font-bold uppercase tracking-widest text-[var(--accent-gold)] px-3.5 py-1.5 rounded-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] inline-flex items-center gap-1.5">
             <Car className="w-3.5 h-3.5" />
-            <span>Owned &amp; Directly Bookable Fleet</span>
+            <span>Fleet Selection</span>
           </span>
           <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-[var(--text-primary)] mt-3">
-            Our Flagship Executive Black SUV
+            Select Your Vehicle Option
           </h2>
           <p className="text-sm sm:text-base text-[var(--text-secondary)] mt-2">
-            Royal 12 owns and directly operates our flagship all-black{" "}
-            <strong>Chevrolet Suburban (Executive Black SUV • Maximum capacity: 6 passengers)</strong>. Looking for another luxury model? Request your preferred vehicle below and we will do our best to arrange it subject to availability.
+            Choose between <strong>Black SUV</strong> and <strong>Black</strong> for your chauffeured travel across Toronto, Mississauga, and Pearson Airport (YYZ).
           </p>
+
+          {/* Two Vehicle Option Tabs: Black SUV & Black */}
+          <div className="flex flex-wrap items-center justify-center gap-3 mt-7">
+            {VEHICLE_OPTIONS.map((v, i) => (
+              <button
+                key={v.id}
+                type="button"
+                onClick={() => setSelectedIdx(i)}
+                className={`px-6 py-2.5 rounded-full text-xs sm:text-sm font-bold tracking-wide transition-all cursor-pointer flex items-center gap-2 ${
+                  i === selectedIdx
+                    ? "bg-[var(--accent-gold)] text-black shadow-lg shadow-[var(--accent-gold)]/25 ring-2 ring-[var(--accent-gold)]/60"
+                    : "bg-[var(--bg-card)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--accent-gold)]/50"
+                }`}
+              >
+                <Car className="w-4 h-4" />
+                <span>{v.name}</span>
+              </button>
+            ))}
+          </div>
         </ScrollReveal>
 
-        {/* Owned Flagship Vehicle Showcase Container */}
+        {/* Vehicle Showcase Container (Existing Images & Layout Preserved) */}
         <div className="rounded-3xl bg-[var(--bg-card)] border border-[var(--border-subtle)] p-6 sm:p-10 shadow-[var(--shadow-luxury)] transition-colors duration-300">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             {/* Gallery Left with Spring Reveal */}
@@ -60,8 +93,8 @@ export default function FleetSection() {
               {/* Primary Exterior Shot */}
               <div className="relative h-72 sm:h-96 w-full rounded-2xl overflow-hidden border border-[#F5A623]/25 bg-[#050507] shadow-2xl">
                 <Image
-                  src={OWNED_VEHICLE.image}
-                  alt="Chevrolet Suburban — Executive Black SUV"
+                  src={activeVehicle.image}
+                  alt={activeVehicle.name}
                   fill
                   priority
                   unoptimized
@@ -70,16 +103,16 @@ export default function FleetSection() {
                 />
                 <FloatingPopBadge duration={3.6} className="absolute top-4 left-4 z-10 px-3.5 py-1.5 rounded-full bg-[var(--bg-card)]/90 border border-[var(--border-subtle)] text-xs font-semibold text-[var(--accent-gold)] backdrop-blur-md shadow-md flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>{OWNED_VEHICLE.badge}</span>
+                  <span>{activeVehicle.name}</span>
                 </FloatingPopBadge>
 
                 {/* Bottom pill */}
                 <div className="absolute bottom-3 left-4 right-4 z-10 flex items-center justify-between px-3.5 py-1.5 rounded-xl bg-black/80 backdrop-blur-md text-xs text-white border border-white/10">
                   <span className="font-bold text-[var(--accent-gold)]">
-                    {OWNED_VEHICLE.name} • Executive Black SUV
+                    {activeVehicle.name}
                   </span>
                   <span className="text-[10px] font-semibold text-emerald-400 uppercase tracking-wider">
-                    Max 6 Passengers
+                    24/7 Dispatch
                   </span>
                 </div>
               </div>
@@ -89,7 +122,7 @@ export default function FleetSection() {
                 <div className="relative h-44 rounded-xl overflow-hidden border border-[var(--border-subtle)] group">
                   <Image
                     src="/images/royal12/suburban-interior.jpg"
-                    alt="Chevrolet Suburban Executive Leather Interior"
+                    alt="Executive Leather Interior"
                     fill
                     className="object-cover group-hover:scale-105 transition-transform duration-500"
                   />
@@ -101,7 +134,7 @@ export default function FleetSection() {
                 <div className="relative h-44 rounded-xl overflow-hidden border border-[var(--border-subtle)] group">
                   <Image
                     src="/images/royal12/suburban-black-2.jpg"
-                    alt="Chevrolet Suburban Jet Black Rear Profile"
+                    alt="Jet Black Rear Profile"
                     fill
                     className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
                   />
@@ -115,20 +148,17 @@ export default function FleetSection() {
             {/* Vehicle Details Right */}
             <ScrollReveal direction="right" distance={45} className="lg:col-span-5 space-y-6 text-left">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-widest text-[var(--accent-gold)]">
-                  Owned Flagship • Executive Black SUV
-                </span>
                 <h3 className="font-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)] mt-1">
-                  {OWNED_VEHICLE.name}
+                  {activeVehicle.name}
                 </h3>
                 <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-2">
-                  {OWNED_VEHICLE.desc}
+                  {activeVehicle.desc}
                 </p>
               </div>
 
               {/* 4 Quick Spec Badges with Staggered Pop */}
               <StaggerContainer staggerDelay={0.08} className="grid grid-cols-2 gap-3">
-                {OWNED_VEHICLE.specs.map((item, i) => {
+                {activeVehicle.specs.map((item, i) => {
                   const Icon = item.icon;
                   return (
                     <PopItem
@@ -173,17 +203,17 @@ export default function FleetSection() {
               {/* CTA */}
               <div className="pt-2">
                 <Link
-                  href="/#booking-engine"
+                  href="/#booking-quote-engine"
                   className="w-full sm:w-auto px-7 py-3 rounded-full text-xs font-bold uppercase tracking-widest gold-button inline-flex items-center justify-center gap-2 shadow-lg shadow-[#D4AF63]/25 cursor-pointer"
                 >
-                  <span>Book Chevrolet Suburban</span>
+                  <span>Book {activeVehicle.name}</span>
                 </Link>
               </div>
             </ScrollReveal>
           </div>
         </div>
 
-        {/* Looking for a Different Vehicle? — Custom Vehicle Request Section */}
+        {/* Additional Vehicle Request */}
         <CustomVehicleRequestBanner />
       </div>
     </section>

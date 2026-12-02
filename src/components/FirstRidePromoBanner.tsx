@@ -77,7 +77,7 @@ export default function FirstRidePromoBanner() {
                 </span>
               </div>
               <p className="hidden sm:block text-xs text-[#CBD5E1] leading-snug">
-                Book our <strong className="text-white">Chevrolet Suburban</strong> for Pearson Airport (YYZ) or GTA travel &amp; unlock instant VIP welcome savings.
+                Book our <strong className="text-white">Black SUV</strong> or <strong className="text-white">Black</strong> service for Pearson Airport (YYZ) or GTA travel &amp; unlock instant VIP welcome savings.
               </p>
             </div>
           </div>

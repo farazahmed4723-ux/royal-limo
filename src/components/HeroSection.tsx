@@ -46,7 +46,7 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
   const [dropoff, setDropoff] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("12:00");
-  const vehicle = "Chevrolet Suburban — Executive Black SUV";
+  const [vehicle, setVehicle] = useState("Black SUV");
   const [isLocating, setIsLocating] = useState(false);
   const [activeInput, setActiveInput] = useState<"pickup" | "dropoff" | null>(null);
   const bookingBarRef = useRef<HTMLDivElement>(null);
@@ -104,8 +104,8 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
     return () => clearTimeout(timer);
   }, []);
 
-  // Owned executive vehicle highlight in Hero Showcase
-  const heroFleetLabel = "Chevrolet Suburban • Executive Black SUV (Max 6 Pax)";
+  // Vehicle highlight in Hero Showcase
+  const heroFleetLabel = "Black SUV • Black";
 
   // Popular GTA shortcuts
   const popularLocations = [
@@ -261,7 +261,7 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
             className="text-xs sm:text-sm lg:text-base text-[#E2E8F0] max-w-2xl leading-relaxed font-normal drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]"
           >
             Toronto and GTA&apos;s premier black car chauffeur service. 24/7 Round-the-Clock Dispatch
-            with our owned Executive Black Chevrolet Suburban SUV (max 6 passengers), custom luxury vehicles arranged on request, and private FBO aviation transfers.
+            offering Black SUV and Black chauffeur options, plus private FBO aviation transfers.
           </motion.p>
 
           {/* Quick Action CTAs - Day & Night High-Contrast Buttons */}
@@ -325,7 +325,7 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
           </div>
           <div className="absolute bottom-2 right-2 flex items-center gap-1.5 px-2 py-1 rounded-md bg-black/70 border border-[#F5A623]/40 text-[9px] font-bold text-[#F5A623] uppercase tracking-wider">
             <Car className="w-2.5 h-2.5 text-[#F5A623]" />
-            <span>Chevrolet Suburban • Max 6 Pax</span>
+            <span>Black SUV • Black</span>
           </div>
         </div>
       </div>
@@ -576,9 +576,15 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
 
                 <div className="flex items-center gap-2 w-full sm:w-auto">
                   <Car className="w-3.5 h-3.5 text-[#F5A623] flex-shrink-0" />
-                  <div className="booking-vehicle-select rounded-lg px-2.5 py-1.5 sm:py-1 text-xs font-semibold shadow-sm w-full sm:w-auto max-w-full flex items-center gap-1.5">
-                    <span>Chevrolet Suburban • Executive Black SUV (Max 6 Pax)</span>
-                  </div>
+                  <select
+                    value={vehicle}
+                    onChange={(e) => setVehicle(e.target.value)}
+                    aria-label="Vehicle Option"
+                    className="booking-vehicle-select rounded-lg px-2.5 py-1.5 sm:py-1 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[#F5A623] cursor-pointer transition-colors shadow-sm w-full sm:w-auto max-w-full"
+                  >
+                    <option value="Black SUV">Black SUV</option>
+                    <option value="Black">Black</option>
+                  </select>
                 </div>
               </div>
 

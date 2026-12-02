@@ -26,7 +26,7 @@ export default function QuoteForm({
     time: "",
     passengers: "2",
     luggage: "2",
-    vehicle: "Chevrolet Suburban — Executive Black SUV (Max 6 Passengers)",
+    vehicle: "Black SUV",
     flightNumber: "",
     notes: "",
   });
@@ -320,17 +320,25 @@ export default function QuoteForm({
                 onChange={(e) => setFormData({ ...formData, vehicle: e.target.value })}
                 className="w-full pl-10 pr-4 py-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] text-xs sm:text-sm text-[var(--text-primary)] focus:outline-none"
               >
-                <option value="Chevrolet Suburban — Executive Black SUV (Max 6 Passengers)">
-                  Chevrolet Suburban — Executive Black SUV (Owned Fleet • Max 6 Pax)
-                </option>
-                <option value="Custom Vehicle Request (Subject to Availability & Separate Quotation)">
-                  Request Another Luxury Vehicle (Subject to Availability &amp; Custom Quote)
-                </option>
+                <option value="Black SUV">Black SUV</option>
+                <option value="Black">Black</option>
               </select>
             </div>
-            <p className="text-[11px] text-[var(--text-secondary)] mt-1.5">
-              Our owned flagship vehicle is the Executive Black Chevrolet Suburban (max 6 passengers). Other luxury models (such as Cadillac Escalade or GMC Yukon) can be requested subject to availability and separate pricing confirmation.
-            </p>
+            <div className="mt-2.5 p-3 rounded-xl bg-[var(--bg-secondary)]/70 border border-[var(--border-subtle)] space-y-2">
+              <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                Looking for a different vehicle? Contact us with your requirements, and we&rsquo;ll do our best to arrange your preferred vehicle, subject to availability.
+              </p>
+              <a
+                href={`https://wa.me/14372149283?text=${encodeURIComponent(
+                  `Hello Royal Twelve Limo, I am looking for a different vehicle.${formData.pickup ? ` Pickup: ${formData.pickup}.` : ""}${formData.dropoff ? ` Drop-off: ${formData.dropoff}.` : ""}${formData.date ? ` Date: ${formData.date} ${formData.time}.` : ""}`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center px-3.5 py-1.5 rounded-lg text-[11px] font-semibold gold-button-outline"
+              >
+                Request Another Vehicle
+              </a>
+            </div>
           </div>
         </div>
 

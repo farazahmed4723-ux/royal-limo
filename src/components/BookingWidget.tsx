@@ -13,7 +13,6 @@ import {
   CheckCircle2,
   Sparkles,
 } from "lucide-react";
-import CustomVehicleRequestModal from "./CustomVehicleRequestModal";
 
 interface BookingWidgetProps {
   onFindRide?: (data: BookingData) => void;
@@ -46,8 +45,7 @@ export default function BookingWidget({ onFindRide }: BookingWidgetProps) {
     return () => clearTimeout(t);
   }, []);
   const [time, setTime] = useState("12:00");
-  const vehicle = "Chevrolet Suburban — Executive Black SUV";
-  const [vehicleRequestOpen, setVehicleRequestOpen] = useState(false);
+  const [vehicle, setVehicle] = useState<"Black SUV" | "Black">("Black SUV");
   const [passengers, setPassengers] = useState(2);
   const [luggage, setLuggage] = useState(2);
   const serviceType = "One-Way Transfer";
@@ -441,35 +439,52 @@ export default function BookingWidget({ onFindRide }: BookingWidgetProps) {
             </div>
           </div>
 
-          {/* Directly Bookable Owned Vehicle — Chevrolet Suburban */}
-          <div className="space-y-2">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] flex items-center justify-between">
-              <span>Selected Vehicle (Owned Fleet)</span>
-              <span className="text-[10px] text-[var(--accent-gold)] font-medium">Auto-Selected</span>
+          {/* Vehicle Options: Black SUV & Black */}
+          <div className="space-y-2.5">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+              Select Vehicle
             </label>
-            <div className="w-full bg-[var(--bg-secondary)] border border-[var(--accent-gold)]/70 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <Car className="w-4 h-4 text-[var(--accent-gold)] flex-shrink-0" />
-                <div className="min-w-0">
-                  <div className="text-xs sm:text-sm font-bold text-[var(--text-primary)] truncate">
-                    Chevrolet Suburban — Executive Black SUV
-                  </div>
-                  <div className="text-[10px] text-[var(--text-secondary)]">
-                    Maximum capacity: 6 passengers • Directly bookable
-                  </div>
-                </div>
-              </div>
-              <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" />
+            <div className="grid grid-cols-2 gap-2.5">
+              {(["Black SUV", "Black"] as const).map((option) => {
+                const isSelected = vehicle === option;
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    onClick={() => setVehicle(option)}
+                    className={`rounded-xl px-3 py-2.5 sm:px-3.5 border flex items-center justify-between gap-1.5 sm:gap-2 transition-all cursor-pointer ${
+                      isSelected
+                        ? "bg-[var(--bg-secondary)] border-[var(--accent-gold)] ring-1 ring-[var(--accent-gold)]/70"
+                        : "bg-[var(--bg-secondary)]/60 border-[var(--border-subtle)] hover:border-[var(--accent-gold)]/50"
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 sm:gap-2">
+                      <Car className="w-4 h-4 text-[var(--accent-gold)] flex-shrink-0" />
+                      <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)] whitespace-nowrap">
+                        {option}
+                      </span>
+                    </div>
+                    {isSelected && (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" />
+                    )}
+                  </button>
+                );
+              })}
             </div>
-            <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)] px-1">
-              <span>Looking for a different vehicle?</span>
-              <button
-                type="button"
-                onClick={() => setVehicleRequestOpen(true)}
-                className="text-[var(--accent-gold)] font-semibold hover:underline cursor-pointer"
+            <div className="p-3 rounded-xl bg-[var(--bg-secondary)]/70 border border-[var(--border-subtle)] space-y-2">
+              <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                Looking for a different vehicle? Contact us with your requirements, and we&rsquo;ll do our best to arrange your preferred vehicle, subject to availability.
+              </p>
+              <a
+                href={`https://wa.me/14372149283?text=${encodeURIComponent(
+                  `Hello Royal Twelve Limo, I am looking for a different vehicle.${pickup ? ` Pickup: ${pickup}.` : ""}${dropoff ? ` Drop-off: ${dropoff}.` : ""}${date ? ` Date: ${date} ${time}.` : ""}`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center w-full sm:w-auto px-3.5 py-1.5 rounded-lg text-[11px] font-semibold gold-button-outline"
               >
-                Request Your Preferred Vehicle
-              </button>
+                Request Another Vehicle
+              </a>
             </div>
           </div>
 
@@ -546,18 +561,6 @@ export default function BookingWidget({ onFindRide }: BookingWidgetProps) {
           </div>
         </form>
       </div>
-
-      <CustomVehicleRequestModal
-        isOpen={vehicleRequestOpen}
-        onClose={() => setVehicleRequestOpen(false)}
-        prefill={{
-          pickup,
-          dropoff,
-          date,
-          time,
-          passengers,
-        }}
-      />
     </div>
   );
 }
