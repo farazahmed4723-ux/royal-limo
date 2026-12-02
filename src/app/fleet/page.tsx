@@ -222,7 +222,7 @@ export default function FleetPage() {
 
                 <div className="pt-3 flex flex-wrap gap-4">
                   <Link
-                    href="/#booking-quote-engine"
+                    href={`/?vehicle=${encodeURIComponent(option.name)}#booking-quote-engine`}
                     className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--accent-gold)] hover:underline"
                   >
                     <span>Book {option.name} Online</span>

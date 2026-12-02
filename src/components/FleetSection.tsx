@@ -203,7 +203,19 @@ export default function FleetSection() {
               {/* CTA */}
               <div className="pt-2">
                 <Link
-                  href="/#booking-quote-engine"
+                  href={`/?vehicle=${encodeURIComponent(activeVehicle.name)}#booking-quote-engine`}
+                  onClick={(e) => {
+                    const bookingEl = document.getElementById("booking-quote-engine");
+                    if (bookingEl) {
+                      e.preventDefault();
+                      window.dispatchEvent(
+                        new CustomEvent("royal12_select_vehicle", {
+                          detail: { vehicle: activeVehicle.name },
+                        })
+                      );
+                      bookingEl.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }
+                  }}
                   className="w-full sm:w-auto px-7 py-3 rounded-full text-xs font-bold uppercase tracking-widest gold-button inline-flex items-center justify-center gap-2 shadow-lg shadow-[#D4AF63]/25 cursor-pointer"
                 >
                   <span>Book {activeVehicle.name}</span>

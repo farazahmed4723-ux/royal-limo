@@ -439,6 +439,59 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
     }
   };
 
+  // Listen for explicit "Book Black SUV" / "Book Black" CTA clicks & ?vehicle= deep links
+  useEffect(() => {
+    const applySelectedVehicle = (rawVehicle?: string | null) => {
+      const nextCat = normalizeVehicleCategory(rawVehicle);
+      setVehicle(nextCat);
+      setStep(1);
+      if (nextCat === "Black") {
+        setPassengers((p) => Math.min(p, pricingConfig.blackMaxPassengers));
+      }
+      if (activeOffer && normalizeVehicleCategory(activeOffer.vehicle) !== nextCat) {
+        setActiveOffer(null);
+        setOfferNotice(null);
+        setOfferError(null);
+        if (typeof window !== "undefined") {
+          sessionStorage.removeItem("royal12_active_offer_id");
+        }
+      }
+    };
+
+    const onSelectVehicle = (ev: Event) => {
+      const customEv = ev as CustomEvent<{ vehicle?: string }>;
+      applySelectedVehicle(customEv.detail?.vehicle);
+    };
+
+    window.addEventListener("royal12_select_vehicle", onSelectVehicle);
+    return () => window.removeEventListener("royal12_select_vehicle", onSelectVehicle);
+  }, [activeOffer, pricingConfig.blackMaxPassengers]);
+
+  // Handle cross-page navigation from /fleet/?vehicle=...#booking-quote-engine
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const paramVehicle = params.get("vehicle");
+    const hasHash = window.location.hash === "#booking-quote-engine";
+    if (paramVehicle || hasHash) {
+      const t = setTimeout(() => {
+        if (paramVehicle) {
+          const nextCat = normalizeVehicleCategory(paramVehicle);
+          setVehicle(nextCat);
+          if (nextCat === "Black") {
+            setPassengers((p) => Math.min(p, pricingConfig.blackMaxPassengers));
+          }
+        }
+        if (hasHash) {
+          document
+            .getElementById("booking-quote-engine")
+            ?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }, 150);
+      return () => clearTimeout(t);
+    }
+  }, [pricingConfig.blackMaxPassengers]);
+
   // Listen for explicit "Claim 10% Off" click from the First-Ride Welcome Banner
   useEffect(() => {
     const onClaimPromo = (ev: Event) => {
@@ -656,7 +709,7 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
           body: JSON.stringify({
             type: "CONFIRMED_BOOKING_RESERVATION",
             bookingRef: data.bookingRef || generatedRef,
-            fareType: isOfferLocked && activeOffer ? `Negotiated Offer (${activeOffer.id})` : "Standard Black SUV Fare",
+            fareType: isOfferLocked && activeOffer ? `Negotiated Offer (${activeOffer.id})` : `Standard ${vehicle} Fare`,
             customerName,
             customerEmail,
             customerPhone,
@@ -695,7 +748,7 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
   };
 
   return (
-    <section id="booking-quote-engine" className="py-24 bg-[var(--bg-primary)] relative border-t border-[var(--border-subtle)] transition-colors duration-300">
+    <section id="booking-quote-engine" className="py-24 scroll-mt-24 bg-[var(--bg-primary)] relative border-t border-[var(--border-subtle)] transition-colors duration-300">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Heading with Spring Pop */}
         <ScrollReveal direction="up" distance={35} className="text-center max-w-2xl mx-auto mb-12">
