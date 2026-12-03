@@ -10,6 +10,8 @@ interface InteractiveRouteMapProps {
   polyline?: string;
   distanceKm?: number;
   durationMin?: number;
+  routeBadge?: string;
+  strokeColor?: string;
 }
 
 let isGoogleMapsConfigured = false;
@@ -20,6 +22,8 @@ export default function InteractiveRouteMap({
   polyline,
   distanceKm,
   durationMin,
+  routeBadge,
+  strokeColor = "#D4AF63",
 }: InteractiveRouteMapProps) {
   const mapRef = useRef<HTMLDivElement | null>(null);
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
@@ -115,7 +119,7 @@ export default function InteractiveRouteMap({
           const routeLine = new google.maps.Polyline({
             path,
             geodesic: true,
-            strokeColor: "#D4AF63",
+            strokeColor,
             strokeOpacity: 0.95,
             strokeWeight: 4,
           });
@@ -185,7 +189,7 @@ export default function InteractiveRouteMap({
     return () => {
       isMounted = false;
     };
-  }, [apiKey, origin, destination, polyline]);
+  }, [apiKey, origin, destination, polyline, strokeColor]);
 
   return (
     <div className="relative w-full h-64 sm:h-80 rounded-2xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-secondary)] shadow-inner transition-colors duration-300">
@@ -193,7 +197,15 @@ export default function InteractiveRouteMap({
 
       {/* Floating Route Info Overlay */}
       {distanceKm && durationMin ? (
-        <div className="absolute top-3 left-3 bg-[var(--bg-modal)]/95 backdrop-blur-md px-3.5 py-2 rounded-xl border border-[var(--border-subtle)] shadow-lg flex items-center gap-3 text-xs transition-colors duration-300">
+        <div className="absolute top-3 left-3 bg-[var(--bg-modal)]/95 backdrop-blur-md px-3.5 py-2 rounded-xl border border-[var(--border-subtle)] shadow-lg flex flex-wrap items-center gap-3 text-xs transition-colors duration-300 max-w-[calc(100%-1.5rem)]">
+          {routeBadge && (
+            <>
+              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent-gold)] border border-[var(--accent-gold)]/30">
+                {routeBadge}
+              </span>
+              <div className="hidden sm:block h-6 w-px bg-[var(--border-subtle)]" />
+            </>
+          )}
           <div>
             <span className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider block">
               Driving Distance

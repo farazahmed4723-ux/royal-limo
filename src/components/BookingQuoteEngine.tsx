@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import {
   MapPin,
   Clock,
@@ -19,20 +19,66 @@ import {
   Check,
   X,
   Info,
+  Zap,
+  Printer,
 } from "lucide-react";
 import { BookingData } from "./BookingWidget";
 import InteractiveRouteMap from "./InteractiveRouteMap";
+import AddressAutocompleteInput, { SelectedPlacePayload } from "./AddressAutocompleteInput";
 import ScrollReveal, { PopCard } from "./ScrollReveal";
 import { useAuth } from "@/context/AuthContext";
 import {
   DEFAULT_PRICING_CONFIG,
   PricingConfig,
+  RouteOptionType,
   calculateFareBreakdown,
   calculateStandardFare,
   getCategoryPricingRates,
   getNegotiationBounds,
   normalizeVehicleCategory,
 } from "@/lib/pricing";
+
+interface ExpressCategoryTollQuote {
+  status: "verified" | "no_407_etr" | "pending_confirmation";
+  estimatedTollCad: number | null;
+  expressFareBeforeTax: number | null;
+  provider: string;
+  providerLabel: string;
+  rateVersion: string | null;
+  rateSourceUrl: string | null;
+  rateLastVerifiedDate: string | null;
+  total407EtrKm: number;
+  hasTransponder: boolean;
+  vehicleClassLabel: string;
+  breakdownSummary: string;
+  pendingMessage?: string;
+}
+
+interface DualRouteExpressOption {
+  available: boolean;
+  distanceKm: number;
+  durationMin: number;
+  staticDurationMin: number;
+  timeSavingsMin: number;
+  polyline: string;
+  description: string;
+  routeLabels: string[];
+  tollByCategory: {
+    "Black SUV": ExpressCategoryTollQuote;
+    Black: ExpressCategoryTollQuote;
+  };
+}
+
+interface DualRouteStandardOption {
+  distanceKm: number;
+  durationMin: number;
+  staticDurationMin: number;
+  polyline: string;
+  description: string;
+  isVerifiedTollFree: boolean;
+  uses407EastTollFree: boolean;
+  tollFree407EastKm: number;
+}
 
 interface ActiveRideOffer {
   id: string;
@@ -150,13 +196,37 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
     }
   }, [user, customerName, customerEmail, customerPhone]);
 
-  // Live Google Route Calculation State
+  // Live Google Dual-Route & Highway 407 ETR Express State
+  const [pickupPlace, setPickupPlace] = useState<SelectedPlacePayload>({
+    address: initialData?.pickup || "Toronto Pearson International Airport (YYZ), Terminal 1",
+    placeId: initialData?.pickupPlaceId,
+    lat: initialData?.pickupLatLng?.lat,
+    lng: initialData?.pickupLatLng?.lng,
+  });
+  const [dropoffPlace, setDropoffPlace] = useState<SelectedPlacePayload>({
+    address: initialData?.dropoff || "Fairmont Royal York, 100 Front St W, Toronto, ON",
+    placeId: initialData?.dropoffPlaceId,
+    lat: initialData?.dropoffLatLng?.lat,
+    lng: initialData?.dropoffLatLng?.lng,
+  });
+  const [committedOrigin, setCommittedOrigin] = useState(
+    initialData?.pickup || "Toronto Pearson International Airport (YYZ), Terminal 1"
+  );
+  const [committedDestination, setCommittedDestination] = useState(
+    initialData?.dropoff || "Fairmont Royal York, 100 Front St W, Toronto, ON"
+  );
   const [tripDistanceKm, setTripDistanceKm] = useState(26.7);
   const [tripDurationMin, setTripDurationMin] = useState(25);
   const [routePolyline, setRoutePolyline] = useState("");
+  const [standardRouteOption, setStandardRouteOption] = useState<DualRouteStandardOption | null>(null);
+  const [express407Option, setExpress407Option] = useState<DualRouteExpressOption | null>(null);
+  const [selectedRouteType, setSelectedRouteType] = useState<RouteOptionType>("standard");
+  const [show407InfoStrip, setShow407InfoStrip] = useState(true);
   const [routeQuoteToken, setRouteQuoteToken] = useState<string | null>(null);
   const [isCalculatingRoute, setIsCalculatingRoute] = useState(false);
   const [routeError, setRouteError] = useState<string | null>(null);
+  const lastFetchedRouteKeyRef = useRef<string>("");
+  const routeAbortRef = useRef<AbortController | null>(null);
 
   // Central Backend Pricing Config & Offer Negotiation State
   const [pricingConfig, setPricingConfig] = useState<PricingConfig>(DEFAULT_PRICING_CONFIG);
@@ -249,47 +319,111 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
     return () => clearInterval(interval);
   }, [activeOffer, refreshOfferStatus]);
 
-  // Call real Google Routes API on mount or route changes
-  useEffect(() => {
-    if (!pickup.trim() || !dropoff.trim()) return;
+  // Call server-side Smart Dual-Route Engine ONLY when valid locations or schedule are committed
+  // (NEVER recalculates on every keystroke; prevents duplicate concurrent requests)
+  const triggerDualRouteCalculation = useCallback(
+    async (params: {
+      originAddr: string;
+      destAddr: string;
+      originMeta?: SelectedPlacePayload;
+      destMeta?: SelectedPlacePayload;
+      tripDate: string;
+      tripTime: string;
+      vehicleCat: "Black SUV" | "Black";
+      force?: boolean;
+    }) => {
+      const cleanOrigin = params.originAddr.trim();
+      const cleanDest = params.destAddr.trim();
+      if (cleanOrigin.length < 3 || cleanDest.length < 3) return;
 
-    let isMounted = true;
-    const startTimer = setTimeout(() => {
-      if (isMounted) {
-        setIsCalculatingRoute(true);
-        setRouteError(null);
+      const reqKey = `${params.originMeta?.placeId || cleanOrigin.toLowerCase()}|${params.destMeta?.placeId || cleanDest.toLowerCase()}|${params.tripDate}|${params.tripTime}|${params.vehicleCat}`;
+      if (!params.force && lastFetchedRouteKeyRef.current === reqKey) return;
+      lastFetchedRouteKeyRef.current = reqKey;
+
+      if (routeAbortRef.current) {
+        routeAbortRef.current.abort();
       }
-    }, 0);
+      const controller = new AbortController();
+      routeAbortRef.current = controller;
 
-    fetch("/api/routes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ origin: pickup, destination: dropoff }),
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (!isMounted) return;
-        setIsCalculatingRoute(false);
+      setIsCalculatingRoute(true);
+      setRouteError(null);
+
+      try {
+        const res = await fetch("/api/routes/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            origin: cleanOrigin,
+            destination: cleanDest,
+            originPlaceId: params.originMeta?.placeId,
+            destinationPlaceId: params.destMeta?.placeId,
+            originLatLng:
+              typeof params.originMeta?.lat === "number" && typeof params.originMeta?.lng === "number"
+                ? { lat: params.originMeta.lat, lng: params.originMeta.lng }
+                : undefined,
+            destinationLatLng:
+              typeof params.destMeta?.lat === "number" && typeof params.destMeta?.lng === "number"
+                ? { lat: params.destMeta.lat, lng: params.destMeta.lng }
+                : undefined,
+            pickupDate: params.tripDate,
+            pickupTime: params.tripTime,
+            vehicle: params.vehicleCat,
+          }),
+          signal: controller.signal,
+        });
+
+        const data = await res.json();
+        if (controller.signal.aborted) return;
+
         if (data.success) {
           setTripDistanceKm(data.distanceKm);
           setTripDurationMin(data.durationMin);
-          setRoutePolyline(data.polyline);
+          setRoutePolyline(data.polyline || "");
           setRouteQuoteToken(data.routeQuoteToken || null);
+          setStandardRouteOption(data.standardRoute || null);
+
+          if (data.express407Route?.available) {
+            setExpress407Option(data.express407Route as DualRouteExpressOption);
+          } else {
+            setExpress407Option(null);
+            // Always revert to default verified toll-free Standard Route when no useful 407 route exists
+            setSelectedRouteType("standard");
+          }
         } else {
           setRouteError(data.error || "Could not calculate direct driving route.");
+          setExpress407Option(null);
+          setSelectedRouteType("standard");
         }
-      })
-      .catch((err: unknown) => {
-        if (!isMounted) return;
-        setIsCalculatingRoute(false);
+      } catch (err: unknown) {
+        if ((err as Error)?.name === "AbortError") return;
+        setRouteError("Live route estimation temporarily unavailable. Please retry.");
         console.error("Route fetch error:", err);
-      });
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsCalculatingRoute(false);
+        }
+      }
+    },
+    []
+  );
 
-    return () => {
-      isMounted = false;
-      clearTimeout(startTimer);
-    };
-  }, [pickup, dropoff]);
+  // Trigger route calculation when committed locations or schedule date/time change
+  useEffect(() => {
+    if (!committedOrigin.trim() || !committedDestination.trim() || !date) return;
+    const t = setTimeout(() => {
+      void triggerDualRouteCalculation({
+        originAddr: committedOrigin,
+        destAddr: committedDestination,
+        originMeta: pickupPlace,
+        destMeta: dropoffPlace,
+        tripDate: date,
+        tripTime: time,
+        vehicleCat: vehicle,
+      });
+    }, 120);
+    return () => clearTimeout(t);
+  }, [committedOrigin, committedDestination, pickupPlace, dropoffPlace, date, time, vehicle, triggerDualRouteCalculation]);
 
   // Populate default tomorrow date asynchronously on client mount (Next.js 16 + React 19 safe)
   useEffect(() => {
@@ -340,8 +474,27 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
   useEffect(() => {
     if (!initialData) return;
     const t = setTimeout(() => {
-      if (initialData.pickup) setPickup(initialData.pickup);
-      if (initialData.dropoff) setDropoff(initialData.dropoff);
+      if (initialData.pickup) {
+        setPickup(initialData.pickup);
+        setCommittedOrigin(initialData.pickup);
+        setPickupPlace({
+          address: initialData.pickup,
+          placeId: initialData.pickupPlaceId,
+          lat: initialData.pickupLatLng?.lat,
+          lng: initialData.pickupLatLng?.lng,
+        });
+      }
+      if (initialData.dropoff) {
+        setDropoff(initialData.dropoff);
+        setCommittedDestination(initialData.dropoff);
+        setDropoffPlace({
+          address: initialData.dropoff,
+          placeId: initialData.dropoffPlaceId,
+          lat: initialData.dropoffLatLng?.lat,
+          lng: initialData.dropoffLatLng?.lng,
+        });
+      }
+      setSelectedRouteType("standard");
       if (initialData.date) setDate(initialData.date);
       if (initialData.time) setTime(initialData.time);
       if (initialData.vehicle) {
@@ -370,10 +523,34 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
     [vehicle, pricingConfig]
   );
 
+  // CRITICAL: Standard ride fare is ALWAYS computed from the Standard Route distance & duration!
   const standardFareCalc = useMemo(
     () => calculateStandardFare(tripDistanceKm, tripDurationMin, pricingConfig, vehicle),
     [tripDistanceKm, tripDurationMin, pricingConfig, vehicle]
   );
+
+  const activeExpressTollQuote: ExpressCategoryTollQuote | null = useMemo(() => {
+    if (!express407Option?.available) return null;
+    return express407Option.tollByCategory[vehicle] || null;
+  }, [express407Option, vehicle]);
+
+  const effectiveRouteType: RouteOptionType =
+    selectedRouteType === "express_407" && express407Option?.available
+      ? "express_407"
+      : "standard";
+
+  const activeDisplayDistanceKm =
+    effectiveRouteType === "express_407" && express407Option
+      ? express407Option.distanceKm
+      : tripDistanceKm;
+  const activeDisplayDurationMin =
+    effectiveRouteType === "express_407" && express407Option
+      ? express407Option.durationMin
+      : tripDurationMin;
+  const activeDisplayPolyline =
+    effectiveRouteType === "express_407" && express407Option?.polyline
+      ? express407Option.polyline
+      : routePolyline;
 
   const isOfferLocked =
     activeOffer !== null &&
@@ -399,6 +576,14 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
         dropoff,
         config: pricingConfig,
         vehicleCategory: vehicle,
+        routeType: effectiveRouteType,
+        expressTollAmount:
+          effectiveRouteType === "express_407"
+            ? activeExpressTollQuote?.estimatedTollCad ?? null
+            : 0,
+        tollPendingConfirmation:
+          effectiveRouteType === "express_407" &&
+          activeExpressTollQuote?.status !== "verified",
       }),
     [
       standardFareCalc.standardFare,
@@ -412,6 +597,8 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
       dropoff,
       pricingConfig,
       vehicle,
+      effectiveRouteType,
+      activeExpressTollQuote,
     ]
   );
 
@@ -666,14 +853,17 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
           customerPhone,
           tripDistanceKm,
           tripDurationMin,
+          routeType: effectiveRouteType,
           couponCode: couponApplied ? couponCode : null,
           tipOption,
           customTipAmount: tipOption === "custom" ? parseFloat(customTip) || 0 : 0,
           routeQuoteToken,
           offerId: isOfferLocked && activeOffer ? activeOffer.id : null,
           fareLockToken: isOfferLocked && activeOffer ? activeOffer.fareLockToken : null,
-          paymentMethod,
-          paymentStatus: "Pending Verification",
+          paymentMethod: fareBreakdown.tollPendingConfirmation ? "pending-toll" : paymentMethod,
+          paymentStatus: fareBreakdown.tollPendingConfirmation
+            ? "Pending Toll Confirmation"
+            : "Pending Verification",
           policyAgreed: true,
         }),
       });
@@ -795,6 +985,30 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
           </div>
         </PopCard>
 
+        {/* Subtle Dismissible Gold Highway 407 ETR Info Strip */}
+        {show407InfoStrip && (
+          <div
+            data-testid="hwy407-info-strip"
+            className="mb-6 px-4 py-3 rounded-2xl bg-[var(--accent-soft)] border border-[var(--accent-gold)]/35 flex items-start sm:items-center justify-between gap-3 text-xs shadow-sm"
+          >
+            <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+              <Zap className="w-4 h-4 text-[var(--accent-gold)] flex-shrink-0 mt-0.5 sm:mt-0" />
+              <p className="text-[var(--text-primary)] leading-relaxed">
+                <span className="font-semibold text-[var(--accent-gold)]">Save time with Highway 407 ETR.</span>{" "}
+                Optional express routes are available with additional estimated toll charges displayed before booking.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShow407InfoStrip(false)}
+              aria-label="Dismiss Highway 407 ETR notice"
+              className="p-1 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)] transition-colors flex-shrink-0 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
         {/* STEP 1: ROUTE & QUOTE BREAKDOWN */}
         {step === 1 && (
           <div className="rounded-3xl bg-[var(--bg-card)] border border-[var(--border-subtle)] p-6 sm:p-10 shadow-[var(--shadow-luxury)] transition-colors duration-300">
@@ -811,11 +1025,20 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1">
                       Pickup Address (GTA / Airport)
                     </label>
-                    <input
-                      type="text"
+                    <AddressAutocompleteInput
+                      id="booking-pickup-input"
                       value={pickup}
-                      onChange={(e) => setPickup(e.target.value)}
-                      className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] rounded-xl px-4 py-2.5 text-xs sm:text-sm text-[var(--text-primary)] focus:outline-none transition-colors"
+                      onChangeText={(val) => setPickup(val)}
+                      onSelectPlace={(place) => {
+                        setPickup(place.address);
+                        setPickupPlace(place);
+                        setCommittedOrigin(place.address);
+                        setSelectedRouteType("standard");
+                      }}
+                      placeholder="Airport, Hotel, Postal Code or Street Address"
+                      iconColorClassName="text-emerald-500"
+                      inputClassName="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] rounded-xl pl-10 pr-9 py-2.5 text-xs sm:text-sm text-[var(--text-primary)] focus:outline-none transition-colors"
+                      ariaLabel="Pickup Address"
                     />
                   </div>
 
@@ -823,13 +1046,40 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                     <label className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1">
                       Drop-off Address
                     </label>
-                    <input
-                      type="text"
+                    <AddressAutocompleteInput
+                      id="booking-dropoff-input"
                       value={dropoff}
-                      onChange={(e) => setDropoff(e.target.value)}
-                      className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] rounded-xl px-4 py-2.5 text-xs sm:text-sm text-[var(--text-primary)] focus:outline-none transition-colors"
+                      onChangeText={(val) => setDropoff(val)}
+                      onSelectPlace={(place) => {
+                        setDropoff(place.address);
+                        setDropoffPlace(place);
+                        setCommittedDestination(place.address);
+                        setSelectedRouteType("standard");
+                      }}
+                      placeholder="Destination Address, Hotel, Landmark or Postal Code"
+                      iconColorClassName="text-[var(--accent-gold)]"
+                      inputClassName="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] rounded-xl pl-10 pr-9 py-2.5 text-xs sm:text-sm text-[var(--text-primary)] focus:outline-none transition-colors"
+                      ariaLabel="Drop-off Address"
                     />
                   </div>
+
+                  {(pickup.trim() !== committedOrigin.trim() ||
+                    dropoff.trim() !== committedDestination.trim()) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPickupPlace({ address: pickup.trim() });
+                        setDropoffPlace({ address: dropoff.trim() });
+                        setCommittedOrigin(pickup.trim());
+                        setCommittedDestination(dropoff.trim());
+                        setSelectedRouteType("standard");
+                      }}
+                      className="w-full py-2 px-3 rounded-xl text-xs font-semibold gold-button-outline flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${isCalculatingRoute ? "animate-spin" : ""}`} />
+                      <span>Calculate Live Route &amp; Express 407 Options</span>
+                    </button>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
@@ -939,44 +1189,180 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                     </div>
                   </div>
 
-                  {/* Google Live Route Map & Distance Banner */}
-                  <div className="p-3.5 sm:p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] grid grid-cols-2 gap-3 sm:flex sm:items-center sm:justify-between text-xs">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <Clock className="w-4 h-4 text-[var(--accent-gold)] flex-shrink-0" />
-                      <div className="flex flex-col sm:flex-row sm:items-center sm:gap-1.5 min-w-0">
-                        <span className="text-[10px] sm:text-xs text-[var(--text-secondary)]">
-                          Est. Driving Time
+                  {/* Smart Dual-Route Selector: Option A (Standard) & Option B (407 Express when faster) */}
+                  <div className="space-y-2.5" data-testid="route-options-section">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-semibold text-[var(--text-secondary)] uppercase">
+                        Choose Your Route
+                      </label>
+                      {isCalculatingRoute && (
+                        <span className="text-[11px] text-[var(--accent-gold)] flex items-center gap-1.5">
+                          <RefreshCw className="w-3 h-3 animate-spin" />
+                          <span>Comparing traffic-aware routes...</span>
                         </span>
-                        <strong className="text-xs sm:text-sm text-[var(--text-primary)] whitespace-nowrap">
-                          {isCalculatingRoute ? "Calculating..." : `${tripDurationMin} mins`}
-                        </strong>
-                      </div>
+                      )}
                     </div>
-                    <div className="flex items-center justify-end sm:justify-start gap-2 min-w-0 text-right sm:text-left">
-                      <div className="flex flex-col sm:flex-row sm:items-center sm:gap-1.5 min-w-0">
-                        <span className="text-[10px] sm:text-xs text-[var(--text-secondary)]">
-                          Real Driving Distance
-                        </span>
-                        <strong className="text-xs sm:text-sm text-[var(--accent-gold)] whitespace-nowrap">
-                          {isCalculatingRoute ? "..." : `${tripDistanceKm} km`}
-                        </strong>
+
+                    <div
+                      className={`grid grid-cols-1 ${
+                        express407Option?.available ? "sm:grid-cols-2" : ""
+                      } gap-3`}
+                    >
+                      {/* OPTION A: STANDARD ROUTE (Default Verified Toll-Free) */}
+                      <div
+                        data-testid="route-option-standard"
+                        className={`p-4 rounded-xl border transition-all flex flex-col justify-between gap-3 ${
+                          effectiveRouteType === "standard"
+                            ? "bg-[var(--bg-secondary)] border-[var(--accent-gold)] ring-1 ring-[var(--accent-gold)]/60 shadow-md shadow-[var(--accent-gold)]/10"
+                            : "bg-[var(--bg-secondary)]/60 border-[var(--border-subtle)] hover:border-[var(--accent-gold)]/50"
+                        }`}
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                              Option A: Standard Route
+                            </span>
+                            {standardRouteOption?.isVerifiedTollFree && (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 whitespace-nowrap">
+                                No Tolls
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-3 text-xs text-[var(--text-secondary)]">
+                            <span className="font-semibold text-[var(--text-primary)]">
+                              {isCalculatingRoute ? "..." : `${tripDistanceKm} km`}
+                            </span>
+                            <span>•</span>
+                            <span className="font-semibold text-[var(--text-primary)]">
+                              {isCalculatingRoute ? "Calculating..." : `${tripDurationMin} mins`}
+                            </span>
+                          </div>
+                          {standardRouteOption?.uses407EastTollFree && (
+                            <p className="text-[10px] text-emerald-500">
+                              Includes toll-free Hwy 407 East ({standardRouteOption.tollFree407EastKm} km, O. Reg. 76/25).
+                            </p>
+                          )}
+                          <div className="pt-1 flex items-baseline justify-between text-xs">
+                            <span className="text-[var(--text-secondary)]">Standard Ride Fare:</span>
+                            <strong className="text-sm text-[var(--accent-gold)]">
+                              ${baseJourneyFare.toFixed(2)} CAD
+                            </strong>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => setSelectedRouteType("standard")}
+                          className={`w-full py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                            effectiveRouteType === "standard"
+                              ? "bg-[var(--accent-gold)] text-black shadow-sm"
+                              : "bg-[var(--bg-card)] text-[var(--text-primary)] border border-[var(--border-subtle)] hover:border-[var(--accent-gold)]"
+                          }`}
+                        >
+                          {effectiveRouteType === "standard" && <Check className="w-3.5 h-3.5" />}
+                          <span>{effectiveRouteType === "standard" ? "Selected — Standard Route" : "Select Route"}</span>
+                        </button>
                       </div>
+
+                      {/* OPTION B: 407 EXPRESS ROUTE (Explicit Selection Only — Hidden When No Useful 407 Alternative Exists) */}
+                      {express407Option?.available && activeExpressTollQuote && (
+                        <div
+                          data-testid="route-option-express407"
+                          className={`p-4 rounded-xl border transition-all flex flex-col justify-between gap-3 ${
+                            effectiveRouteType === "express_407"
+                              ? "bg-[var(--bg-secondary)] border-[var(--accent-gold)] ring-1 ring-[var(--accent-gold)]/70 shadow-md shadow-[var(--accent-gold)]/15"
+                              : "bg-[var(--bg-secondary)]/60 border-[var(--border-subtle)] hover:border-[var(--accent-gold)]/50"
+                          }`}
+                        >
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs font-bold uppercase tracking-wider text-[var(--accent-gold)] flex items-center gap-1">
+                                <Zap className="w-3.5 h-3.5" />
+                                <span>Option B: 407 Express</span>
+                              </span>
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent-gold)] border border-[var(--accent-gold)]/35 whitespace-nowrap">
+                                Save ~{express407Option.timeSavingsMin} min
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-3 text-xs text-[var(--text-secondary)]">
+                              <span className="font-semibold text-[var(--text-primary)]">
+                                {express407Option.distanceKm} km
+                              </span>
+                              <span>•</span>
+                              <span className="font-semibold text-emerald-500">
+                                {express407Option.durationMin} mins
+                              </span>
+                            </div>
+
+                            {activeExpressTollQuote.status === "verified" &&
+                            typeof activeExpressTollQuote.estimatedTollCad === "number" ? (
+                              <div className="pt-1 space-y-0.5 text-[11px]">
+                                <div className="flex justify-between text-[var(--text-secondary)]">
+                                  <span>Standard Ride Fare:</span>
+                                  <span>${baseJourneyFare.toFixed(2)}</span>
+                                </div>
+                                <div className="flex justify-between text-[var(--accent-gold)] font-medium">
+                                  <span>Est. 407 ETR Toll:</span>
+                                  <span>+${activeExpressTollQuote.estimatedTollCad.toFixed(2)}</span>
+                                </div>
+                                <div className="flex justify-between pt-1 border-t border-[var(--border-subtle)]/70 font-bold text-xs text-[var(--text-primary)]">
+                                  <span>Express Fare (Pre-Tax):</span>
+                                  <span className="text-[var(--accent-gold)]">
+                                    ${(baseJourneyFare + activeExpressTollQuote.estimatedTollCad).toFixed(2)} CAD
+                                  </span>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="pt-1 p-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-400 font-medium">
+                                407 Express Route — Toll price pending confirmation.
+                              </div>
+                            )}
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => setSelectedRouteType("express_407")}
+                            className={`w-full py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                              effectiveRouteType === "express_407"
+                                ? "bg-[var(--accent-gold)] text-black shadow-sm"
+                                : "bg-[var(--bg-card)] text-[var(--accent-gold)] border border-[var(--accent-gold)]/50 hover:bg-[var(--accent-gold)] hover:text-black"
+                            }`}
+                          >
+                            {effectiveRouteType === "express_407" && <Check className="w-3.5 h-3.5" />}
+                            <span>
+                              {effectiveRouteType === "express_407"
+                                ? "Selected — 407 Express"
+                                : "Select Express Route"}
+                            </span>
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
+
                   {routeError && (
                     <div className="text-[11px] text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-1.5">
                       {routeError}
                     </div>
                   )}
 
-                  {/* Interactive Live Google Map View */}
+                  {/* Interactive Live Google Map View (renders exact selected route polyline) */}
                   <div className="pt-1">
                     <InteractiveRouteMap
                       origin={pickup}
                       destination={dropoff}
-                      polyline={routePolyline}
-                      distanceKm={tripDistanceKm}
-                      durationMin={tripDurationMin}
+                      polyline={activeDisplayPolyline}
+                      distanceKm={activeDisplayDistanceKm}
+                      durationMin={activeDisplayDurationMin}
+                      routeBadge={
+                        effectiveRouteType === "express_407"
+                          ? "407 Express Route"
+                          : standardRouteOption?.isVerifiedTollFree
+                            ? "Standard • Verified No Tolls"
+                            : "Standard Route"
+                      }
+                      strokeColor={effectiveRouteType === "express_407" ? "#F5A623" : "#D4AF63"}
                     />
                   </div>
                 </div>
@@ -1059,6 +1445,29 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                       <span>${hstTax.toFixed(2)}</span>
                     </div>
 
+                    {effectiveRouteType === "express_407" && (
+                      <div className="p-2.5 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent-gold)]/35 space-y-1">
+                        <div className="flex justify-between items-center text-[var(--accent-gold)] font-bold">
+                          <span className="flex items-center gap-1">
+                            <Zap className="w-3.5 h-3.5" />
+                            <span>Highway 407 ETR Toll (Pass-Through)</span>
+                          </span>
+                          <span>
+                            {fareBreakdown.tollPendingConfirmation || fareBreakdown.expressTollAmount === null
+                              ? "Pending Confirmation"
+                              : `+$${fareBreakdown.expressTollAmount.toFixed(2)}`}
+                          </span>
+                        </div>
+                        {activeExpressTollQuote && (
+                          <p className="text-[10px] text-[var(--text-secondary)] leading-snug">
+                            {fareBreakdown.tollPendingConfirmation
+                              ? "407 Express Route — Toll price pending confirmation. Dispatch will verify the toll and request your approval prior to payment."
+                              : activeExpressTollQuote.breakdownSummary}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
                     {/* Gratuity Selector */}
                     <div className="pt-2 border-t border-[var(--border-subtle)]">
                       <div className="flex items-center justify-between mb-2 text-xs">
@@ -1111,13 +1520,22 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                     {/* Total Amount */}
                     <div className="pt-3 border-t border-[var(--border-subtle)] flex items-baseline justify-between">
                       <span className="text-sm font-bold text-[var(--text-primary)] uppercase tracking-wider">
-                        Payable Fare
+                        {fareBreakdown.tollPendingConfirmation ? "Base Total (+ Pending Toll)" : "Payable Fare"}
                       </span>
                       <div className="text-right">
                         <div className="text-2xl font-extrabold text-[var(--accent-gold)]">
                           ${finalPayableTotal.toFixed(2)}
+                          {fareBreakdown.tollPendingConfirmation && (
+                            <span className="text-xs font-bold text-amber-400 ml-1">+ Toll</span>
+                          )}
                         </div>
-                        <div className="text-[10px] text-[var(--text-secondary)]">CAD • Includes 13% HST</div>
+                        <div className="text-[10px] text-[var(--text-secondary)]">
+                          {effectiveRouteType === "express_407"
+                            ? fareBreakdown.tollPendingConfirmation
+                              ? "CAD • Admin will confirm 407 ETR toll first"
+                              : "CAD • Includes 13% HST & Est. 407 ETR Toll"
+                            : "CAD • Includes 13% HST"}
+                        </div>
                       </div>
                     </div>
 
@@ -1641,9 +2059,17 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                 </span>
               </div>
               <div className="flex justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]">
+                <span className="text-[var(--text-secondary)]">Route Option:</span>
+                <span className="text-right font-bold text-[var(--accent-gold)]">
+                  {effectiveRouteType === "express_407"
+                    ? `Option B: 407 Express Route (${activeDisplayDistanceKm} km • ${activeDisplayDurationMin} min${express407Option?.timeSavingsMin ? ` • Saves ~${express407Option.timeSavingsMin} min` : ""})`
+                    : `Option A: Standard Route (${tripDistanceKm} km • ${tripDurationMin} min${standardRouteOption?.isVerifiedTollFree ? " • No Tolls" : ""})`}
+                </span>
+              </div>
+              <div className="flex justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]">
                 <span className="text-[var(--text-secondary)]">Schedule:</span>
                 <span className="text-right text-[var(--text-primary)] font-medium">
-                  {date} at {time} ({tripDurationMin} min • {tripDistanceKm} km)
+                  {date} at {time} (America/Toronto)
                 </span>
               </div>
               <div className="flex justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]">
@@ -1665,7 +2091,7 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                 </div>
                 {fareBreakdown.couponDiscountAmount > 0 && (
                   <div className="flex justify-between text-emerald-500">
-                    <span>Coupon Discount ({fareBreakdown.couponCode})</span>
+                    <span>Coupon Discount ({fareBreakdown.couponCode} — Ride Fare Only)</span>
                     <span>-${discountAmount.toFixed(2)} CAD</span>
                   </div>
                 )}
@@ -1679,6 +2105,16 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                   <span>Ontario HST ({Math.round(pricingConfig.hstRate * 100)}%)</span>
                   <span>${hstTax.toFixed(2)} CAD</span>
                 </div>
+                {effectiveRouteType === "express_407" && (
+                  <div className="flex justify-between text-[var(--accent-gold)] font-semibold">
+                    <span>Highway 407 ETR Express Toll (Pass-Through)</span>
+                    <span>
+                      {fareBreakdown.tollPendingConfirmation || fareBreakdown.expressTollAmount === null
+                        ? "Pending Admin Confirmation"
+                        : `+$${fareBreakdown.expressTollAmount.toFixed(2)} CAD`}
+                    </span>
+                  </div>
+                )}
                 {tipAmount > 0 && (
                   <div className="flex justify-between text-[var(--accent-gold)]">
                     <span>Optional Gratuity ({tipOption === "custom" ? "Custom" : `${tipOption}%`})</span>
@@ -1687,9 +2123,16 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                 )}
                 <div className="flex justify-between pt-2 border-t border-[var(--border-subtle)] font-bold text-sm">
                   <span className="text-[var(--text-primary)]">
-                    {isOfferLocked ? "Agreed Locked Total Fare:" : "Guaranteed Total Quoted Fare:"}
+                    {fareBreakdown.tollPendingConfirmation
+                      ? "Estimated Ride Total (407 Toll Pending):"
+                      : isOfferLocked
+                        ? "Agreed Locked Total Fare:"
+                        : "Guaranteed Total Quoted Fare:"}
                   </span>
-                  <span className="text-[var(--accent-gold)] text-base">${finalPayableTotal.toFixed(2)} CAD</span>
+                  <span className="text-[var(--accent-gold)] text-base">
+                    ${finalPayableTotal.toFixed(2)} CAD
+                    {fareBreakdown.tollPendingConfirmation ? " + Toll" : ""}
+                  </span>
                 </div>
                 <div className="text-[10px] text-[var(--text-secondary)] pt-1">
                   {fareBreakdown.tollsNotice}
@@ -1697,101 +2140,117 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
               </div>
             </div>
 
-            {/* Payment Method Selector */}
-            <div className="mb-6">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-3">
-                Select Preferred Payment Method
-              </label>
-              <div className="space-y-3">
-                {[
-                  {
-                    id: "interac",
-                    title: "Interac e-Transfer (Email)",
-                    desc: "Send Interac e-Transfer directly to royaltwelve.ca@gmail.com",
-                    icon: Receipt,
-                  },
-                  {
-                    id: "in-person",
-                    title: "Pay In-Person (On Arrival / Pickup)",
-                    desc: "Pay directly in person when your chauffeur arrives at pickup",
-                    icon: Banknote,
-                  },
-                ].map((m) => (
-                  <label
-                    key={m.id}
-                    className={`flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-all ${
-                      paymentMethod === m.id
-                        ? "bg-[var(--bg-secondary)] border-[var(--accent-gold)] shadow-md shadow-[var(--accent-gold)]/10"
-                        : "bg-[var(--bg-secondary)]/50 border-[var(--border-subtle)] hover:border-[var(--accent-gold)]/50"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="paymentMethod"
-                      value={m.id}
-                      checked={paymentMethod === m.id}
-                      onChange={() => setPaymentMethod(m.id as "interac" | "in-person")}
-                      className="mt-1 text-[var(--accent-gold)] focus:ring-[var(--accent-gold)]"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <div className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">{m.title}</div>
-                      <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">{m.desc}</div>
-                    </div>
-                  </label>
-                ))}
+            {/* Pending Toll Confirmation Notice (Section 9: Do NOT collect unconfirmed express fare!) */}
+            {fareBreakdown.tollPendingConfirmation ? (
+              <div className="mb-6 p-5 rounded-2xl bg-amber-500/10 border border-amber-500/40 space-y-2 text-xs">
+                <div className="font-bold text-amber-400 flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                  <span>407 Express Route — Toll Price Pending Confirmation (No Upfront Payment Collected)</span>
+                </div>
+                <p className="text-[var(--text-primary)] leading-relaxed">
+                  Because the automatic Highway 407 ETR toll estimate could not be verified for this schedule,{" "}
+                  <strong>no payment is collected now</strong>. Submit your reservation request below — our dispatch team will verify the exact official 407 ETR toll and send you a revised final quote for your explicit approval before collecting payment.
+                </p>
               </div>
-            </div>
-
-            {/* Interac Specific Instructions */}
-            {paymentMethod === "interac" && (
-              <div className="p-5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] space-y-4 mb-6">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
-                  <span className="text-xs font-semibold text-[var(--text-primary)]">Interac Recipient:</span>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-[var(--accent-gold)] break-all">royaltwelve.ca@gmail.com</span>
-                    <button
-                      type="button"
-                      onClick={copyInteracEmail}
-                      className="p-1 rounded bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--accent-gold)] cursor-pointer"
-                      title="Copy email"
-                    >
-                      <Copy className="w-3.5 h-3.5" />
-                    </button>
-                    {copiedEmail && <span className="text-[10px] text-emerald-500 font-semibold">Copied!</span>}
+            ) : (
+              <>
+                {/* Payment Method Selector */}
+                <div className="mb-6">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-3">
+                    Select Preferred Payment Method
+                  </label>
+                  <div className="space-y-3">
+                    {[
+                      {
+                        id: "interac",
+                        title: "Interac e-Transfer (Email)",
+                        desc: "Send Interac e-Transfer directly to royaltwelve.ca@gmail.com",
+                        icon: Receipt,
+                      },
+                      {
+                        id: "in-person",
+                        title: "Pay In-Person (On Arrival / Pickup)",
+                        desc: "Pay directly in person when your chauffeur arrives at pickup",
+                        icon: Banknote,
+                      },
+                    ].map((m) => (
+                      <label
+                        key={m.id}
+                        className={`flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-all ${
+                          paymentMethod === m.id
+                            ? "bg-[var(--bg-secondary)] border-[var(--accent-gold)] shadow-md shadow-[var(--accent-gold)]/10"
+                            : "bg-[var(--bg-secondary)]/50 border-[var(--border-subtle)] hover:border-[var(--accent-gold)]/50"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="paymentMethod"
+                          value={m.id}
+                          checked={paymentMethod === m.id}
+                          onChange={() => setPaymentMethod(m.id as "interac" | "in-person")}
+                          className="mt-1 text-[var(--accent-gold)] focus:ring-[var(--accent-gold)]"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <div className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">{m.title}</div>
+                          <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">{m.desc}</div>
+                        </div>
+                      </label>
+                    ))}
                   </div>
                 </div>
 
-                <div className="text-xs text-[var(--text-secondary)] space-y-2">
-                  <p>1. Log in to your Canadian online banking or mobile banking app.</p>
-                  <p>2. Send Interac e-Transfer of <strong>${finalPayableTotal.toFixed(2)} CAD</strong> to <strong>royaltwelve.ca@gmail.com</strong>.</p>
-                  <p>3. Include booking reference <strong>{bookingRef}</strong> in the transfer message memo.</p>
-                  <p className="text-[11px] text-[var(--accent-gold)] font-medium">
-                    * Note: Payment status will be set to &quot;Pending Verification&quot; and confirmed manually by admin against the company bank account.
-                  </p>
-                </div>
-              </div>
-            )}
+                {/* Interac Specific Instructions */}
+                {paymentMethod === "interac" && (
+                  <div className="p-5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] space-y-4 mb-6">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
+                      <span className="text-xs font-semibold text-[var(--text-primary)]">Interac Recipient:</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-[var(--accent-gold)] break-all">royaltwelve.ca@gmail.com</span>
+                        <button
+                          type="button"
+                          onClick={copyInteracEmail}
+                          className="p-1 rounded bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--accent-gold)] cursor-pointer"
+                          title="Copy email"
+                        >
+                          <Copy className="w-3.5 h-3.5" />
+                        </button>
+                        {copiedEmail && <span className="text-[10px] text-emerald-500 font-semibold">Copied!</span>}
+                      </div>
+                    </div>
 
-            {/* In-Person Payment Instructions */}
-            {paymentMethod === "in-person" && (
-              <div className="p-5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] space-y-3 mb-6">
-                <div className="flex items-center gap-2 pb-2 border-b border-[var(--border-subtle)]">
-                  <Banknote className="w-4 h-4 text-[var(--accent-gold)]" />
-                  <span className="text-xs font-bold text-[var(--text-primary)]">
-                    In-Person Settlement Upon Chauffeur Arrival
-                  </span>
-                </div>
-                <div className="text-xs text-[var(--text-secondary)] space-y-1.5">
-                  <p>
-                    No upfront payment or credit card is required now. Reserve your chauffeur today and pay{" "}
-                    <strong className="text-[var(--text-primary)]">${finalPayableTotal.toFixed(2)} CAD</strong> directly
-                    in person when you meet your chauffeur at pickup.
-                  </p>
-                  <p className="text-[11px] text-[var(--accent-gold)] font-medium">
-                    * Your reservation will be reviewed and confirmed by Royal 12 Dispatch via phone &amp; email.
-                  </p>
-                </div>
-              </div>
+                    <div className="text-xs text-[var(--text-secondary)] space-y-2">
+                      <p>1. Log in to your Canadian online banking or mobile banking app.</p>
+                      <p>2. Send Interac e-Transfer of <strong>${finalPayableTotal.toFixed(2)} CAD</strong> to <strong>royaltwelve.ca@gmail.com</strong>.</p>
+                      <p>3. Include booking reference <strong>{bookingRef}</strong> in the transfer message memo.</p>
+                      <p className="text-[11px] text-[var(--accent-gold)] font-medium">
+                        * Note: Payment status will be set to &quot;Pending Verification&quot; and confirmed manually by admin against the company bank account.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* In-Person Payment Instructions */}
+                {paymentMethod === "in-person" && (
+                  <div className="p-5 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] space-y-3 mb-6">
+                    <div className="flex items-center gap-2 pb-2 border-b border-[var(--border-subtle)]">
+                      <Banknote className="w-4 h-4 text-[var(--accent-gold)]" />
+                      <span className="text-xs font-bold text-[var(--text-primary)]">
+                        In-Person Settlement Upon Chauffeur Arrival
+                      </span>
+                    </div>
+                    <div className="text-xs text-[var(--text-secondary)] space-y-1.5">
+                      <p>
+                        No upfront payment or credit card is required now. Reserve your chauffeur today and pay{" "}
+                        <strong className="text-[var(--text-primary)]">${finalPayableTotal.toFixed(2)} CAD</strong> directly
+                        in person when you meet your chauffeur at pickup.
+                      </p>
+                      <p className="text-[11px] text-[var(--accent-gold)] font-medium">
+                        * Your reservation will be reviewed and confirmed by Royal 12 Dispatch via phone &amp; email.
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </>
             )}
 
             {/* Standardized 24/7 Service & 30% Cancellation Fee / 70% Refund Policy */}
@@ -1891,47 +2350,101 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                 <span className="text-[var(--text-primary)] font-semibold">{vehicle}</span>
               </div>
               <div className="flex justify-between text-[var(--text-secondary)]">
+                <span>Selected Route:</span>
+                <span className="text-[var(--accent-gold)] font-semibold text-right">
+                  {effectiveRouteType === "express_407"
+                    ? `407 Express Route (${activeDisplayDistanceKm} km • ${activeDisplayDurationMin} min)`
+                    : `Standard Route (${tripDistanceKm} km • ${tripDurationMin} min • No Tolls)`}
+                </span>
+              </div>
+              <div className="flex justify-between text-[var(--text-secondary)]">
+                <span>Standard Ride Fare:</span>
+                <span className="text-[var(--text-primary)]">${baseJourneyFare.toFixed(2)} CAD</span>
+              </div>
+              {effectiveRouteType === "express_407" && (
+                <div className="flex justify-between text-[var(--accent-gold)] font-semibold">
+                  <span>Highway 407 ETR Toll:</span>
+                  <span>
+                    {fareBreakdown.tollPendingConfirmation || fareBreakdown.expressTollAmount === null
+                      ? "Pending Admin Confirmation"
+                      : `+$${fareBreakdown.expressTollAmount.toFixed(2)} CAD`}
+                  </span>
+                </div>
+              )}
+              <div className="flex justify-between text-[var(--text-secondary)]">
+                <span>Ontario HST ({Math.round(pricingConfig.hstRate * 100)}%):</span>
+                <span className="text-[var(--text-primary)]">${hstTax.toFixed(2)} CAD</span>
+              </div>
+              {tipAmount > 0 && (
+                <div className="flex justify-between text-[var(--text-secondary)]">
+                  <span>Optional Gratuity:</span>
+                  <span className="text-[var(--text-primary)]">${tipAmount.toFixed(2)} CAD</span>
+                </div>
+              )}
+              <div className="flex justify-between text-[var(--text-secondary)]">
                 <span>Verified Passenger:</span>
                 <span className="text-[var(--text-primary)]">{customerEmail}</span>
               </div>
               <div className="flex justify-between text-[var(--text-secondary)]">
                 <span>Payment Method:</span>
                 <span className="text-[var(--text-primary)] font-medium">
-                  {paymentMethod === "interac"
-                    ? "Interac e-Transfer (royaltwelve.ca@gmail.com)"
-                    : "In-Person Payment (Upon Arrival / Pickup)"}
+                  {fareBreakdown.tollPendingConfirmation
+                    ? "Pending Admin Toll Confirmation (No Upfront Payment)"
+                    : paymentMethod === "interac"
+                      ? "Interac e-Transfer (royaltwelve.ca@gmail.com)"
+                      : "In-Person Payment (Upon Arrival / Pickup)"}
                 </span>
               </div>
               <div className="flex justify-between text-[var(--text-secondary)]">
                 <span>Payment Status:</span>
                 <span className="text-amber-500 font-semibold">
-                  {paymentMethod === "interac" ? "Pending Interac Verification" : "Pay In-Person on Arrival"}
+                  {fareBreakdown.tollPendingConfirmation
+                    ? "Awaiting Admin Toll Confirmation"
+                    : paymentMethod === "interac"
+                      ? "Pending Interac Verification"
+                      : "Pay In-Person on Arrival"}
                 </span>
               </div>
               <div className="flex justify-between pt-2 border-t border-[var(--border-subtle)] text-sm font-bold text-[var(--text-primary)]">
-                <span>Confirmed Total (Server-Locked):</span>
+                <span>
+                  {fareBreakdown.tollPendingConfirmation
+                    ? "Quoted Ride Total (+ Pending 407 Toll):"
+                    : "Confirmed Total (Server-Locked):"}
+                </span>
                 <span className="text-[var(--accent-gold)] text-base">
                   ${(confirmedServerTotal ?? finalPayableTotal).toFixed(2)} CAD
+                  {fareBreakdown.tollPendingConfirmation ? " + Toll" : ""}
                 </span>
               </div>
             </div>
 
             <div className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]">
-              A confirmation email has been dispatched to <strong>{customerEmail}</strong>. Our 24/7 dispatch team will monitor your trip and contact you directly via phone at <strong>{customerPhone}</strong>.
+              A confirmation email &amp; itemized invoice has been dispatched to <strong>{customerEmail}</strong>. Our 24/7 dispatch team will monitor your trip and contact you directly via phone at <strong>{customerPhone}</strong>.
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                setStep(1);
-                setTermsAccepted(false);
-                setConfirmedServerTotal(null);
-                handleResetOfferForStandard();
-              }}
-              className="px-6 py-2.5 rounded-full text-xs font-semibold gold-button cursor-pointer"
-            >
-              Book Another Journey
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="px-5 py-2.5 rounded-full text-xs font-semibold gold-button-outline inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Print / Save Customer Invoice</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setStep(1);
+                  setTermsAccepted(false);
+                  setConfirmedServerTotal(null);
+                  setSelectedRouteType("standard");
+                  handleResetOfferForStandard();
+                }}
+                className="px-6 py-2.5 rounded-full text-xs font-semibold gold-button cursor-pointer"
+              >
+                Book Another Journey
+              </button>
+            </div>
           </div>
         )}
       </div>

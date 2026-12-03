@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Phone, Calendar, Clock, MapPin, Users, Briefcase, Car, Plane, CheckCircle2, AlertCircle, ArrowRight } from "lucide-react";
+import { Phone, Calendar, Clock, Users, Briefcase, Car, Plane, CheckCircle2, AlertCircle, ArrowRight } from "lucide-react";
+import AddressAutocompleteInput from "./AddressAutocompleteInput";
 
 interface QuoteFormProps {
   isAirport?: boolean;
@@ -183,34 +184,30 @@ export default function QuoteForm({
             <label className="block text-xs font-bold uppercase tracking-wider text-[var(--accent-gold)] mb-1.5">
               Pickup Address / Airport <span className="text-red-400">*</span>
             </label>
-            <div className="relative">
-              <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--accent-gold)]" />
-              <input
-                type="text"
-                required
-                placeholder="e.g. Toronto Pearson (YYZ) or Mississauga address"
-                value={formData.pickup}
-                onChange={(e) => setFormData({ ...formData, pickup: e.target.value })}
-                className="w-full pl-10 pr-4 py-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] text-xs sm:text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/50 focus:outline-none"
-              />
-            </div>
+            <AddressAutocompleteInput
+              required
+              placeholder="e.g. Toronto Pearson (YYZ) or Mississauga address"
+              value={formData.pickup}
+              onChangeText={(val) => setFormData((prev) => ({ ...prev, pickup: val }))}
+              onSelectPlace={(place) => setFormData((prev) => ({ ...prev, pickup: place.address }))}
+              inputClassName="w-full pl-10 pr-9 py-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] text-xs sm:text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/50 focus:outline-none"
+              ariaLabel="Pickup Address or Airport"
+            />
           </div>
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-[var(--accent-gold)] mb-1.5">
               Drop-off Destination <span className="text-red-400">*</span>
             </label>
-            <div className="relative">
-              <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--accent-gold)]" />
-              <input
-                type="text"
-                required
-                placeholder="e.g. Downtown Toronto Hotel, Residence, or FBO"
-                value={formData.dropoff}
-                onChange={(e) => setFormData({ ...formData, dropoff: e.target.value })}
-                className="w-full pl-10 pr-4 py-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] text-xs sm:text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/50 focus:outline-none"
-              />
-            </div>
+            <AddressAutocompleteInput
+              required
+              placeholder="e.g. Downtown Toronto Hotel, Residence, or FBO"
+              value={formData.dropoff}
+              onChangeText={(val) => setFormData((prev) => ({ ...prev, dropoff: val }))}
+              onSelectPlace={(place) => setFormData((prev) => ({ ...prev, dropoff: place.address }))}
+              inputClassName="w-full pl-10 pr-9 py-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] text-xs sm:text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/50 focus:outline-none"
+              ariaLabel="Drop-off Destination"
+            />
           </div>
         </div>
 

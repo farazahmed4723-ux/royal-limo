@@ -18,8 +18,10 @@ import {
   History,
   Car,
   CheckCircle2,
+  Zap,
 } from "lucide-react";
 import { DEFAULT_PRICING_CONFIG, PricingConfig } from "@/lib/pricing";
+import AdminTollSettingsTab from "@/components/AdminTollSettingsTab";
 
 interface BookingRecord {
   id: string;
@@ -34,10 +36,16 @@ interface BookingRecord {
   passengers: number;
   luggage: number;
   fareAmount: number;
-  bookingStatus: "Pending" | "Confirmed" | "Completed" | "Declined";
+  bookingStatus: "Pending" | "Confirmed" | "Completed" | "Declined" | string;
   paymentMethod: "Interac e-Transfer" | "In-Person" | string;
-  paymentStatus: "Verified" | "Pending Verification" | "Refunded";
+  paymentStatus: "Verified" | "Pending Verification" | "Refunded" | string;
   flightNumber?: string;
+  routeType?: string;
+  tollEstimate?: number | null;
+  tollStatus?: string;
+  tollProvider?: string | null;
+  tollRateVersion?: string | null;
+  specialRequests?: string | null;
 }
 
 interface OfferHistoryItem {
@@ -117,7 +125,7 @@ export default function AdminDashboardPage() {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<
-    "bookings" | "offers" | "vehicle-requests" | "fares" | "settings"
+    "bookings" | "offers" | "vehicle-requests" | "fares" | "tolls" | "settings"
   >("bookings");
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("All");
@@ -241,6 +249,12 @@ export default function AdminDashboardPage() {
             payment_method?: BookingRecord["paymentMethod"];
             payment_status?: BookingRecord["paymentStatus"];
             flight_number?: string;
+            route_type?: string;
+            toll_estimate?: number | null;
+            toll_status?: string;
+            toll_provider?: string | null;
+            toll_rate_version?: string | null;
+            special_requests?: string | null;
           }
           const liveBookings: BookingRecord[] = (data.bookings as SupabaseBooking[]).map((b) => ({
             id: b.booking_ref || b.id,
@@ -259,11 +273,20 @@ export default function AdminDashboardPage() {
             paymentMethod: b.payment_method || "Interac e-Transfer",
             paymentStatus: b.payment_status || "Pending Verification",
             flightNumber: b.flight_number || undefined,
+            routeType: b.route_type || undefined,
+            tollEstimate:
+              b.toll_estimate === null || b.toll_estimate === undefined
+                ? null
+                : Number(b.toll_estimate),
+            tollStatus: b.toll_status || undefined,
+            tollProvider: b.toll_provider || null,
+            tollRateVersion: b.toll_rate_version || null,
+            specialRequests: b.special_requests || null,
           }));
           setBookings(liveBookings);
         }
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => setIsRefreshing(false));
   };
 
@@ -277,7 +300,7 @@ export default function AdminDashboardPage() {
           setOffers(data.offers as AdminRideOffer[]);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const fetchVehicleRequests = useCallback((adminPass: string) => {
@@ -290,7 +313,7 @@ export default function AdminDashboardPage() {
           setVehicleRequests(data.requests as AdminCustomVehicleRequest[]);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const fetchPricingConfig = useCallback(() => {
@@ -301,7 +324,7 @@ export default function AdminDashboardPage() {
           setPricingConfig(data.config as PricingConfig);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const refreshAllData = useCallback(
@@ -741,9 +764,8 @@ export default function AdminDashboardPage() {
           <button
             type="button"
             onClick={() => setActiveTab("bookings")}
-            className={`pb-3 transition-colors relative cursor-pointer ${
-              activeTab === "bookings" ? "text-[var(--accent-gold)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            }`}
+            className={`pb-3 transition-colors relative cursor-pointer ${activeTab === "bookings" ? "text-[var(--accent-gold)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
           >
             Active Reservations ({bookings.length})
             {activeTab === "bookings" && (
@@ -757,9 +779,8 @@ export default function AdminDashboardPage() {
               setActiveTab("offers");
               fetchOffers(activePasscode);
             }}
-            className={`pb-3 transition-colors relative cursor-pointer inline-flex items-center gap-1.5 ${
-              activeTab === "offers" ? "text-[var(--accent-gold)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            }`}
+            className={`pb-3 transition-colors relative cursor-pointer inline-flex items-center gap-1.5 ${activeTab === "offers" ? "text-[var(--accent-gold)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
           >
             <Tag className="w-3.5 h-3.5" />
             <span>Ride Offers ({offers.length})</span>
@@ -779,11 +800,10 @@ export default function AdminDashboardPage() {
               setActiveTab("vehicle-requests");
               fetchVehicleRequests(activePasscode);
             }}
-            className={`pb-3 transition-colors relative cursor-pointer inline-flex items-center gap-1.5 ${
-              activeTab === "vehicle-requests"
+            className={`pb-3 transition-colors relative cursor-pointer inline-flex items-center gap-1.5 ${activeTab === "vehicle-requests"
                 ? "text-[var(--accent-gold)]"
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            }`}
+              }`}
           >
             <Car className="w-3.5 h-3.5" />
             <span>Custom Vehicle Requests ({vehicleRequests.length})</span>
@@ -803,9 +823,8 @@ export default function AdminDashboardPage() {
               setActiveTab("fares");
               fetchPricingConfig();
             }}
-            className={`pb-3 transition-colors relative cursor-pointer inline-flex items-center gap-1.5 ${
-              activeTab === "fares" ? "text-[var(--accent-gold)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            }`}
+            className={`pb-3 transition-colors relative cursor-pointer inline-flex items-center gap-1.5 ${activeTab === "fares" ? "text-[var(--accent-gold)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
           >
             <Sliders className="w-3.5 h-3.5" />
             <span>Pricing &amp; Offer Controls</span>
@@ -816,10 +835,23 @@ export default function AdminDashboardPage() {
 
           <button
             type="button"
+            data-testid="admin-tab-tolls"
+            onClick={() => setActiveTab("tolls")}
+            className={`pb-3 transition-colors relative cursor-pointer inline-flex items-center gap-1.5 ${activeTab === "tolls" ? "text-[var(--accent-gold)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+          >
+            <Zap className="w-3.5 h-3.5" />
+            <span>Toll &amp; Route Settings</span>
+            {activeTab === "tolls" && (
+              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[var(--accent-gold)]" />
+            )}
+          </button>
+
+          <button
+            type="button"
             onClick={() => setActiveTab("settings")}
-            className={`pb-3 transition-colors relative cursor-pointer ${
-              activeTab === "settings" ? "text-[var(--accent-gold)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            }`}
+            className={`pb-3 transition-colors relative cursor-pointer ${activeTab === "settings" ? "text-[var(--accent-gold)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
           >
             System &amp; Policies
             {activeTab === "settings" && (
@@ -908,6 +940,18 @@ export default function AdminDashboardPage() {
                             ${b.fareAmount.toFixed(2)}
                           </div>
                           <div className="text-[10px] text-[var(--text-secondary)]">Includes 13% HST</div>
+                          {(b.routeType === "express_407" ||
+                            (b.specialRequests || "").includes("407 EXPRESS")) && (
+                              <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold bg-[var(--accent-soft)] text-[var(--accent-gold)] border border-[var(--accent-gold)]/30">
+                                <Zap className="w-2.5 h-2.5" />
+                                <span>
+                                  {b.tollStatus === "pending_confirmation" ||
+                                    (b.specialRequests || "").includes("TOLL PENDING")
+                                    ? "407 Express • Toll Pending"
+                                    : `407 Express${typeof b.tollEstimate === "number" ? ` (+$${b.tollEstimate.toFixed(2)})` : ""}`}
+                                </span>
+                              </div>
+                            )}
                         </td>
 
                         <td className="p-4">
@@ -1040,11 +1084,10 @@ export default function AdminDashboardPage() {
 
             {offerFeedback && (
               <div
-                className={`p-3.5 rounded-xl border text-xs font-medium ${
-                  offerFeedback.type === "ok"
+                className={`p-3.5 rounded-xl border text-xs font-medium ${offerFeedback.type === "ok"
                     ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-500"
                     : "bg-rose-500/10 border-rose-500/40 text-rose-500"
-                }`}
+                  }`}
               >
                 {offerFeedback.text}
               </div>
@@ -1082,17 +1125,16 @@ export default function AdminDashboardPage() {
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="font-mono font-bold text-xs text-[var(--accent-gold)]">{offer.id}</span>
                               <span
-                                className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
-                                  offer.status === "Booking Confirmed" ||
-                                  offer.status === "Accepted" ||
-                                  offer.status === "Counter Offer Accepted"
+                                className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${offer.status === "Booking Confirmed" ||
+                                    offer.status === "Accepted" ||
+                                    offer.status === "Counter Offer Accepted"
                                     ? "bg-emerald-500/15 text-emerald-500 border-emerald-500/40"
                                     : offer.status === "Counter Offer Sent"
                                       ? "bg-blue-500/15 text-blue-500 border-blue-500/40"
                                       : offer.status === "Pending"
                                         ? "bg-amber-500/15 text-amber-500 border-amber-500/40"
                                         : "bg-rose-500/15 text-rose-500 border-rose-500/40"
-                                }`}
+                                  }`}
                               >
                                 {offer.status}
                               </span>
@@ -1325,11 +1367,10 @@ export default function AdminDashboardPage() {
 
             {configMessage && (
               <div
-                className={`p-3 rounded-xl border text-xs font-medium ${
-                  configMessage.type === "ok"
+                className={`p-3 rounded-xl border text-xs font-medium ${configMessage.type === "ok"
                     ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-500"
                     : "bg-rose-500/10 border-rose-500/40 text-rose-500"
-                }`}
+                  }`}
               >
                 {configMessage.text}
               </div>
@@ -1754,11 +1795,10 @@ export default function AdminDashboardPage() {
 
             {vehicleRequestFeedback && (
               <div
-                className={`p-3.5 rounded-xl border text-xs font-medium ${
-                  vehicleRequestFeedback.type === "ok"
+                className={`p-3.5 rounded-xl border text-xs font-medium ${vehicleRequestFeedback.type === "ok"
                     ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-500"
                     : "bg-rose-500/10 border-rose-500/30 text-rose-500"
-                }`}
+                  }`}
               >
                 {vehicleRequestFeedback.text}
               </div>
@@ -1799,26 +1839,24 @@ export default function AdminDashboardPage() {
                                 {req.id}
                               </span>
                               <span
-                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                                  req.status === "Pending Review"
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${req.status === "Pending Review"
                                     ? "bg-amber-500/10 text-amber-500 border-amber-500/30"
                                     : req.status === "Quoted"
-                                    ? "bg-blue-500/10 text-blue-500 border-blue-500/30"
-                                    : req.status === "Approved" || req.status === "Converted to Booking"
-                                    ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/30"
-                                    : "bg-rose-500/10 text-rose-500 border-rose-500/30"
-                                }`}
+                                      ? "bg-blue-500/10 text-blue-500 border-blue-500/30"
+                                      : req.status === "Approved" || req.status === "Converted to Booking"
+                                        ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/30"
+                                        : "bg-rose-500/10 text-rose-500 border-rose-500/30"
+                                  }`}
                               >
                                 {req.status}
                               </span>
                               <span
-                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                                  req.availabilityStatus === "Available"
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${req.availabilityStatus === "Available"
                                     ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/30"
                                     : req.availabilityStatus === "Unavailable"
-                                    ? "bg-rose-500/10 text-rose-500 border-rose-500/30"
-                                    : "bg-[var(--bg-secondary)] text-[var(--text-secondary)] border-[var(--border-subtle)]"
-                                }`}
+                                      ? "bg-rose-500/10 text-rose-500 border-rose-500/30"
+                                      : "bg-[var(--bg-secondary)] text-[var(--text-secondary)] border-[var(--border-subtle)]"
+                                  }`}
                               >
                                 Availability: {req.availabilityStatus}
                               </span>
@@ -2075,6 +2113,15 @@ export default function AdminDashboardPage() {
               </div>
             )}
           </div>
+        )}
+
+        {/* TAB CONTENT: TOLL & ROUTE SETTINGS */}
+        {activeTab === "tolls" && (
+          <AdminTollSettingsTab
+            passcode={activePasscode}
+            bookings={bookings}
+            onRefreshBookings={fetchBookings}
+          />
         )}
 
         {/* TAB CONTENT: SETTINGS */}

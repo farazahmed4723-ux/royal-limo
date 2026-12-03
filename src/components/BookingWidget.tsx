@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import {
-  MapPin,
   Calendar,
   Clock,
   Car,
@@ -13,6 +12,7 @@ import {
   CheckCircle2,
   Sparkles,
 } from "lucide-react";
+import AddressAutocompleteInput, { SelectedPlacePayload } from "./AddressAutocompleteInput";
 
 interface BookingWidgetProps {
   onFindRide?: (data: BookingData) => void;
@@ -21,6 +21,10 @@ interface BookingWidgetProps {
 export interface BookingData {
   pickup: string;
   dropoff: string;
+  pickupPlaceId?: string;
+  dropoffPlaceId?: string;
+  pickupLatLng?: { lat: number; lng: number };
+  dropoffLatLng?: { lat: number; lng: number };
   date: string;
   time: string;
   vehicle: string;
@@ -32,36 +36,16 @@ export interface BookingData {
 export default function BookingWidget({ onFindRide }: BookingWidgetProps) {
   const [pickup, setPickup] = useState("");
   const [dropoff, setDropoff] = useState("");
+  const [pickupMeta, setPickupMeta] = useState<SelectedPlacePayload | null>(null);
+  const [dropoffMeta, setDropoffMeta] = useState<SelectedPlacePayload | null>(null);
   const [date, setDate] = useState("");
   const [minDate, setMinDate] = useState("");
-  useEffect(() => {
-    const t = setTimeout(() => {
-      const today = new Date();
-      setMinDate(today.toISOString().split("T")[0]);
-      const tomorrow = new Date();
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      setDate(tomorrow.toISOString().split("T")[0]);
-    }, 0);
-    return () => clearTimeout(t);
-  }, []);
   const [time, setTime] = useState("12:00");
   const [vehicle, setVehicle] = useState<"Black SUV" | "Black">("Black SUV");
   const [passengers, setPassengers] = useState(2);
   const [luggage, setLuggage] = useState(2);
   const serviceType = "One-Way Transfer";
   const [isLocating, setIsLocating] = useState(false);
-  const [activeInput, setActiveInput] = useState<"pickup" | "dropoff" | null>(null);
-  const bookingWidgetRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (bookingWidgetRef.current && !bookingWidgetRef.current.contains(event.target as Node)) {
-        setActiveInput(null);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
 
   // Set default and min date asynchronously to satisfy React hooks & Next.js 16 prerender
   useEffect(() => {
@@ -77,53 +61,13 @@ export default function BookingWidget({ onFindRide }: BookingWidgetProps) {
     return () => clearTimeout(timer);
   }, []);
 
-  // Live Google Places autocomplete suggestions
-  const [liveSuggestions, setLiveSuggestions] = useState<
-    Array<{ placeId: string; mainText: string; secondaryText: string; fullText: string }>
-  >([]);
-
-  // Query live Google Places Autocomplete API
-  useEffect(() => {
-    const query = activeInput === "pickup" ? pickup : activeInput === "dropoff" ? dropoff : "";
-    if (!query || query.length < 2) {
-      const clearTimer = setTimeout(() => setLiveSuggestions([]), 0);
-      return () => clearTimeout(clearTimer);
-    }
-
-    const timer = setTimeout(() => {
-      fetch("/api/places/autocomplete", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ input: query }),
-      })
-        .then((res) => res.json())
-        .then((data) => {
-          if (data.suggestions && data.suggestions.length > 0) {
-            setLiveSuggestions(data.suggestions);
-          }
-        })
-        .catch((err) => console.error("Autocomplete error:", err));
-    }, 250);
-
-    return () => clearTimeout(timer);
-  }, [pickup, dropoff, activeInput]);
-
-  // Common quick locations in the GTA
-  const popularLocations = [
-    "Toronto Pearson International Airport (YYZ), Terminal 1",
-    "Toronto Pearson International Airport (YYZ), Terminal 3",
-    "Billy Bishop Toronto City Airport (YTZ)",
-    "Union Station, Front St W, Toronto, ON",
-    "Fairmont Royal York, Front St W, Toronto, ON",
-    "The Ritz-Carlton, Wellington St W, Toronto, ON",
-    "Downtown Toronto Financial District (Bay St)",
-    "Square One Shopping Centre, Mississauga, ON",
-  ];
-
   const handleSwap = () => {
     const temp = pickup;
+    const tempMeta = pickupMeta;
     setPickup(dropoff);
+    setPickupMeta(dropoffMeta);
     setDropoff(temp);
+    setDropoffMeta(tempMeta);
   };
 
   const handleGetLocation = (target: "pickup" | "dropoff") => {
@@ -135,6 +79,10 @@ export default function BookingWidget({ onFindRide }: BookingWidgetProps) {
     setIsLocating(true);
     navigator.geolocation.getCurrentPosition(
       async (position) => {
+        const coordsObj = {
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        };
         try {
           const res = await fetch(
             `/api/places/reverse-geocode?lat=${position.coords.latitude}&lng=${position.coords.longitude}`
@@ -143,12 +91,22 @@ export default function BookingWidget({ onFindRide }: BookingWidgetProps) {
           const addr =
             data.address ||
             `Current Location (${position.coords.latitude.toFixed(4)}, ${position.coords.longitude.toFixed(4)}) — GTA`;
-          if (target === "pickup") setPickup(addr);
-          else setDropoff(addr);
+          if (target === "pickup") {
+            setPickup(addr);
+            setPickupMeta({ address: addr, ...coordsObj });
+          } else {
+            setDropoff(addr);
+            setDropoffMeta({ address: addr, ...coordsObj });
+          }
         } catch {
           const coords = `Current Location (${position.coords.latitude.toFixed(4)}, ${position.coords.longitude.toFixed(4)}) — GTA`;
-          if (target === "pickup") setPickup(coords);
-          else setDropoff(coords);
+          if (target === "pickup") {
+            setPickup(coords);
+            setPickupMeta({ address: coords, ...coordsObj });
+          } else {
+            setDropoff(coords);
+            setDropoffMeta({ address: coords, ...coordsObj });
+          }
         } finally {
           setIsLocating(false);
         }
@@ -175,6 +133,16 @@ export default function BookingWidget({ onFindRide }: BookingWidgetProps) {
     const bookingPayload: BookingData = {
       pickup,
       dropoff,
+      pickupPlaceId: pickupMeta?.placeId,
+      dropoffPlaceId: dropoffMeta?.placeId,
+      pickupLatLng:
+        typeof pickupMeta?.lat === "number" && typeof pickupMeta?.lng === "number"
+          ? { lat: pickupMeta.lat, lng: pickupMeta.lng }
+          : undefined,
+      dropoffLatLng:
+        typeof dropoffMeta?.lat === "number" && typeof dropoffMeta?.lng === "number"
+          ? { lat: dropoffMeta.lat, lng: dropoffMeta.lng }
+          : undefined,
       date,
       time,
       vehicle,
@@ -192,7 +160,6 @@ export default function BookingWidget({ onFindRide }: BookingWidgetProps) {
     if (onFindRide) {
       onFindRide(bookingPayload);
     } else {
-      // Smooth scroll to booking details section
       const bookingSection = document.getElementById("booking-quote-engine");
       if (bookingSection) {
         bookingSection.scrollIntoView({ behavior: "smooth" });
@@ -201,7 +168,7 @@ export default function BookingWidget({ onFindRide }: BookingWidgetProps) {
   };
 
   return (
-    <div ref={bookingWidgetRef} className="relative w-full max-w-xl mx-auto rounded-3xl p-[1px] bg-gradient-to-b from-[var(--border-subtle)] via-[var(--border-subtle)]/50 to-[var(--bg-secondary)] shadow-2xl shadow-black/40">
+    <div className="relative w-full max-w-xl mx-auto rounded-3xl p-[1px] bg-gradient-to-b from-[var(--border-subtle)] via-[var(--border-subtle)]/50 to-[var(--bg-secondary)] shadow-2xl shadow-black/40">
       <div className="relative rounded-[23px] bg-[var(--bg-card)]/95 backdrop-blur-2xl p-6 sm:p-7 text-[var(--text-primary)] border border-[var(--border-subtle)]">
         {/* Top Header Card */}
         <div className="flex items-center justify-between pb-5 border-b border-[var(--border-subtle)]">
@@ -230,20 +197,22 @@ export default function BookingWidget({ onFindRide }: BookingWidgetProps) {
             <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--accent-gold)] mb-1.5">
               Pickup Location
             </label>
-            <div className="relative flex items-center">
-              <div className="absolute left-3.5 text-emerald-500">
-                <MapPin className="w-5 h-5" />
-              </div>
-              <input
-                type="text"
-                value={pickup}
-                onChange={(e) => setPickup(e.target.value)}
-                onFocus={() => setActiveInput("pickup")}
-                placeholder="Airport, Hotel, or Street Address"
-                className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] rounded-xl pl-11 pr-4 py-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-gold)] transition-all"
-                required
-              />
-            </div>
+            <AddressAutocompleteInput
+              value={pickup}
+              onChangeText={(val) => {
+                setPickup(val);
+                setPickupMeta(null);
+              }}
+              onSelectPlace={(place) => {
+                setPickup(place.address);
+                setPickupMeta(place);
+              }}
+              placeholder="Airport, Hotel, Postal Code or Street Address"
+              required
+              iconColorClassName="text-emerald-500"
+              inputClassName="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] rounded-xl pl-11 pr-9 py-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-gold)] transition-all"
+              ariaLabel="Pickup Location"
+            />
             <div className="flex items-center justify-between mt-1 px-1">
               <button
                 type="button"
@@ -255,55 +224,6 @@ export default function BookingWidget({ onFindRide }: BookingWidgetProps) {
                 <span>Use My Current Location (Verified GPS)</span>
               </button>
             </div>
-
-            {/* Live Google Places & Quick Suggestions Dropdown */}
-            {activeInput === "pickup" && pickup.length >= 2 && liveSuggestions.length > 0 && (
-              <div className="booking-dropdown-menu absolute top-full left-0 right-0 z-30 mt-1 border rounded-xl shadow-2xl p-2 max-h-56 overflow-y-auto">
-                <div className="dropdown-header text-[10px] uppercase tracking-wider px-2 py-1 font-semibold">
-                  Google Places Results
-                </div>
-                {liveSuggestions.map((sug) => (
-                  <button
-                    key={sug.placeId || sug.fullText}
-                    type="button"
-                    onClick={() => {
-                      setPickup(sug.fullText || sug.mainText);
-                      setActiveInput(null);
-                    }}
-                    className="dropdown-item w-full min-w-0 text-left text-xs px-2.5 py-2 rounded-lg transition-colors flex items-start gap-2 cursor-pointer"
-                  >
-                    <MapPin className="dropdown-item-icon w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
-                    <div className="flex flex-col min-w-0 text-left">
-                      <span className="dropdown-item-text font-medium leading-snug break-words">{sug.mainText || sug.fullText}</span>
-                      {sug.secondaryText && (
-                        <span className="dropdown-item-subtext text-[11px] leading-snug break-words">{sug.secondaryText}</span>
-                      )}
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-            {activeInput === "pickup" && !pickup && (
-              <div className="booking-dropdown-menu absolute top-full left-0 right-0 z-30 mt-1 border rounded-xl shadow-2xl p-2 max-h-56 overflow-y-auto">
-                <div className="dropdown-header text-[10px] uppercase tracking-wider px-2 py-1 font-semibold">
-                  Popular GTA Pickup Spots
-                </div>
-                {popularLocations.map((loc) => (
-                  <button
-                    key={loc}
-                    type="button"
-                    onClick={() => {
-                      setPickup(loc);
-                      setActiveInput(null);
-                    }}
-                    className="dropdown-item w-full min-w-0 text-left text-xs px-2.5 py-2 rounded-lg transition-colors flex items-start gap-2 cursor-pointer"
-                  >
-                    <MapPin className="dropdown-item-icon w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
-                    <span className="dropdown-item-text leading-snug break-words min-w-0">{loc}</span>
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
 
           {/* Swap Button Divider */}
@@ -323,20 +243,22 @@ export default function BookingWidget({ onFindRide }: BookingWidgetProps) {
             <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--accent-gold)] mb-1.5">
               Drop Location
             </label>
-            <div className="relative flex items-center">
-              <div className="absolute left-3.5 text-[var(--accent-gold)]">
-                <MapPin className="w-5 h-5" />
-              </div>
-              <input
-                type="text"
-                value={dropoff}
-                onChange={(e) => setDropoff(e.target.value)}
-                onFocus={() => setActiveInput("dropoff")}
-                placeholder="Airport, Hotel, or Street Address"
-                className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] rounded-xl pl-11 pr-4 py-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-gold)] transition-all"
-                required
-              />
-            </div>
+            <AddressAutocompleteInput
+              value={dropoff}
+              onChangeText={(val) => {
+                setDropoff(val);
+                setDropoffMeta(null);
+              }}
+              onSelectPlace={(place) => {
+                setDropoff(place.address);
+                setDropoffMeta(place);
+              }}
+              placeholder="Airport, Hotel, Postal Code or Street Address"
+              required
+              iconColorClassName="text-[var(--accent-gold)]"
+              inputClassName="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] rounded-xl pl-11 pr-9 py-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-gold)] transition-all"
+              ariaLabel="Drop Location"
+            />
             <div className="flex items-center justify-between mt-1 px-1">
               <button
                 type="button"
@@ -348,55 +270,6 @@ export default function BookingWidget({ onFindRide }: BookingWidgetProps) {
                 <span>Use My Current Location (Verified GPS)</span>
               </button>
             </div>
-
-            {/* Live Google Places & Quick Suggestions Dropdown */}
-            {activeInput === "dropoff" && dropoff.length >= 2 && liveSuggestions.length > 0 && (
-              <div className="booking-dropdown-menu absolute top-full left-0 right-0 z-30 mt-1 border rounded-xl shadow-2xl p-2 max-h-56 overflow-y-auto">
-                <div className="dropdown-header text-[10px] uppercase tracking-wider px-2 py-1 font-semibold">
-                  Google Places Results
-                </div>
-                {liveSuggestions.map((sug) => (
-                  <button
-                    key={sug.placeId || sug.fullText}
-                    type="button"
-                    onClick={() => {
-                      setDropoff(sug.fullText || sug.mainText);
-                      setActiveInput(null);
-                    }}
-                    className="dropdown-item w-full min-w-0 text-left text-xs px-2.5 py-2 rounded-lg transition-colors flex items-start gap-2 cursor-pointer"
-                  >
-                    <MapPin className="dropdown-item-icon w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
-                    <div className="flex flex-col min-w-0 text-left">
-                      <span className="dropdown-item-text font-medium leading-snug break-words">{sug.mainText || sug.fullText}</span>
-                      {sug.secondaryText && (
-                        <span className="dropdown-item-subtext text-[11px] leading-snug break-words">{sug.secondaryText}</span>
-                      )}
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-            {activeInput === "dropoff" && !dropoff && (
-              <div className="booking-dropdown-menu absolute top-full left-0 right-0 z-30 mt-1 border rounded-xl shadow-2xl p-2 max-h-56 overflow-y-auto">
-                <div className="dropdown-header text-[10px] uppercase tracking-wider px-2 py-1 font-semibold">
-                  Popular GTA Destinations
-                </div>
-                {popularLocations.map((loc) => (
-                  <button
-                    key={loc}
-                    type="button"
-                    onClick={() => {
-                      setDropoff(loc);
-                      setActiveInput(null);
-                    }}
-                    className="dropdown-item w-full min-w-0 text-left text-xs px-2.5 py-2 rounded-lg transition-colors flex items-start gap-2 cursor-pointer"
-                  >
-                    <MapPin className="dropdown-item-icon w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
-                    <span className="dropdown-item-text leading-snug break-words min-w-0">{loc}</span>
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
 
           {/* Date & Time Row */}

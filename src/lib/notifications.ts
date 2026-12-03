@@ -206,12 +206,37 @@ export interface BookingNotificationPayload {
   offerId?: string | null;
   isNegotiated?: boolean;
   paymentMethod: string;
+  // Smart 407 Express Route & Toll Metadata
+  routeType?: "standard" | "express_407";
+  standardDistanceKm?: number;
+  standardDurationMin?: number;
+  expressDistanceKm?: number | null;
+  expressDurationMin?: number | null;
+  timeSavingsMin?: number;
+  expressTollAmount?: number | null;
+  tollPendingConfirmation?: boolean;
+  tollProvider?: string | null;
+  tollRateVersion?: string | null;
 }
 
 export async function notifyBookingCreated(data: BookingNotificationPayload) {
   const ownerWhatsapp = process.env.OWNER_WHATSAPP_NUMBER || DEFAULT_OWNER_WHATSAPP;
   const ownerEmail = process.env.OWNER_EMAIL || DEFAULT_OWNER_EMAIL;
-  const formattedFare = `$${Number(data.fareAmount || 0).toFixed(2)} CAD`;
+  const isExpress = data.routeType === "express_407";
+  const isPendingToll = Boolean(isExpress && data.tollPendingConfirmation);
+  const formattedFare = isPendingToll
+    ? `$${Number(data.fareAmount || 0).toFixed(2)} CAD + 407 ETR Toll (Pending Admin Confirmation)`
+    : `$${Number(data.fareAmount || 0).toFixed(2)} CAD`;
+
+  const routeDisplayLabel = isExpress
+    ? isPendingToll
+      ? "407 Express Route — Toll price pending confirmation"
+      : `407 Express Route (Saves ~${data.timeSavingsMin || 0} min • Est. Toll $${Number(data.expressTollAmount || 0).toFixed(2)} CAD)`
+    : "Standard Route (No Highway 407 ETR Tolls)";
+
+  const driverItineraryNote = isExpress
+    ? `DRIVER ITINERARY: Customer explicitly selected Highway 407 ETR Express Route (${data.expressDistanceKm ?? data.standardDistanceKm ?? ""} km, ~${data.expressDurationMin ?? data.standardDurationMin ?? ""} min).`
+    : `DRIVER ITINERARY: Standard toll-free route (${data.standardDistanceKm ?? ""} km, ~${data.standardDurationMin ?? ""} min). Do NOT take Highway 407 ETR without customer approval.`;
 
   const ownerWaText = [
     `🚘 *NEW ROYAL 12 BOOKING: ${data.bookingRef}*`,
@@ -222,9 +247,11 @@ export async function notifyBookingCreated(data: BookingNotificationPayload) {
     `Drop-off: ${data.dropoff}`,
     `Schedule: ${data.date} at ${data.time}`,
     `Vehicle: ${data.vehicle}`,
+    `Route Option: ${routeDisplayLabel}`,
     `Passengers: ${data.passengers ?? 1} | Luggage: ${data.luggage ?? 1}`,
     data.flightNumber ? `Flight: ${data.flightNumber}` : null,
     `Total Quoted: ${formattedFare} (${data.paymentMethod})`,
+    driverItineraryNote,
     data.specialRequests ? `Notes: ${data.specialRequests}` : null,
   ]
     .filter(Boolean)
@@ -238,9 +265,12 @@ export async function notifyBookingCreated(data: BookingNotificationPayload) {
     `🏁 *Drop-off:* ${data.dropoff}`,
     `🗓 *Schedule:* ${data.date} at ${data.time}`,
     `🚘 *Vehicle:* ${data.vehicle}`,
+    `🛣 *Selected Route:* ${routeDisplayLabel}`,
     `💳 *Quoted Total:* ${formattedFare} (${data.paymentMethod})`,
     ``,
-    `Our dispatch team is reviewing your reservation and will assign your executive chauffeur shortly. For 24/7 assistance, call +1 (437) 214-9283.`,
+    isPendingToll
+      ? `Our dispatch team will verify the Highway 407 ETR toll and send you the revised final quote for your approval before collecting payment.`
+      : `Our dispatch team is reviewing your reservation and will assign your executive chauffeur shortly. For 24/7 assistance, call +1 (437) 214-9283.`,
   ].join("\n");
 
   const detailsRows = [
@@ -249,15 +279,27 @@ export async function notifyBookingCreated(data: BookingNotificationPayload) {
     ["Customer Email", data.customerEmail],
     ["Pickup", data.pickup],
     ["Drop-off", data.dropoff],
-    ["Date & Time", `${data.date} at ${data.time}`],
+    ["Date & Time", `${data.date} at ${data.time} (America/Toronto)`],
     ["Vehicle", data.vehicle],
+    ["Selected Route", routeDisplayLabel],
+    ["Driver Itinerary", driverItineraryNote],
     ["Passengers / Luggage", `${data.passengers ?? 1} Pax / ${data.luggage ?? 1} Bags`],
     ["Flight Number", data.flightNumber || "N/A"],
     ["Payment Method", data.paymentMethod],
     ...(data.isNegotiated && data.offerId
       ? [["Fare Type", `Agreed Negotiated Fare (Offer ${data.offerId})`]]
-      : [["Fare Type", "Standard Black SUV Fare"]]),
-    ...(typeof data.baseFare === "number" ? [["Agreed Ride Fare", `$${data.baseFare.toFixed(2)} CAD`]] : []),
+      : [["Fare Type", `Standard ${data.vehicle} Fare`]]),
+    ...(typeof data.baseFare === "number" ? [["Standard Ride Fare", `$${data.baseFare.toFixed(2)} CAD`]] : []),
+    ...(isExpress
+      ? [
+          [
+            "Highway 407 ETR Toll",
+            isPendingToll
+              ? "Pending Confirmation (Admin Verification Required)"
+              : `$${Number(data.expressTollAmount || 0).toFixed(2)} CAD (${data.tollProvider || "Verified"}${data.tollRateVersion ? ` • ${data.tollRateVersion}` : ""})`,
+          ],
+        ]
+      : []),
     ...(typeof data.discountAmount === "number" && data.discountAmount > 0
       ? [["Coupon Discount", `-$${data.discountAmount.toFixed(2)} CAD`]]
       : []),

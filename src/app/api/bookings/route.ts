@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabase, supabaseAdmin } from "@/lib/supabase";
-import { notifyBookingCreated } from "@/lib/notifications";
+import { notifyBookingCreated, sendEmailNotification } from "@/lib/notifications";
 import {
   getPricingConfig,
   getRideOfferById,
@@ -11,8 +11,18 @@ import {
   calculateStandardFare,
   getCategoryPricingRates,
   normalizeVehicleCategory,
+  RouteOptionType,
+  roundCurrency,
 } from "@/lib/pricing";
-import { verifyOfferFareLock, verifyRouteQuoteToken } from "@/lib/fareSecurity";
+import {
+  isAuthorizedAdminPasscode,
+  verifyOfferFareLock,
+  verifyRouteQuoteToken,
+} from "@/lib/fareSecurity";
+import {
+  saveTollRouteSettings,
+  upsertTollReconciliation,
+} from "@/lib/tollSettingsStore";
 
 export async function POST(req: Request) {
   try {
@@ -33,6 +43,7 @@ export async function POST(req: Request) {
       specialRequests,
       tripDistanceKm,
       tripDurationMin,
+      routeType,
       couponCode,
       tipOption,
       customTipAmount,
@@ -51,8 +62,14 @@ export async function POST(req: Request) {
         ? bookingRef.trim()
         : `R12-${Math.floor(100000 + Math.random() * 900000)}`;
 
-    // Validate essential booking details (works for both registered passengers & guest reservations)
-    if (!customerName?.trim() || !customerPhone?.trim() || !pickup?.trim() || !dropoff?.trim() || !date || !time) {
+    if (
+      !customerName?.trim() ||
+      !customerPhone?.trim() ||
+      !pickup?.trim() ||
+      !dropoff?.trim() ||
+      !date ||
+      !time
+    ) {
       return NextResponse.json(
         {
           success: false,
@@ -75,8 +92,8 @@ export async function POST(req: Request) {
     }
 
     // =========================================================================
-    // AUTHORITATIVE SERVER-SIDE FARE CALCULATION & LOCKING
-    // Never trust frontend-submitted fareAmount / baseFare / totalFare!
+    // AUTHORITATIVE SERVER-SIDE FARE & TOLL VERIFICATION
+    // Never trust frontend-submitted fareAmount / baseFare / tollEstimate / totalFare!
     // =========================================================================
     const config = await getPricingConfig();
     const vehicleCategory = normalizeVehicleCategory(vehicle);
@@ -88,6 +105,20 @@ export async function POST(req: Request) {
     let lockedAgreedFare: number | null = null;
     let confirmedOfferId: string | null = null;
     let resolvedVehicleCategory = vehicleCategory;
+
+    const verifiedRoute = verifyRouteQuoteToken(routeQuoteToken);
+    const requestedRouteType: RouteOptionType =
+      routeType === "express_407" ? "express_407" : "standard";
+
+    // Extract verified express metadata from the cryptographically signed routeQuoteToken
+    let expressDistanceKm: number | null = null;
+    let expressDurationMin: number | null = null;
+    let timeSavingsMin = 0;
+    let verifiedExpressTollCad: number | null = null;
+    let tollStatus: "verified" | "no_407_etr" | "pending_confirmation" = "no_407_etr";
+    let tollProvider: string | null = null;
+    let tollRateVersion: string | null = null;
+    let quoteCreatedAt = new Date().toISOString();
 
     if (offerId && typeof offerId === "string" && offerId.trim()) {
       const { offer, justExpired } = await getRideOfferById(offerId.trim());
@@ -122,7 +153,6 @@ export async function POST(req: Request) {
         );
       }
 
-      // Verify cryptographic fare lock token when present
       const tokenToVerify = fareLockToken || offer.fareLockToken;
       const verifiedLock = verifyOfferFareLock(tokenToVerify);
       if (!verifiedLock || verifiedLock.offerId !== offer.id) {
@@ -138,26 +168,56 @@ export async function POST(req: Request) {
       lockedAgreedFare = verifiedLock.agreedFare;
       confirmedOfferId = offer.id;
       resolvedVehicleCategory = normalizeVehicleCategory(offer.vehicle);
+    } else if (verifiedRoute) {
+      resolvedDistanceKm = verifiedRoute.distanceKm;
+      resolvedDurationMin = verifiedRoute.durationMin;
+      authoritativeStandardFare = calculateStandardFare(
+        verifiedRoute.distanceKm,
+        verifiedRoute.durationMin,
+        config,
+        resolvedVehicleCategory
+      ).standardFare;
+      quoteCreatedAt = verifiedRoute.quoteCreatedAt || quoteCreatedAt;
     } else {
-      // Standard Fare Booking: verify signed route token if provided, else compute from distance/duration
-      const verifiedRoute = verifyRouteQuoteToken(routeQuoteToken);
-      if (verifiedRoute) {
-        resolvedDistanceKm = verifiedRoute.distanceKm;
-        resolvedDurationMin = verifiedRoute.durationMin;
-        authoritativeStandardFare = calculateStandardFare(
-          verifiedRoute.distanceKm,
-          verifiedRoute.durationMin,
-          config,
-          resolvedVehicleCategory
-        ).standardFare;
+      const safeKm =
+        Number.isFinite(resolvedDistanceKm) && resolvedDistanceKm >= 0 ? resolvedDistanceKm : 0;
+      const safeMin =
+        Number.isFinite(resolvedDurationMin) && resolvedDurationMin >= 0 ? resolvedDurationMin : 0;
+      const calc = calculateStandardFare(safeKm, safeMin, config, resolvedVehicleCategory);
+      resolvedDistanceKm = calc.distanceKm;
+      resolvedDurationMin = calc.durationMin;
+      authoritativeStandardFare = calc.standardFare;
+    }
+
+    // Resolve authoritative 407 Express Toll strictly from signed routeQuoteToken
+    // If customer requested 407 Express without a verified toll token, mark pending confirmation (NEVER $0, NEVER charge unconfirmed)
+    let resolvedRouteType: RouteOptionType = requestedRouteType;
+    if (requestedRouteType === "express_407") {
+      const catToll = verifiedRoute?.expressTollByCategory?.[resolvedVehicleCategory];
+      if (verifiedRoute?.hasExpressOption && catToll) {
+        expressDistanceKm = verifiedRoute.expressDistanceKm ?? null;
+        expressDurationMin = verifiedRoute.expressDurationMin ?? null;
+        timeSavingsMin = verifiedRoute.timeSavingsMin ?? 0;
+        tollProvider = catToll.provider;
+        tollRateVersion = catToll.rateVersion;
+
+        if (catToll.status === "verified" && typeof catToll.estimatedTollCad === "number" && catToll.estimatedTollCad > 0) {
+          tollStatus = "verified";
+          verifiedExpressTollCad = roundCurrency(catToll.estimatedTollCad);
+        } else {
+          tollStatus = "pending_confirmation";
+          verifiedExpressTollCad = null;
+        }
       } else {
-        const safeKm = Number.isFinite(resolvedDistanceKm) && resolvedDistanceKm >= 0 ? resolvedDistanceKm : 0;
-        const safeMin = Number.isFinite(resolvedDurationMin) && resolvedDurationMin >= 0 ? resolvedDurationMin : 0;
-        const calc = calculateStandardFare(safeKm, safeMin, config, resolvedVehicleCategory);
-        resolvedDistanceKm = calc.distanceKm;
-        resolvedDurationMin = calc.durationMin;
-        authoritativeStandardFare = calc.standardFare;
+        // Express requested without valid verified toll quote -> require manual admin review
+        tollStatus = "pending_confirmation";
+        verifiedExpressTollCad = null;
+        tollProvider = "manual_admin";
       }
+    } else {
+      resolvedRouteType = "standard";
+      tollStatus = "no_407_etr";
+      verifiedExpressTollCad = 0;
     }
 
     const safeTipOption =
@@ -175,9 +235,12 @@ export async function POST(req: Request) {
       dropoff,
       config,
       vehicleCategory: resolvedVehicleCategory,
+      routeType: resolvedRouteType,
+      expressTollAmount: verifiedExpressTollCad,
+      tollPendingConfirmation: tollStatus === "pending_confirmation",
     });
 
-    // Lock the accepted offer into "Booking Confirmed" atomically before persisting booking
+    // Lock the accepted offer atomically before persisting booking
     if (confirmedOfferId) {
       const confirmRes = await markOfferBookingConfirmed(confirmedOfferId, resolvedBookingRef);
       if (!confirmRes.success) {
@@ -188,11 +251,48 @@ export async function POST(req: Request) {
       }
     }
 
-    const resolvedUserId = userId ? String(userId) : `guest_${Math.random().toString(36).substring(2, 10)}`;
-    const resolvedPaymentMethod =
-      paymentMethod === "in-person" ? "In-Person" : paymentMethod === "interac" ? "Interac e-Transfer" : paymentMethod || "Interac e-Transfer";
+    const resolvedUserId = userId
+      ? String(userId)
+      : `guest_${Math.random().toString(36).substring(2, 10)}`;
 
-    // Insert into live Supabase database (extended columns with safe fallback to base columns)
+    // Enforce Section 9: Do NOT collect an unconfirmed express fare!
+    const isPendingTollConfirm =
+      resolvedRouteType === "express_407" && breakdown.tollPendingConfirmation;
+
+    const resolvedPaymentMethod = isPendingTollConfirm
+      ? "Pending Admin Toll Confirmation (No Upfront Payment)"
+      : paymentMethod === "in-person"
+        ? "In-Person"
+        : paymentMethod === "interac"
+          ? "Interac e-Transfer"
+          : paymentMethod || "Interac e-Transfer";
+
+    const resolvedPaymentStatus = isPendingTollConfirm
+      ? "Pending Toll Confirmation"
+      : "Pending Verification";
+
+    const resolvedBookingStatus = isPendingTollConfirm ? "Pending Toll Review" : "Pending";
+    const customerApprovalStatus = isPendingTollConfirm
+      ? "Pending Toll Confirmation"
+      : "Approved";
+
+    const routeTagSummary =
+      resolvedRouteType === "express_407"
+        ? isPendingTollConfirm
+          ? `[407 EXPRESS ROUTE — TOLL PENDING ADMIN CONFIRMATION | Std: ${resolvedDistanceKm}km/${resolvedDurationMin}min]`
+          : `[407 EXPRESS ROUTE | Est. Toll: $${Number(breakdown.expressTollAmount || 0).toFixed(2)} CAD (${tollProvider || "verified"}${tollRateVersion ? `/${tollRateVersion}` : ""}) | Exp: ${expressDistanceKm ?? resolvedDistanceKm}km/${expressDurationMin ?? resolvedDurationMin}min | Saves ${timeSavingsMin}min | Std Fare: $${breakdown.activeRideFare.toFixed(2)}]`
+        : `[STANDARD ROUTE — NO 407 TOLLS | ${resolvedDistanceKm}km/${resolvedDurationMin}min]`;
+
+    const combinedNotes = [
+      specialRequests?.trim() || null,
+      confirmedOfferId
+        ? `[Agreed Negotiated Offer ${confirmedOfferId}: $${breakdown.activeRideFare.toFixed(2)} CAD]`
+        : null,
+      routeTagSummary,
+    ]
+      .filter(Boolean)
+      .join(" | ");
+
     const dbClient = supabaseAdmin || supabase;
     const baseRow = {
       booking_ref: resolvedBookingRef,
@@ -211,47 +311,105 @@ export async function POST(req: Request) {
       ),
       luggage_count: Number(luggage) || 2,
       flight_number: flightNumber || null,
-      special_requests: confirmedOfferId
-        ? `${specialRequests ? `${specialRequests} | ` : ""}[Agreed Negotiated Offer ${confirmedOfferId}: $${breakdown.activeRideFare.toFixed(2)} CAD]`
-        : specialRequests || null,
-      trip_distance_km: resolvedDistanceKm,
-      trip_duration_min: resolvedDurationMin,
+      special_requests: combinedNotes || null,
+      trip_distance_km:
+        resolvedRouteType === "express_407" && expressDistanceKm
+          ? expressDistanceKm
+          : resolvedDistanceKm,
+      trip_duration_min:
+        resolvedRouteType === "express_407" && expressDurationMin
+          ? expressDurationMin
+          : resolvedDurationMin,
       base_fare: breakdown.activeRideFare,
       tax_amount: breakdown.hstTax,
       tip_amount: breakdown.tipAmount,
       total_fare: breakdown.finalPayableTotal,
       payment_method: resolvedPaymentMethod,
-      payment_status: "Pending Verification",
-      booking_status: "Pending",
+      payment_status: resolvedPaymentStatus,
+      booking_status: resolvedBookingStatus,
       policy_agreed: true,
     };
 
+    const fullExtendedRow = {
+      ...baseRow,
+      offer_id: confirmedOfferId,
+      is_negotiated: breakdown.isNegotiated,
+      agreed_fare: breakdown.activeRideFare,
+      airport_fee: breakdown.airportFee,
+      discount_amount: breakdown.couponDiscountAmount,
+      route_type: resolvedRouteType,
+      standard_distance_km: resolvedDistanceKm,
+      standard_duration_min: resolvedDurationMin,
+      express_distance_km: expressDistanceKm,
+      express_duration_min: expressDurationMin,
+      estimated_time_savings_min: timeSavingsMin,
+      standard_ride_fare: breakdown.standardFare,
+      toll_estimate: breakdown.expressTollAmount,
+      toll_status: tollStatus,
+      toll_provider: tollProvider,
+      toll_rate_version: tollRateVersion,
+      quote_created_at: quoteCreatedAt,
+      customer_approval_status: customerApprovalStatus,
+      final_approved_price: isPendingTollConfirm ? null : breakdown.finalPayableTotal,
+    };
+
     let insertedData = null;
-    const extendedInsert = await dbClient
+    const fullInsert = await dbClient
       .from("bookings")
-      .insert({
-        ...baseRow,
-        offer_id: confirmedOfferId,
-        is_negotiated: breakdown.isNegotiated,
-        agreed_fare: breakdown.activeRideFare,
-        airport_fee: breakdown.airportFee,
-        discount_amount: breakdown.couponDiscountAmount,
-      })
+      .insert(fullExtendedRow)
       .select()
       .single();
 
-    if (!extendedInsert.error) {
-      insertedData = extendedInsert.data;
+    if (!fullInsert.error) {
+      insertedData = fullInsert.data;
     } else {
-      const fallbackInsert = await dbClient.from("bookings").insert(baseRow).select().single();
-      if (!fallbackInsert.error) {
-        insertedData = fallbackInsert.data;
+      const legacyExtendedInsert = await dbClient
+        .from("bookings")
+        .insert({
+          ...baseRow,
+          offer_id: confirmedOfferId,
+          is_negotiated: breakdown.isNegotiated,
+          agreed_fare: breakdown.activeRideFare,
+          airport_fee: breakdown.airportFee,
+          discount_amount: breakdown.couponDiscountAmount,
+        })
+        .select()
+        .single();
+
+      if (!legacyExtendedInsert.error) {
+        insertedData = legacyExtendedInsert.data;
       } else {
-        console.error("Supabase insert error:", fallbackInsert.error);
+        const fallbackInsert = await dbClient
+          .from("bookings")
+          .insert(baseRow)
+          .select()
+          .single();
+        if (!fallbackInsert.error) {
+          insertedData = fallbackInsert.data;
+        } else {
+          console.error("Supabase insert error:", fallbackInsert.error);
+        }
       }
     }
 
-    // Dispatch Email, Formspree & WhatsApp notifications with authoritative server-locked fare
+    // Record Express 407 booking into Toll Reconciliation ledger for Admin estimated-vs-actual tracking
+    if (resolvedRouteType === "express_407") {
+      await upsertTollReconciliation({
+        bookingId: resolvedBookingRef,
+        customerName: customerName || "Passenger",
+        routeSummary: `${pickup} → ${dropoff}`,
+        tripDate: `${date} ${time}`,
+        estimatedTollCad: breakdown.expressTollAmount ?? 0,
+        actualBilledTollCad: null,
+        provider: tollProvider || "manual_admin",
+        rateVersion: tollRateVersion,
+        notes: isPendingTollConfirm
+          ? "Pending admin toll verification & customer quote approval."
+          : `Auto-logged at booking (${resolvedVehicleCategory}).`,
+      }).catch(() => {});
+    }
+
+    // Dispatch Email, Formspree & WhatsApp notifications with full route & toll breakdown
     await notifyBookingCreated({
       bookingRef: resolvedBookingRef,
       customerName: customerName || "Passenger",
@@ -275,27 +433,48 @@ export async function POST(req: Request) {
       offerId: confirmedOfferId,
       isNegotiated: breakdown.isNegotiated,
       paymentMethod: resolvedPaymentMethod,
+      routeType: resolvedRouteType,
+      standardDistanceKm: resolvedDistanceKm,
+      standardDurationMin: resolvedDurationMin,
+      expressDistanceKm,
+      expressDurationMin,
+      timeSavingsMin,
+      expressTollAmount: breakdown.expressTollAmount,
+      tollPendingConfirmation: isPendingTollConfirm,
+      tollProvider,
+      tollRateVersion,
     });
 
     return NextResponse.json({
       success: true,
-      message: "Reservation securely recorded and submitted to executive dispatch.",
+      message: isPendingTollConfirm
+        ? "407 Express booking request submitted for admin toll verification. No upfront payment has been collected."
+        : "Reservation securely recorded and submitted to executive dispatch.",
       bookingRef: resolvedBookingRef,
-      booking: insertedData || null,
+      booking: insertedData || fullExtendedRow,
       fareBreakdown: breakdown,
       offerId: confirmedOfferId,
+      routeMetadata: {
+        routeType: resolvedRouteType,
+        standardDistanceKm: resolvedDistanceKm,
+        standardDurationMin: resolvedDurationMin,
+        expressDistanceKm,
+        expressDurationMin,
+        timeSavingsMin,
+        tollEstimateCad: breakdown.expressTollAmount,
+        tollStatus,
+        tollProvider,
+        tollRateVersion,
+        quoteCreatedAt,
+        customerApprovalStatus,
+        finalApprovedPrice: isPendingTollConfirm ? null : breakdown.finalPayableTotal,
+      },
     });
   } catch (error: unknown) {
     console.error("Booking API error:", error);
     const message =
       error instanceof Error ? error.message : "Failed to process booking submission.";
-    return NextResponse.json(
-      {
-        success: false,
-        error: message,
-      },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }
 
@@ -321,7 +500,15 @@ export async function GET() {
 export async function PATCH(req: Request) {
   try {
     const body = await req.json();
-    const { bookingRef, bookingStatus, paymentStatus } = body;
+    const {
+      bookingRef,
+      bookingStatus,
+      paymentStatus,
+      action,
+      verifiedTollCad,
+      overrideReason,
+      passcode,
+    } = body;
 
     if (!bookingRef) {
       return NextResponse.json(
@@ -330,13 +517,137 @@ export async function PATCH(req: Request) {
       );
     }
 
+    const dbClient = supabaseAdmin || supabase;
+
+    // Admin Manual Toll Verification / Revised Quote Workflow (Section 9 & 10)
+    // Never silently override an approved customer quote; require reason & notify customer for approval!
+    if (action === "approve_manual_toll") {
+      if (!isAuthorizedAdminPasscode(passcode)) {
+        return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+      }
+      const tollNum = Number(verifiedTollCad);
+      const reasonStr = typeof overrideReason === "string" ? overrideReason.trim() : "";
+      if (!Number.isFinite(tollNum) || tollNum < 0) {
+        return NextResponse.json(
+          { success: false, error: "Valid verified toll amount in CAD is required." },
+          { status: 400 }
+        );
+      }
+      if (reasonStr.length < 3) {
+        return NextResponse.json(
+          { success: false, error: "An audit reason is required for manual toll verification or overrides." },
+          { status: 400 }
+        );
+      }
+
+      const { data: existing, error: fetchErr } = await dbClient
+        .from("bookings")
+        .select("*")
+        .eq("booking_ref", bookingRef)
+        .single();
+
+      if (fetchErr || !existing) {
+        return NextResponse.json(
+          { success: false, error: "Booking not found." },
+          { status: 404 }
+        );
+      }
+
+      const existingBase = Number(existing.base_fare || 0);
+      const existingTax = Number(existing.tax_amount || 0);
+      const existingTip = Number(existing.tip_amount || 0);
+      const roundedToll = roundCurrency(tollNum);
+      const revisedTotal = roundCurrency(existingBase + existingTax + roundedToll + existingTip);
+
+      // Update booking — set explicit customer approval required before collecting revised payment!
+      const updatePayload: Record<string, unknown> = {
+        total_fare: revisedTotal,
+        booking_status: "Revised Quote Sent",
+        payment_status: "Awaiting Customer Approval",
+        special_requests: `${existing.special_requests ? `${existing.special_requests} | ` : ""}[ADMIN VERIFIED 407 TOLL: $${roundedToll.toFixed(2)} CAD • Revised Total: $${revisedTotal.toFixed(2)} CAD • Reason: ${reasonStr}]`,
+        updated_at: new Date().toISOString(),
+      };
+
+      const extendedUpdate = await dbClient
+        .from("bookings")
+        .update({
+          ...updatePayload,
+          toll_estimate: roundedToll,
+          toll_status: "verified",
+          toll_provider: "manual_admin",
+          customer_approval_status: "Revised Quote Sent — Awaiting Customer Approval",
+          final_approved_price: revisedTotal,
+          toll_override_reason: reasonStr,
+        })
+        .eq("booking_ref", bookingRef)
+        .select()
+        .single();
+
+      let updatedRow = extendedUpdate.data;
+      if (extendedUpdate.error) {
+        const fallbackUpdate = await dbClient
+          .from("bookings")
+          .update(updatePayload)
+          .eq("booking_ref", bookingRef)
+          .select()
+          .single();
+        if (fallbackUpdate.error) {
+          return NextResponse.json(
+            { success: false, error: fallbackUpdate.error.message },
+            { status: 400 }
+          );
+        }
+        updatedRow = fallbackUpdate.data;
+      }
+
+      // Log into Toll Settings audit log & reconciliation ledger
+      await saveTollRouteSettings(
+        {},
+        {
+          adminIdentifier: "Royal 12 Admin",
+          action: `Manual 407 Toll Verified (${bookingRef})`,
+          targetId: bookingRef,
+          previousValue: String(existing.total_fare),
+          newValue: `Toll $${roundedToll.toFixed(2)} CAD -> Revised Total $${revisedTotal.toFixed(2)} CAD`,
+          reason: reasonStr,
+        }
+      ).catch(() => {});
+
+      await upsertTollReconciliation({
+        bookingId: bookingRef,
+        customerName: existing.customer_name || "Passenger",
+        routeSummary: `${existing.pickup_address} → ${existing.dropoff_address}`,
+        tripDate: `${existing.pickup_date} ${existing.pickup_time}`,
+        estimatedTollCad: roundedToll,
+        actualBilledTollCad: null,
+        provider: "manual_admin",
+        rateVersion: "Admin Verified",
+        notes: reasonStr,
+      }).catch(() => {});
+
+      // Notify customer with the revised quote for explicit approval prior to payment
+      if (existing.customer_email) {
+        await sendEmailNotification({
+          to: existing.customer_email,
+          subject: `Revised 407 Express Quote Ready for Approval — ${bookingRef}`,
+          text: `Hello ${existing.customer_name},\n\nDispatch has verified the Highway 407 ETR toll for booking ${bookingRef}:\n- Standard Ride Fare: $${existingBase.toFixed(2)} CAD\n- Ontario HST: $${existingTax.toFixed(2)} CAD\n- Verified 407 ETR Toll: $${roundedToll.toFixed(2)} CAD\n- Revised Total Payable: $${revisedTotal.toFixed(2)} CAD\n\nPlease reply to this email or call +1 (437) 214-9283 to approve this revised quote before any payment is collected.\n\nReason / Note: ${reasonStr}`,
+          html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #d4af63;border-radius:12px;overflow:hidden;"><div style="background:#060b14;color:#f5a623;padding:20px 24px;"><h2 style="margin:0;">Revised 407 Express Quote — ${bookingRef}</h2></div><div style="padding:20px 24px;font-size:14px;color:#1e293b;"><p>Hello ${existing.customer_name},</p><p>Our dispatch team has verified the Highway 407 ETR toll for your trip. Please review and approve this revised quote prior to payment:</p><ul><li><strong>Standard Ride Fare:</strong> $${existingBase.toFixed(2)} CAD</li><li><strong>Ontario HST:</strong> $${existingTax.toFixed(2)} CAD</li><li><strong>Verified 407 ETR Toll:</strong> $${roundedToll.toFixed(2)} CAD</li><li><strong>Revised Total Payable:</strong> <strong>$${revisedTotal.toFixed(2)} CAD</strong></li></ul><p>Reply to confirm your approval, or call 24/7 dispatch at +1 (437) 214-9283.</p></div></div>`,
+        }).catch(() => {});
+      }
+
+      return NextResponse.json({
+        success: true,
+        message: `Verified 407 toll ($${roundedToll.toFixed(2)} CAD) recorded and revised quote sent for customer approval.`,
+        booking: updatedRow,
+      });
+    }
+
     const updates: Record<string, unknown> = {
       updated_at: new Date().toISOString(),
     };
     if (bookingStatus) updates.booking_status = bookingStatus;
     if (paymentStatus) updates.payment_status = paymentStatus;
 
-    const dbClient = supabaseAdmin || supabase;
     const { data, error } = await dbClient
       .from("bookings")
       .update(updates)
@@ -351,12 +662,12 @@ export async function PATCH(req: Request) {
 
     return NextResponse.json({
       success: true,
-      message: `Reservation ${bookingRef} status updated successfully.`,
+      message: `Booking ${bookingRef} updated successfully.`,
       booking: data,
     });
   } catch (error: unknown) {
-    console.error("Booking PATCH error:", error);
-    const message = error instanceof Error ? error.message : "Failed to update booking status.";
+    console.error("PATCH bookings error:", error);
+    const message = error instanceof Error ? error.message : "Failed to update booking.";
     return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }

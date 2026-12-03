@@ -143,10 +143,13 @@ export interface StandardFareCalculation {
   standardFare: number;
 }
 
+export type RouteOptionType = "standard" | "express_407";
+
 export interface FareBreakdown {
   currency: "CAD";
+  routeType: RouteOptionType;
   standardFare: number;
-  activeRideFare: number; // standardFare OR accepted/negotiated agreedFare
+  activeRideFare: number; // standardFare OR accepted/negotiated agreedFare (NEVER reduced by 407 time savings)
   isNegotiated: boolean;
   couponCode: string | null;
   couponAllowed: boolean;
@@ -154,6 +157,9 @@ export interface FareBreakdown {
   couponCappedByTariff: boolean;
   airportFee: number;
   isAirportRoute: boolean;
+  expressTollAmount: number | null; // null when toll is pending confirmation (NEVER $0 when unknown)
+  tollPendingConfirmation: boolean;
+  expressFareBeforeTax: number | null; // standardFare + verifiedTollEstimate (exact pre-tax express total)
   tollsNotice: string;
   taxableSubtotal: number;
   hstRate: number;
@@ -337,20 +343,26 @@ export function calculateFareBreakdown(params: {
   dropoff?: string;
   config?: PricingConfig;
   vehicleCategory?: VehicleCategory;
+  routeType?: RouteOptionType;
+  expressTollAmount?: number | null;
+  tollPendingConfirmation?: boolean;
 }): FareBreakdown {
   const config = params.config || DEFAULT_PRICING_CONFIG;
   const rates = getCategoryPricingRates(params.vehicleCategory || "Black SUV", config);
+  const routeType: RouteOptionType = params.routeType === "express_407" ? "express_407" : "standard";
   const standardFare = roundCurrency(Math.max(rates.legalMinimumTariff, params.standardFare));
   const isNegotiated =
     typeof params.agreedNegotiatedFare === "number" &&
     Number.isFinite(params.agreedNegotiatedFare) &&
     params.agreedNegotiatedFare > 0;
 
+  // CRITICAL BUSINESS RULE: Standard ride fare is NEVER reduced because 407 Express saves time.
   const activeRideFare = isNegotiated
     ? roundCurrency(Math.max(rates.legalMinimumTariff, params.agreedNegotiatedFare!))
     : standardFare;
 
   // Check coupon validity & stacking policy (no automatic discount!)
+  // Coupons apply ONLY to activeRideFare — NEVER to pass-through Highway 407 ETR tolls.
   const normalizedCode = params.couponCode ? params.couponCode.trim().toUpperCase() : "";
   const matchedCoupon = normalizedCode ? VALID_COUPONS[normalizedCode] : undefined;
   const couponAllowed = Boolean(matchedCoupon) && (!isNegotiated || config.allowCouponsOnNegotiatedFares);
@@ -373,12 +385,34 @@ export function calculateFareBreakdown(params: {
   const isAirportRoute = detectAirportRoute(params.pickup || "", params.dropoff || "");
   const airportFee = isAirportRoute && config.airportPickupFee > 0 ? roundCurrency(config.airportPickupFee) : 0;
 
-  // Ontario 13% HST calculated ONCE on taxable subtotal (never double-taxed)
+  // Express 407 ETR pass-through toll (Ontario road tolls are HST-exempt; never reduced by coupons)
+  const tollPendingConfirmation =
+    routeType === "express_407" &&
+    (Boolean(params.tollPendingConfirmation) ||
+      typeof params.expressTollAmount !== "number" ||
+      !Number.isFinite(params.expressTollAmount) ||
+      params.expressTollAmount <= 0);
+
+  const expressTollAmount: number | null =
+    routeType === "express_407"
+      ? tollPendingConfirmation
+        ? null
+        : roundCurrency(params.expressTollAmount!)
+      : 0;
+
+  const expressFareBeforeTax: number | null =
+    routeType === "express_407"
+      ? expressTollAmount !== null
+        ? roundCurrency(activeRideFare + expressTollAmount)
+        : null
+      : activeRideFare;
+
+  // Ontario 13% HST calculated ONCE on taxable ride subtotal (existing tax rules preserved; road tolls HST-exempt)
   const taxableSubtotal = roundCurrency(discountedRideFare + airportFee);
   const hstTax = roundCurrency(taxableSubtotal * config.hstRate);
   const subtotalWithTax = roundCurrency(taxableSubtotal + hstTax);
 
-  // Optional Gratuity (default $0.00; calculated cleanly on pre-tip subtotal or custom CAD)
+  // Optional Gratuity (default $0.00; calculated cleanly on ride taxable subtotal or custom CAD)
   let tipAmount = 0;
   if (params.tipOption === "custom") {
     const parsed = Number(params.customTipAmount || 0);
@@ -388,10 +422,21 @@ export function calculateFareBreakdown(params: {
     tipAmount = Number.isFinite(pct) && pct > 0 ? roundCurrency((taxableSubtotal * pct) / 100) : 0;
   }
 
-  const finalPayableTotal = roundCurrency(subtotalWithTax + tipAmount);
+  const passThroughToll = routeType === "express_407" && expressTollAmount !== null ? expressTollAmount : 0;
+  const finalPayableTotal = roundCurrency(subtotalWithTax + passThroughToll + tipAmount);
+
+  const tollsNotice =
+    routeType === "express_407"
+      ? tollPendingConfirmation
+        ? "407 Express Route — Toll price pending confirmation. Final quote will be confirmed prior to payment."
+        : `Estimated Highway 407 ETR toll ($${passThroughToll.toFixed(2)} CAD pass-through, HST-exempt) included in route total.`
+      : isAirportRoute
+        ? "Standard route verified without Highway 407 ETR tolls. Optional 407 Express available where faster."
+        : "Standard route selected. Optional Highway 407 ETR express toll routes are displayed separately when faster.";
 
   return {
     currency: "CAD",
+    routeType,
     standardFare,
     activeRideFare,
     isNegotiated,
@@ -401,9 +446,10 @@ export function calculateFareBreakdown(params: {
     couponCappedByTariff,
     airportFee,
     isAirportRoute,
-    tollsNotice: isAirportRoute
-      ? "Highway 407 ETR tolls (if requested) & applicable GTAA airport terminal staging fees are disclosed prior to confirmation."
-      : "Optional Highway 407 ETR tolls (if requested by passenger) are disclosed separately.",
+    expressTollAmount,
+    tollPendingConfirmation,
+    expressFareBeforeTax,
+    tollsNotice,
     taxableSubtotal,
     hstRate: config.hstRate,
     hstTax,

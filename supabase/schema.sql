@@ -335,3 +335,80 @@ DROP TRIGGER IF EXISTS set_custom_vehicle_requests_updated_at ON public.custom_v
 CREATE TRIGGER set_custom_vehicle_requests_updated_at
     BEFORE UPDATE ON public.custom_vehicle_requests
     FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
+
+-- ------------------------------------------------------------------------------
+-- 11. SMART 407 EXPRESS ROUTING & AUTOMATIC TOLL PRICING EXTENSIONS
+-- ------------------------------------------------------------------------------
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS route_type VARCHAR(32) DEFAULT 'standard';
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS standard_distance_km NUMERIC(8, 2);
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS standard_duration_min INTEGER;
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS express_distance_km NUMERIC(8, 2);
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS express_duration_min INTEGER;
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS estimated_time_savings_min INTEGER DEFAULT 0;
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS standard_ride_fare NUMERIC(10, 2);
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS toll_estimate NUMERIC(10, 2);
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS toll_status VARCHAR(40) DEFAULT 'no_407_etr';
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS toll_provider VARCHAR(64);
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS toll_rate_version VARCHAR(64);
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS quote_created_at TIMESTAMPTZ;
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS customer_approval_status VARCHAR(64) DEFAULT 'Approved';
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS final_approved_price NUMERIC(10, 2);
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS toll_override_reason TEXT;
+
+CREATE TABLE IF NOT EXISTS public.toll_route_settings (
+    id VARCHAR(64) PRIMARY KEY DEFAULT 'default',
+    settings_json JSONB NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
+);
+
+ALTER TABLE public.toll_route_settings ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Service role full access on toll_route_settings" ON public.toll_route_settings;
+CREATE POLICY "Service role full access on toll_route_settings"
+    ON public.toll_route_settings
+    FOR ALL
+    USING (auth.jwt()->>'role' = 'service_role');
+
+CREATE TABLE IF NOT EXISTS public.toll_provider_error_logs (
+    id VARCHAR(64) PRIMARY KEY,
+    provider VARCHAR(64) NOT NULL,
+    message TEXT NOT NULL,
+    status_code INTEGER,
+    origin TEXT,
+    destination TEXT,
+    created_at TIMESTAMPTZ DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_toll_provider_errors_created ON public.toll_provider_error_logs(created_at DESC);
+ALTER TABLE public.toll_provider_error_logs ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Service role full access on toll_provider_error_logs" ON public.toll_provider_error_logs;
+CREATE POLICY "Service role full access on toll_provider_error_logs"
+    ON public.toll_provider_error_logs
+    FOR ALL
+    USING (auth.jwt()->>'role' = 'service_role');
+
+CREATE TABLE IF NOT EXISTS public.toll_reconciliations (
+    id VARCHAR(64) PRIMARY KEY,
+    booking_id VARCHAR(64) NOT NULL,
+    customer_name VARCHAR(255),
+    route_summary TEXT,
+    trip_date VARCHAR(50),
+    estimated_toll_cad NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
+    actual_billed_toll_cad NUMERIC(10, 2),
+    variance_cad NUMERIC(10, 2),
+    provider VARCHAR(64),
+    rate_version VARCHAR(64),
+    status VARCHAR(40) NOT NULL DEFAULT 'Pending Actuals',
+    notes TEXT,
+    updated_at TIMESTAMPTZ DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_toll_reconciliations_booking ON public.toll_reconciliations(booking_id);
+ALTER TABLE public.toll_reconciliations ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Service role full access on toll_reconciliations" ON public.toll_reconciliations;
+CREATE POLICY "Service role full access on toll_reconciliations"
+    ON public.toll_reconciliations
+    FOR ALL
+    USING (auth.jwt()->>'role' = 'service_role');

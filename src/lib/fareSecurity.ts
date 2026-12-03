@@ -28,9 +28,33 @@ export function isAuthorizedAdminPasscode(passcode?: string | null): boolean {
 export interface SignedRouteQuotePayload {
   origin: string;
   destination: string;
-  distanceKm: number;
-  durationMin: number;
-  standardFare: number;
+  vehicleCategory?: "Black SUV" | "Black";
+  distanceKm: number; // Standard route distance (preserved for fare calculation)
+  durationMin: number; // Standard route duration (preserved for fare calculation)
+  standardFare: number; // Standard route fare for requested vehicleCategory
+  standardFareByCategory?: {
+    "Black SUV": number;
+    Black: number;
+  };
+  hasExpressOption?: boolean;
+  expressDistanceKm?: number | null;
+  expressDurationMin?: number | null;
+  timeSavingsMin?: number;
+  expressTollByCategory?: {
+    "Black SUV": {
+      estimatedTollCad: number | null;
+      status: "verified" | "no_407_etr" | "pending_confirmation";
+      provider: string;
+      rateVersion: string | null;
+    };
+    Black: {
+      estimatedTollCad: number | null;
+      status: "verified" | "no_407_etr" | "pending_confirmation";
+      provider: string;
+      rateVersion: string | null;
+    };
+  };
+  quoteCreatedAt?: string;
   issuedAt: number;
 }
 

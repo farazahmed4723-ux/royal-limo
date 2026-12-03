@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -8,7 +8,6 @@ import {
   Clock,
   MapPin,
   ArrowRight,
-  Navigation,
   Calendar,
   Car,
   Phone,
@@ -18,6 +17,7 @@ import {
 import { motion } from "framer-motion";
 import { BookingData } from "./BookingWidget";
 import FirstRidePromoBanner from "./FirstRidePromoBanner";
+import AddressAutocompleteInput, { SelectedPlacePayload } from "./AddressAutocompleteInput";
 
 interface HeroSectionProps {
   onFindRide?: (data: BookingData) => void;
@@ -44,56 +44,12 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
   // Quick Booking Bar State
   const [pickup, setPickup] = useState("");
   const [dropoff, setDropoff] = useState("");
+  const [pickupMeta, setPickupMeta] = useState<SelectedPlacePayload | null>(null);
+  const [dropoffMeta, setDropoffMeta] = useState<SelectedPlacePayload | null>(null);
   const [date, setDate] = useState("");
   const [time, setTime] = useState("12:00");
   const [vehicle, setVehicle] = useState("Black SUV");
   const [isLocating, setIsLocating] = useState(false);
-  const [activeInput, setActiveInput] = useState<"pickup" | "dropoff" | null>(null);
-  const bookingBarRef = useRef<HTMLDivElement>(null);
-
-  // Close dropdown when clicking outside the booking bar
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (bookingBarRef.current && !bookingBarRef.current.contains(event.target as Node)) {
-        setActiveInput(null);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  // Live Google Places autocomplete suggestions
-  const [liveSuggestions, setLiveSuggestions] = useState<
-    Array<{ placeId: string; mainText: string; secondaryText: string; fullText: string }>
-  >([]);
-
-  // Query live Google Places Autocomplete API
-  useEffect(() => {
-    const query = activeInput === "pickup" ? pickup : activeInput === "dropoff" ? dropoff : "";
-    if (!query || query.length < 2) {
-      const clearTimer = setTimeout(() => setLiveSuggestions([]), 0);
-      return () => clearTimeout(clearTimer);
-    }
-
-    const timer = setTimeout(() => {
-      fetch("/api/places/autocomplete", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ input: query }),
-      })
-        .then((res) => res.json())
-        .then((data) => {
-          if (data.suggestions && data.suggestions.length > 0) {
-            setLiveSuggestions(data.suggestions);
-          } else {
-            setLiveSuggestions([]);
-          }
-        })
-        .catch((err) => console.error("Autocomplete error:", err));
-    }, 250);
-
-    return () => clearTimeout(timer);
-  }, [pickup, dropoff, activeInput]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -107,21 +63,13 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
   // Vehicle highlight in Hero Showcase
   const heroFleetLabel = "Black SUV • Black";
 
-  // Popular GTA shortcuts
-  const popularLocations = [
-    "Toronto Pearson International Airport (YYZ), Terminal 1",
-    "Toronto Pearson International Airport (YYZ), Terminal 3",
-    "Billy Bishop Toronto City Airport (YTZ)",
-    "Downtown Toronto Financial District (Bay St)",
-    "The Ritz-Carlton, Wellington St W, Toronto, ON",
-    "Fairmont Royal York, Front St W, Toronto, ON",
-    "Square One Shopping Centre, Mississauga, ON",
-  ];
-
   const handleSwap = () => {
     const temp = pickup;
+    const tempMeta = pickupMeta;
     setPickup(dropoff);
+    setPickupMeta(dropoffMeta);
     setDropoff(temp);
+    setDropoffMeta(tempMeta);
   };
 
   const handleGetLocation = (type: "pickup" | "dropoff") => {
@@ -132,23 +80,30 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
     setIsLocating(true);
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
+        const coordsObj = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         try {
           const res = await fetch(
             `/api/places/reverse-geocode?lat=${pos.coords.latitude}&lng=${pos.coords.longitude}`
           );
           const data = await res.json();
-          if (data.address) {
-            if (type === "pickup") setPickup(data.address);
-            else setDropoff(data.address);
+          const addr =
+            data.address || `GPS (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`;
+          if (type === "pickup") {
+            setPickup(addr);
+            setPickupMeta({ address: addr, ...coordsObj });
           } else {
-            const fallback = `GPS (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`;
-            if (type === "pickup") setPickup(fallback);
-            else setDropoff(fallback);
+            setDropoff(addr);
+            setDropoffMeta({ address: addr, ...coordsObj });
           }
         } catch {
           const fallback = `GPS (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`;
-          if (type === "pickup") setPickup(fallback);
-          else setDropoff(fallback);
+          if (type === "pickup") {
+            setPickup(fallback);
+            setPickupMeta({ address: fallback, ...coordsObj });
+          } else {
+            setDropoff(fallback);
+            setDropoffMeta({ address: fallback, ...coordsObj });
+          }
         } finally {
           setIsLocating(false);
         }
@@ -171,6 +126,16 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
     const bookingPayload: BookingData = {
       pickup,
       dropoff,
+      pickupPlaceId: pickupMeta?.placeId,
+      dropoffPlaceId: dropoffMeta?.placeId,
+      pickupLatLng:
+        typeof pickupMeta?.lat === "number" && typeof pickupMeta?.lng === "number"
+          ? { lat: pickupMeta.lat, lng: pickupMeta.lng }
+          : undefined,
+      dropoffLatLng:
+        typeof dropoffMeta?.lat === "number" && typeof dropoffMeta?.lng === "number"
+          ? { lat: dropoffMeta.lat, lng: dropoffMeta.lng }
+          : undefined,
       date,
       time,
       vehicle,
@@ -188,7 +153,7 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
   };
 
   return (
-    <section id="hero-section" className="relative min-h-[90vh] lg:min-h-screen pt-28 sm:pt-32 lg:pt-36 pb-8 lg:pb-8 overflow-hidden flex flex-col justify-between">
+    <section id="hero-section" className="relative min-h-[90vh] lg:min-h-screen pt-28 sm:pt-32 lg:pt-36 pb-8 lg:pb-8 overflow-x-clip flex flex-col justify-between">
       {/* 4K Background Master: Suburban (Right) & Private Jet (Left) on Airport Runway */}
       <div className="absolute inset-0 z-0">
         <Image
@@ -350,7 +315,6 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
       <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full" id="booking-bar">
         {/* Horizontal Crystal Booking Console */}
         <motion.div
-          ref={bookingBarRef}
           id="hero-booking-console"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -364,82 +328,25 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-[#F5A623] mb-1">
                   Pickup Location
                 </label>
-                <div className="relative flex items-center">
-                  <MapPin className="absolute left-3 w-4 h-4 text-[#F5A623] pointer-events-none" />
-                  <input
-                    type="text"
-                    value={pickup}
-                    onChange={(e) => setPickup(e.target.value)}
-                    onFocus={() => setActiveInput("pickup")}
-                    placeholder="Airport, Hotel, or Address"
-                    required
-                    className="booking-input w-full bg-[#0A1628] border border-[#F5A623]/25 focus:border-[#F5A623] rounded-xl pl-9 pr-20 py-2 text-xs sm:text-sm text-[#F8FAFC] placeholder-[#64748B] focus:outline-none focus:ring-1 focus:ring-[#F5A623] transition-all"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handleGetLocation("pickup")}
-                    disabled={isLocating}
-                    className="booking-gps-btn absolute right-2 text-[10px] text-[#F5A623] hover:text-[#FFC04D] flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#06101E]/70 border border-[#F5A623]/20 cursor-pointer"
-                    title="Use GPS"
-                  >
-                    <Navigation className="w-2.5 h-2.5" />
-                    <span className="hidden sm:inline">GPS</span>
-                  </button>
-                </div>
-
-                {/* Pickup Dropdown: Google Places & Popular Spots */}
-                {activeInput === "pickup" && (
-                  pickup.length >= 2 && liveSuggestions.length > 0 ? (
-                    <div className="booking-dropdown-menu absolute top-full left-0 right-0 z-30 mt-1 rounded-xl shadow-2xl p-2 max-h-56 overflow-y-auto border">
-                      <div className="dropdown-header text-[10px] uppercase tracking-wider px-2 py-1 font-semibold">
-                        Google Places Results
-                      </div>
-                      {liveSuggestions.map((sug) => (
-                        <button
-                          key={sug.placeId || sug.fullText}
-                          type="button"
-                          onClick={() => {
-                            setPickup(sug.fullText || sug.mainText);
-                            setActiveInput(null);
-                          }}
-                          className="dropdown-item w-full min-w-0 text-left text-xs px-2.5 py-2 rounded-lg transition-colors flex items-start gap-2 cursor-pointer"
-                        >
-                          <MapPin className="dropdown-item-icon w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
-                          <div className="flex flex-col min-w-0 text-left">
-                            <span className="dropdown-item-text font-medium leading-snug break-words">
-                              {sug.mainText || sug.fullText}
-                            </span>
-                            {sug.secondaryText && (
-                              <span className="dropdown-item-subtext text-[11px] leading-snug break-words">
-                                {sug.secondaryText}
-                              </span>
-                            )}
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  ) : !pickup ? (
-                    <div className="booking-dropdown-menu absolute top-full left-0 right-0 z-30 mt-1 rounded-xl shadow-2xl p-2 max-h-56 overflow-y-auto border">
-                      <div className="dropdown-header text-[10px] uppercase tracking-wider px-2 py-1 font-semibold">
-                        Popular GTA Pickup Spots
-                      </div>
-                      {popularLocations.map((loc) => (
-                        <button
-                          key={loc}
-                          type="button"
-                          onClick={() => {
-                            setPickup(loc);
-                            setActiveInput(null);
-                          }}
-                          className="dropdown-item w-full min-w-0 text-left text-xs px-2.5 py-2 rounded-lg transition-colors flex items-start gap-2 cursor-pointer"
-                        >
-                          <MapPin className="dropdown-item-icon w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
-                          <span className="dropdown-item-text leading-snug break-words min-w-0">{loc}</span>
-                        </button>
-                      ))}
-                    </div>
-                  ) : null
-                )}
+                <AddressAutocompleteInput
+                  value={pickup}
+                  onChangeText={(val) => {
+                    setPickup(val);
+                    setPickupMeta(null);
+                  }}
+                  onSelectPlace={(place) => {
+                    setPickup(place.address);
+                    setPickupMeta(place);
+                  }}
+                  placeholder="Airport, Hotel, or Address"
+                  required
+                  iconColorClassName="text-[#F5A623]"
+                  showGpsButton
+                  isLocating={isLocating}
+                  onRequestGps={() => handleGetLocation("pickup")}
+                  inputClassName="booking-input w-full bg-[#0A1628] border border-[#F5A623]/25 focus:border-[#F5A623] rounded-xl pl-9 pr-14 py-2 text-xs sm:text-sm text-[#F8FAFC] placeholder-[#64748B] focus:outline-none focus:ring-1 focus:ring-[#F5A623] transition-all"
+                  ariaLabel="Pickup Location"
+                />
               </div>
 
               {/* Swap Button (between pickup and dropoff on desktop) */}
@@ -459,82 +366,25 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-[#F5A623] mb-1">
                   Drop Location
                 </label>
-                <div className="relative flex items-center">
-                  <MapPin className="absolute left-3 w-4 h-4 text-[#F5A623] pointer-events-none" />
-                  <input
-                    type="text"
-                    value={dropoff}
-                    onChange={(e) => setDropoff(e.target.value)}
-                    onFocus={() => setActiveInput("dropoff")}
-                    placeholder="Airport, Hotel, or Destination"
-                    required
-                    className="booking-input w-full bg-[#0A1628] border border-[#F5A623]/25 focus:border-[#F5A623] rounded-xl pl-9 pr-20 py-2 text-xs sm:text-sm text-[#F8FAFC] placeholder-[#64748B] focus:outline-none focus:ring-1 focus:ring-[#F5A623] transition-all"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handleGetLocation("dropoff")}
-                    disabled={isLocating}
-                    className="booking-gps-btn absolute right-2 text-[10px] text-[#F5A623] hover:text-[#FFC04D] flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#06101E]/70 border border-[#F5A623]/20 cursor-pointer"
-                    title="Use GPS"
-                  >
-                    <Navigation className="w-2.5 h-2.5" />
-                    <span className="hidden sm:inline">GPS</span>
-                  </button>
-                </div>
-
-                {/* Dropoff Dropdown: Google Places & Popular Spots */}
-                {activeInput === "dropoff" && (
-                  dropoff.length >= 2 && liveSuggestions.length > 0 ? (
-                    <div className="booking-dropdown-menu absolute top-full left-0 right-0 z-30 mt-1 rounded-xl shadow-2xl p-2 max-h-56 overflow-y-auto border">
-                      <div className="dropdown-header text-[10px] uppercase tracking-wider px-2 py-1 font-semibold">
-                        Google Places Results
-                      </div>
-                      {liveSuggestions.map((sug) => (
-                        <button
-                          key={sug.placeId || sug.fullText}
-                          type="button"
-                          onClick={() => {
-                            setDropoff(sug.fullText || sug.mainText);
-                            setActiveInput(null);
-                          }}
-                          className="dropdown-item w-full min-w-0 text-left text-xs px-2.5 py-2 rounded-lg transition-colors flex items-start gap-2 cursor-pointer"
-                        >
-                          <MapPin className="dropdown-item-icon w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
-                          <div className="flex flex-col min-w-0 text-left">
-                            <span className="dropdown-item-text font-medium leading-snug break-words">
-                              {sug.mainText || sug.fullText}
-                            </span>
-                            {sug.secondaryText && (
-                              <span className="dropdown-item-subtext text-[11px] leading-snug break-words">
-                                {sug.secondaryText}
-                              </span>
-                            )}
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  ) : !dropoff ? (
-                    <div className="booking-dropdown-menu absolute top-full left-0 right-0 z-30 mt-1 rounded-xl shadow-2xl p-2 max-h-56 overflow-y-auto border">
-                      <div className="dropdown-header text-[10px] uppercase tracking-wider px-2 py-1 font-semibold">
-                        Popular GTA Destinations
-                      </div>
-                      {popularLocations.map((loc) => (
-                        <button
-                          key={loc}
-                          type="button"
-                          onClick={() => {
-                            setDropoff(loc);
-                            setActiveInput(null);
-                          }}
-                          className="dropdown-item w-full min-w-0 text-left text-xs px-2.5 py-2 rounded-lg transition-colors flex items-start gap-2 cursor-pointer"
-                        >
-                          <MapPin className="dropdown-item-icon w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
-                          <span className="dropdown-item-text leading-snug break-words min-w-0">{loc}</span>
-                        </button>
-                      ))}
-                    </div>
-                  ) : null
-                )}
+                <AddressAutocompleteInput
+                  value={dropoff}
+                  onChangeText={(val) => {
+                    setDropoff(val);
+                    setDropoffMeta(null);
+                  }}
+                  onSelectPlace={(place) => {
+                    setDropoff(place.address);
+                    setDropoffMeta(place);
+                  }}
+                  placeholder="Airport, Hotel, or Destination"
+                  required
+                  iconColorClassName="text-[#F5A623]"
+                  showGpsButton
+                  isLocating={isLocating}
+                  onRequestGps={() => handleGetLocation("dropoff")}
+                  inputClassName="booking-input w-full bg-[#0A1628] border border-[#F5A623]/25 focus:border-[#F5A623] rounded-xl pl-9 pr-14 py-2 text-xs sm:text-sm text-[#F8FAFC] placeholder-[#64748B] focus:outline-none focus:ring-1 focus:ring-[#F5A623] transition-all"
+                  ariaLabel="Drop Location"
+                />
               </div>
 
               {/* 3. Action Submit Button (lg:col-span-3) */}
