@@ -410,7 +410,7 @@ export async function POST(req: Request) {
     }
 
     // Dispatch Email, Formspree & WhatsApp notifications with full route & toll breakdown
-    await notifyBookingCreated({
+    const notificationStatus = await notifyBookingCreated({
       bookingRef: resolvedBookingRef,
       customerName: customerName || "Passenger",
       customerEmail: customerEmail || "",
@@ -454,6 +454,7 @@ export async function POST(req: Request) {
       booking: insertedData || fullExtendedRow,
       fareBreakdown: breakdown,
       offerId: confirmedOfferId,
+      notificationStatus,
       routeMetadata: {
         routeType: resolvedRouteType,
         standardDistanceKm: resolvedDistanceKm,

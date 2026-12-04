@@ -159,14 +159,24 @@ export async function sendEmailNotification(options: {
 export const FORMSPREE_ENDPOINT = "https://formspree.io/f/myewalgy";
 
 export async function sendFormspree(formData: Record<string, string>): Promise<{ ok: boolean; error?: string }> {
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://royaltwelvelimo.com").replace(/\/+$/, "");
+  const normalizedPayload: Record<string, string> = {
+    ...formData,
+    name: formData.name || formData.customerName || "Royal 12 Customer",
+    email: formData.email || formData.customerEmail || DEFAULT_OWNER_EMAIL,
+    _replyto: formData._replyto || formData.email || formData.customerEmail || DEFAULT_OWNER_EMAIL,
+  };
+
   try {
     const res = await fetch(FORMSPREE_ENDPOINT, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
+        Origin: siteUrl,
+        Referer: `${siteUrl}/`,
       },
-      body: JSON.stringify(formData),
+      body: JSON.stringify(normalizedPayload),
     });
 
     if (!res.ok) {
@@ -348,34 +358,39 @@ export async function notifyBookingCreated(data: BookingNotificationPayload) {
     </div>
   `;
 
+  const formspreePromise = sendFormspree({
+    name: data.customerName,
+    email: data.customerEmail || ownerEmail,
+    _replyto: data.customerEmail || ownerEmail,
+    phone: data.customerPhone,
+    bookingRef: data.bookingRef,
+    pickup: data.pickup,
+    dropoff: data.dropoff,
+    schedule: `${data.date} at ${data.time} (America/Toronto)`,
+    vehicle: data.vehicle,
+    routeOption: routeDisplayLabel,
+    passengers: String(data.passengers ?? 1),
+    luggage: String(data.luggage ?? 1),
+    flightNumber: data.flightNumber || "N/A",
+    fareAmount: formattedFare,
+    paymentMethod: data.paymentMethod,
+    specialRequests: data.specialRequests || "None",
+    message: ownerWaText,
+    _subject: `New Limo Booking ${data.bookingRef} — ${data.customerName} (${formattedFare})`,
+  });
+
+  const ownerEmailPromise = sendEmailNotification({
+    to: ownerEmail,
+    replyTo: data.customerEmail,
+    subject: `New Limo Booking ${data.bookingRef} — ${data.customerName} (${formattedFare})`,
+    text: ownerWaText,
+    html: ownerEmailHtml,
+  });
+
   const tasks: Promise<unknown>[] = [
-    // 1. Formspree guaranteed delivery
-    sendFormspree({
-      type: "BOOKING_RESERVATION",
-      bookingRef: data.bookingRef,
-      customerName: data.customerName,
-      customerPhone: data.customerPhone,
-      customerEmail: data.customerEmail,
-      pickup: data.pickup,
-      dropoff: data.dropoff,
-      schedule: `${data.date} at ${data.time}`,
-      vehicle: data.vehicle,
-      passengers: String(data.passengers ?? 1),
-      luggage: String(data.luggage ?? 1),
-      flightNumber: data.flightNumber || "N/A",
-      fareAmount: formattedFare,
-      paymentMethod: data.paymentMethod,
-      specialRequests: data.specialRequests || "None",
-      _subject: `New Limo Booking ${data.bookingRef} — ${data.customerName} (${formattedFare})`,
-    }),
+    formspreePromise,
     sendWhatsAppMessage(ownerWhatsapp, ownerWaText),
-    sendEmailNotification({
-      to: ownerEmail,
-      replyTo: data.customerEmail,
-      subject: `New Limo Booking ${data.bookingRef} — ${data.customerName} (${formattedFare})`,
-      text: ownerWaText,
-      html: ownerEmailHtml,
-    }),
+    ownerEmailPromise,
   ];
 
   if (data.customerPhone) {
@@ -393,7 +408,16 @@ export async function notifyBookingCreated(data: BookingNotificationPayload) {
     );
   }
 
-  return Promise.allSettled(tasks);
+  await Promise.allSettled(tasks);
+  const [fsRes, emailRes] = await Promise.all([
+    formspreePromise.catch(() => ({ ok: false })),
+    ownerEmailPromise.catch(() => ({ ok: false })),
+  ]);
+
+  return {
+    formspreeDelivered: Boolean(fsRes?.ok),
+    ownerEmailDelivered: Boolean(emailRes?.ok),
+  };
 }
 
 export async function notifyQuoteRequested(data: {

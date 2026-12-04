@@ -832,7 +832,7 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
 
     try {
       const generatedRef = "R12-" + Math.floor(100000 + Math.random() * 900000);
-      const res = await fetch("/api/bookings", {
+      const res = await fetch("/api/bookings/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -889,34 +889,44 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
           }
         }
 
-        // Also dispatch directly to Formspree for client-side delivery guarantee
-        fetch("https://formspree.io/f/myewalgy", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          },
-          body: JSON.stringify({
-            type: "CONFIRMED_BOOKING_RESERVATION",
-            bookingRef: data.bookingRef || generatedRef,
-            fareType: isOfferLocked && activeOffer ? `Negotiated Offer (${activeOffer.id})` : `Standard ${vehicle} Fare`,
-            customerName,
-            customerEmail,
-            customerPhone,
-            pickup,
-            dropoff,
-            date,
-            time,
-            vehicle,
-            passengers: String(passengers),
-            luggage: String(luggage),
-            flightNumber: flightNumber || "N/A",
-            fareTotal: `$${authoritativeTotal.toFixed(2)} CAD`,
-            paymentMethod,
-            specialRequests: specialRequests || "None",
-            _subject: `New Confirmed Booking ${data.bookingRef || generatedRef} - ${customerName} ($${authoritativeTotal.toFixed(2)} CAD)`,
-          }),
-        }).catch((err) => console.warn("Formspree client reservation dispatch:", err));
+        // Client-side Formspree fallback ONLY if server-side Formspree did not already deliver (prevents duplicate spam flags)
+        if (!data.notificationStatus?.formspreeDelivered) {
+          const refId = data.bookingRef || generatedRef;
+          const routeSummary =
+            effectiveRouteType === "express_407"
+              ? fareBreakdown.tollPendingConfirmation
+                ? "407 Express Route (Toll pending admin confirmation)"
+                : `407 Express Route (Est. Toll $${Number(fareBreakdown.expressTollAmount || 0).toFixed(2)} CAD)`
+              : "Standard Route (No 407 Tolls)";
+
+          await fetch("https://formspree.io/f/myewalgy", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Accept: "application/json",
+            },
+            body: JSON.stringify({
+              name: customerName,
+              email: customerEmail,
+              _replyto: customerEmail,
+              phone: customerPhone,
+              bookingRef: refId,
+              pickup,
+              dropoff,
+              schedule: `${date} at ${time} (America/Toronto)`,
+              vehicle,
+              routeOption: routeSummary,
+              passengers: String(passengers),
+              luggage: String(luggage),
+              flightNumber: flightNumber || "N/A",
+              fareTotal: `$${authoritativeTotal.toFixed(2)} CAD`,
+              paymentMethod,
+              specialRequests: specialRequests || "None",
+              message: `Booking ${refId} | ${customerName} (${customerPhone}) | ${pickup} -> ${dropoff} | ${date} ${time} | ${vehicle} | ${routeSummary} | Total: $${authoritativeTotal.toFixed(2)} CAD (${paymentMethod})`,
+              _subject: `New Confirmed Booking ${refId} - ${customerName} ($${authoritativeTotal.toFixed(2)} CAD)`,
+            }),
+          }).catch((err) => console.warn("Formspree client fallback dispatch:", err));
+        }
 
         setBookingRef(data.bookingRef || generatedRef);
         setStep(4);
