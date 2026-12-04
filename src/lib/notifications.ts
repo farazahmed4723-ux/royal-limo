@@ -364,27 +364,8 @@ export async function notifyBookingCreated(data: BookingNotificationPayload) {
     </div>
   `;
 
-  const formspreePromise = sendFormspree({
-    name: data.customerName,
-    email: data.customerEmail || ownerEmail,
-    _replyto: data.customerEmail || ownerEmail,
-    phone: data.customerPhone,
-    bookingRef: data.bookingRef,
-    pickup: data.pickup,
-    dropoff: data.dropoff,
-    schedule: `${data.date} at ${data.time} (America/Toronto)`,
-    vehicle: data.vehicle,
-    routeOption: routeDisplayLabel,
-    passengers: String(data.passengers ?? 1),
-    luggage: String(data.luggage ?? 1),
-    flightNumber: data.flightNumber || "N/A",
-    fareAmount: formattedFare,
-    paymentMethod: data.paymentMethod,
-    specialRequests: data.specialRequests || "None",
-    message: ownerWaText,
-    _subject: `New Limo Booking ${data.bookingRef} — ${data.customerName} (${formattedFare})`,
-  });
-
+  // Note: Formspree is dispatched directly from the customer's browser (real residential IP)
+  // with clean standard fields so Formspree's spam filter never quarantines AWS/Vercel server IPs.
   const ownerEmailPromise = sendEmailNotification({
     to: ownerEmail,
     replyTo: data.customerEmail,
@@ -394,7 +375,6 @@ export async function notifyBookingCreated(data: BookingNotificationPayload) {
   });
 
   const tasks: Promise<unknown>[] = [
-    formspreePromise,
     sendWhatsAppMessage(ownerWhatsapp, ownerWaText),
     ownerEmailPromise,
   ];
@@ -415,13 +395,10 @@ export async function notifyBookingCreated(data: BookingNotificationPayload) {
   }
 
   await Promise.allSettled(tasks);
-  const [fsRes, emailRes] = await Promise.all([
-    formspreePromise.catch(() => ({ ok: false })),
-    ownerEmailPromise.catch(() => ({ ok: false })),
-  ]);
+  const emailRes = await ownerEmailPromise.catch(() => ({ ok: false }));
 
   return {
-    formspreeDelivered: Boolean(fsRes?.ok),
+    formspreeDelivered: false,
     ownerEmailDelivered: Boolean(emailRes?.ok),
   };
 }
@@ -470,24 +447,6 @@ export async function notifyQuoteRequested(data: {
   ].join("\n");
 
   return Promise.allSettled([
-    // 1. Formspree guaranteed delivery
-    sendFormspree({
-      type: "QUOTE_REQUEST",
-      quoteId: data.quoteId,
-      name: data.name,
-      phone: data.phone,
-      email: data.email,
-      pickup: data.pickup,
-      dropoff: data.dropoff,
-      dateTime: `${data.date || "Flexible"} ${data.time || ""}`,
-      vehicle: data.vehicle || "Chevrolet Suburban Premier",
-      passengers: String(data.passengers || 1),
-      luggage: String(data.luggage || 1),
-      flightNumber: data.flightNumber || "N/A",
-      serviceName: data.serviceName || "Chauffeur Service",
-      notes: data.notes || "None",
-      _subject: `New Quote Request ${data.quoteId} — ${data.name}`,
-    }),
     sendWhatsAppMessage(ownerWhatsapp, ownerWaText),
     sendWhatsAppMessage(data.phone, customerWaText),
     sendEmailNotification({
@@ -529,19 +488,9 @@ export async function notifyContactInquiry(data: {
   ].join("\n");
 
   return Promise.allSettled([
-    // 1. Formspree — guaranteed delivery (no credentials needed)
-    sendFormspree({
-      name: data.name,
-      email: data.email,
-      _replyto: data.email,
-      phone: data.phone || "N/A",
-      serviceType: data.serviceType || "General Inquiry",
-      message: `${data.message}\n\nOpen Admin Portal: ${ADMIN_PORTAL_URL}`,
-      _subject: `New Inquiry from ${data.name} — Open Royal 12 Admin Portal`,
-    }),
-    // 2. WhatsApp via Twilio
+    // 1. WhatsApp via Twilio
     sendWhatsAppMessage(ownerWhatsapp, ownerText),
-    // 3. Gmail / Resend email
+    // 2. Gmail / Resend email
     sendEmailNotification({
       to: ownerEmail,
       replyTo: data.email,

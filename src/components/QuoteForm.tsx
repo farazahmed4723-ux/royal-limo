@@ -59,16 +59,39 @@ export default function QuoteForm({
         throw new Error(data.error || "Failed to submit quote request.");
       }
 
-      // Also ensure Formspree direct dispatch delivery
-      fetch("https://formspree.io/f/myewalgy", {
+      // Direct browser Formspree submission with clean standard fields (avoids AWS IP spam quarantine)
+      const qId = data.quoteId || "Q-CONFIRMED";
+      const quoteMsg = [
+        `Quote Reference: ${qId}`,
+        `Service: ${defaultService}`,
+        `Customer Name: ${formData.name}`,
+        `Phone: ${formData.phone}`,
+        `Email: ${formData.email}`,
+        `Pickup: ${formData.pickup}`,
+        `Drop-off: ${formData.dropoff}`,
+        `Date & Time: ${formData.date} ${formData.time}`,
+        `Vehicle: ${formData.vehicle} (${formData.passengers} Pax, ${formData.luggage} Bags)`,
+        formData.flightNumber ? `Flight: ${formData.flightNumber}` : null,
+        formData.notes ? `Notes: ${formData.notes}` : null,
+        ``,
+        `Open Admin Portal: https://royaltwelvelimo.com/admin`,
+      ]
+        .filter((l) => l !== null)
+        .join("\n");
+
+      await fetch("https://formspree.io/f/myewalgy", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
         },
         body: JSON.stringify({
-          ...payload,
-          _subject: `New Flat-Rate Quote Request from ${formData.name} (${data.quoteId || "Quote"})`,
+          name: formData.name,
+          email: formData.email,
+          _replyto: formData.email,
+          phone: formData.phone,
+          _subject: `New Flat-Rate Quote Request from ${formData.name} (${qId})`,
+          message: quoteMsg,
         }),
       }).catch((e) => console.warn("Formspree direct notice:", e));
 

@@ -889,16 +889,36 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
           }
         }
 
-        // Client-side Formspree fallback ONLY if server-side Formspree did not already deliver (prevents duplicate spam flags)
-        if (!data.notificationStatus?.formspreeDelivered) {
-          const refId = data.bookingRef || generatedRef;
-          const routeSummary =
-            effectiveRouteType === "express_407"
-              ? fareBreakdown.tollPendingConfirmation
-                ? "407 Express Route (Toll pending admin confirmation)"
-                : `407 Express Route (Est. Toll $${Number(fareBreakdown.expressTollAmount || 0).toFixed(2)} CAD)`
-              : "Standard Route (No 407 Tolls)";
+        // Direct browser Formspree submission (real residential IP + clean standard fields so Formspree delivers straight to Inbox!)
+        const refId = data.bookingRef || generatedRef;
+        const routeSummary =
+          effectiveRouteType === "express_407"
+            ? fareBreakdown.tollPendingConfirmation
+              ? "407 Express Route (Toll pending admin confirmation)"
+              : `407 Express Route (Est. Toll $${Number(fareBreakdown.expressTollAmount || 0).toFixed(2)} CAD)`
+            : "Standard Route (No 407 Tolls)";
 
+        const formattedMessage = [
+          `Booking Reference: ${refId}`,
+          `Customer Name: ${customerName}`,
+          `Customer Phone: ${customerPhone}`,
+          `Customer Email: ${customerEmail}`,
+          `Pickup: ${pickup}`,
+          `Drop-off: ${dropoff}`,
+          `Date & Time: ${date} at ${time} (America/Toronto)`,
+          `Vehicle: ${vehicle}`,
+          `Route Option: ${routeSummary}`,
+          `Passengers: ${passengers} | Luggage: ${luggage}`,
+          flightNumber ? `Flight Number: ${flightNumber}` : null,
+          `Total Quoted: $${authoritativeTotal.toFixed(2)} CAD (${paymentMethod})`,
+          specialRequests ? `Special Requests: ${specialRequests}` : null,
+          ``,
+          `Open Admin Portal: https://royaltwelvelimo.com/admin`,
+        ]
+          .filter((line) => line !== null)
+          .join("\n");
+
+        try {
           await fetch("https://formspree.io/f/myewalgy", {
             method: "POST",
             headers: {
@@ -910,22 +930,12 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
               email: customerEmail,
               _replyto: customerEmail,
               phone: customerPhone,
-              bookingRef: refId,
-              pickup,
-              dropoff,
-              schedule: `${date} at ${time} (America/Toronto)`,
-              vehicle,
-              routeOption: routeSummary,
-              passengers: String(passengers),
-              luggage: String(luggage),
-              flightNumber: flightNumber || "N/A",
-              fareTotal: `$${authoritativeTotal.toFixed(2)} CAD`,
-              paymentMethod,
-              specialRequests: specialRequests || "None",
-              message: `Booking ${refId} | ${customerName} (${customerPhone}) | ${pickup} -> ${dropoff} | ${date} ${time} | ${vehicle} | ${routeSummary} | Total: $${authoritativeTotal.toFixed(2)} CAD (${paymentMethod})`,
               _subject: `New Confirmed Booking ${refId} - ${customerName} ($${authoritativeTotal.toFixed(2)} CAD)`,
+              message: formattedMessage,
             }),
-          }).catch((err) => console.warn("Formspree client fallback dispatch:", err));
+          });
+        } catch (err) {
+          console.warn("Formspree client dispatch notice:", err);
         }
 
         setBookingRef(data.bookingRef || generatedRef);
