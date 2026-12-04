@@ -750,3 +750,144 @@ export async function notifyCustomVehicleRequestUpdated(data: CustomVehicleReque
   }
   return Promise.allSettled(tasks);
 }
+
+export interface BookingStatusEmailData {
+  bookingRef: string;
+  bookingStatus: string;
+  customerName: string;
+  customerEmail?: string | null;
+  customerPhone?: string | null;
+  pickup: string;
+  dropoff: string;
+  date: string;
+  time: string;
+  vehicle: string;
+  totalFare: number;
+  paymentMethod?: string | null;
+  paymentStatus?: string | null;
+  flightNumber?: string | null;
+}
+
+export async function notifyBookingStatusChanged(
+  data: BookingStatusEmailData
+): Promise<{ customerEmailSent: boolean; customerEmailError?: string }> {
+  const ownerEmail = process.env.OWNER_EMAIL || DEFAULT_OWNER_EMAIL;
+  const status = String(data.bookingStatus || "").trim();
+
+  if (!["Confirmed", "Declined", "Completed"].includes(status)) {
+    return { customerEmailSent: false };
+  }
+
+  const fareDisplay = `$${Number(data.totalFare || 0).toFixed(2)} CAD`;
+  let subject = `Booking Update (${data.bookingRef}) — Royal Twelve Limo`;
+  let badgeText = status.toUpperCase();
+  let badgeBg = "#d4af63";
+  let headline = `Booking Update: ${data.bookingRef}`;
+  let leadParagraph = "";
+  let reminderBox = "";
+
+  if (status === "Confirmed") {
+    subject = `Booking Confirmed (${data.bookingRef}) — Please Be Ready on Time | Royal Twelve Limo`;
+    badgeText = "CONFIRMED & APPROVED";
+    badgeBg = "#10b981";
+    headline = "Your Chauffeur Booking is Approved!";
+    leadParagraph = `Great news, ${data.customerName}! Your executive ride with Royal Twelve Limo has been officially approved and scheduled by dispatch. Please be ready at your pickup location on time.`;
+    reminderBox =
+      "Chauffeur Arrival Notice: Your professional chauffeur will arrive 10–15 minutes prior to your scheduled pickup time. For any last-minute changes, call 24/7 dispatch at +1 (437) 214-9283.";
+  } else if (status === "Declined") {
+    subject = `Booking Update (${data.bookingRef}) — Royal Twelve Limo`;
+    badgeText = "UNABLE TO CONFIRM";
+    badgeBg = "#f43f5e";
+    headline = "Reservation Could Not Be Confirmed";
+    leadParagraph = `Hello ${data.customerName}, unfortunately we are unable to confirm reservation ${data.bookingRef} for the requested time slot. Please call or message our 24/7 dispatch at +1 (437) 214-9283 so we can arrange an alternate pickup time or vehicle for you.`;
+    reminderBox =
+      "No payment has been collected for declined bookings. Reach out anytime at +1 (437) 214-9283 or royaltwelve.ca@gmail.com.";
+  } else {
+    subject = `Trip Completed & Receipt (${data.bookingRef}) — Royal Twelve Limo`;
+    badgeText = "TRIP COMPLETED";
+    badgeBg = "#3b82f6";
+    headline = "Thank You for Riding with Royal Twelve Limo";
+    leadParagraph = `Hello ${data.customerName}, your journey (${data.bookingRef}) has been marked as completed. Thank you for choosing Royal Twelve Limo — we look forward to serving you again soon!`;
+    reminderBox =
+      "Need another executive airport transfer or corporate chauffeur? Book anytime at royaltwelvelimo.com or call +1 (437) 214-9283.";
+  }
+
+  const textBody = [
+    `ROYAL TWELVE LIMO — ${badgeText}`,
+    ``,
+    leadParagraph,
+    ``,
+    `Booking Reference: ${data.bookingRef}`,
+    `Passenger: ${data.customerName}`,
+    `Pickup Date & Time: ${data.date} at ${data.time} (America/Toronto)`,
+    `Pickup Location: ${data.pickup}`,
+    `Drop-off Location: ${data.dropoff}`,
+    `Vehicle: ${data.vehicle}`,
+    data.flightNumber ? `Flight Number: ${data.flightNumber}` : null,
+    `Total Fare: ${fareDisplay}`,
+    `Payment Method: ${data.paymentMethod || "Interac e-Transfer"} (${data.paymentStatus || "Pending Verification"})`,
+    ``,
+    reminderBox,
+    ``,
+    `24/7 Dispatch: +1 (437) 214-9283 | royaltwelve.ca@gmail.com`,
+  ]
+    .filter((line) => line !== null)
+    .join("\n");
+
+  const htmlBody = `
+    <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 620px; margin: 0 auto; background: #060b14; color: #f8fafc; border: 1px solid #d4af63; border-radius: 14px; overflow: hidden;">
+      <div style="background: linear-gradient(135deg, #0b1120 0%, #111827 100%); padding: 26px 24px; border-bottom: 1px solid rgba(212,175,99,0.35); text-align: center;">
+        <div style="display: inline-block; padding: 5px 14px; border-radius: 999px; background: ${badgeBg}; color: #ffffff; font-size: 11px; font-weight: 800; letter-spacing: 1.4px; margin-bottom: 12px;">
+          ${escapeHtml(badgeText)}
+        </div>
+        <h2 style="margin: 0; color: #f3e5ab; font-size: 22px; font-weight: 700;">${escapeHtml(headline)}</h2>
+        <p style="margin: 6px 0 0; color: #94a3b8; font-size: 12px; letter-spacing: 0.6px;">ROYAL TWELVE LIMO • MISSISSAUGA &amp; GTA • REF ${escapeHtml(data.bookingRef)}</p>
+      </div>
+      <div style="padding: 24px; background: #ffffff; color: #0f172a; font-size: 14px; line-height: 1.6;">
+        <p style="margin-top: 0;">${escapeHtml(leadParagraph)}</p>
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; margin: 18px 0;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+            <tr><td style="padding: 5px 0; color: #64748b; width: 38%;">Booking Reference:</td><td style="padding: 5px 0; font-weight: 700; color: #0f172a;">${escapeHtml(data.bookingRef)}</td></tr>
+            <tr><td style="padding: 5px 0; color: #64748b;">Schedule:</td><td style="padding: 5px 0; font-weight: 700; color: #0f172a;">${escapeHtml(data.date)} at ${escapeHtml(data.time)}</td></tr>
+            <tr><td style="padding: 5px 0; color: #64748b;">Pickup:</td><td style="padding: 5px 0; color: #0f172a;">${escapeHtml(data.pickup)}</td></tr>
+            <tr><td style="padding: 5px 0; color: #64748b;">Drop-off:</td><td style="padding: 5px 0; color: #0f172a;">${escapeHtml(data.dropoff)}</td></tr>
+            <tr><td style="padding: 5px 0; color: #64748b;">Vehicle:</td><td style="padding: 5px 0; font-weight: 600; color: #0f172a;">${escapeHtml(data.vehicle)}</td></tr>
+            ${data.flightNumber ? `<tr><td style="padding: 5px 0; color: #64748b;">Flight:</td><td style="padding: 5px 0; color: #0f172a;">${escapeHtml(data.flightNumber)}</td></tr>` : ""}
+            <tr><td style="padding: 5px 0; color: #64748b;">Total Fare:</td><td style="padding: 5px 0; font-weight: 800; color: #b45309;">${escapeHtml(fareDisplay)}</td></tr>
+            <tr><td style="padding: 5px 0; color: #64748b;">Payment:</td><td style="padding: 5px 0; color: #0f172a;">${escapeHtml(data.paymentMethod || "Interac e-Transfer")} (${escapeHtml(data.paymentStatus || "Pending Verification")})</td></tr>
+          </table>
+        </div>
+        <div style="background: #fffbeb; border-left: 4px solid #d4af63; padding: 12px 14px; border-radius: 6px; font-size: 13px; color: #78350f;">
+          ${escapeHtml(reminderBox)}
+        </div>
+        <p style="margin: 20px 0 0; font-size: 12px; color: #64748b; text-align: center;">
+          Royal Twelve Limo • 24/7 Executive Dispatch: <strong>+1 (437) 214-9283</strong> • royaltwelve.ca@gmail.com
+        </p>
+      </div>
+    </div>
+  `;
+
+  let customerEmailSent = false;
+  let customerEmailError: string | undefined;
+
+  if (data.customerEmail?.trim()) {
+    const res = await sendEmailNotification({
+      to: data.customerEmail.trim(),
+      replyTo: ownerEmail,
+      subject,
+      text: textBody,
+      html: htmlBody,
+    });
+    customerEmailSent = res.ok;
+    customerEmailError = res.error;
+  }
+
+  if (data.customerPhone?.trim()) {
+    await sendWhatsAppMessage(
+      data.customerPhone.trim(),
+      `🚘 *Royal Twelve Limo — ${badgeText}*\nRef: ${data.bookingRef}\n${leadParagraph}\n📅 ${data.date} at ${data.time}\n📍 ${data.pickup} → ${data.dropoff}\n📞 24/7 Dispatch: +1 (437) 214-9283`
+    ).catch(() => {});
+  }
+
+  return { customerEmailSent, customerEmailError };
+}

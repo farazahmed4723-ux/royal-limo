@@ -174,6 +174,11 @@ export default function AdminDashboardPage() {
     pendingRevenue: 0,
   });
   const [showStatsModal, setShowStatsModal] = useState(false);
+  const [statusToast, setStatusToast] = useState<{
+    booking: BookingRecord;
+    newStatus: string;
+    emailSent: boolean;
+  } | null>(null);
 
   const [bookings, setBookings] = useState<BookingRecord[]>([
     {
@@ -559,19 +564,28 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // Status updates with permanent live Supabase synchronization
+  // Status updates with permanent live Supabase synchronization + automatic customer email
   const handleUpdateBookingStatus = async (id: string, newStatus: BookingRecord["bookingStatus"]) => {
+    const targetBooking = bookings.find((b) => b.id === id);
     setBookings((prev) =>
       prev.map((b) => (b.id === id ? { ...b, bookingStatus: newStatus } : b))
     );
     setUpdatingId(id);
 
     try {
-      await fetch("/api/bookings", {
+      const res = await fetch("/api/bookings/", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ bookingRef: id, bookingStatus: newStatus }),
       });
+      const data = await res.json().catch(() => null);
+      if (targetBooking && ["Confirmed", "Declined", "Completed"].includes(newStatus)) {
+        setStatusToast({
+          booking: { ...targetBooking, bookingStatus: newStatus },
+          newStatus,
+          emailSent: Boolean(data?.customerNotified),
+        });
+      }
     } catch (err) {
       console.error("Failed to update status on server:", err);
     } finally {
@@ -591,7 +605,7 @@ export default function AdminDashboardPage() {
     setUpdatingId(id);
 
     try {
-      await fetch("/api/bookings", {
+      await fetch("/api/bookings/", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ bookingRef: id, paymentStatus: nextStatus }),
@@ -842,6 +856,77 @@ export default function AdminDashboardPage() {
             </button>
           </div>
         </div>
+
+        {/* Automatic Customer Notification Status Banner */}
+        {statusToast && (() => {
+          const b = statusToast.booking;
+          const cleanPhone = (b.phone || "").replace(/\D/g, "");
+          const waDigits = cleanPhone.length === 10 ? `1${cleanPhone}` : cleanPhone;
+          const msgText =
+            statusToast.newStatus === "Confirmed"
+              ? `Hello ${b.customerName}, your Royal Twelve Limo booking (${b.id}) is CONFIRMED for ${b.date} at ${b.time}. Pickup: ${b.pickup} -> Drop-off: ${b.dropoff}. Total: $${b.fareAmount.toFixed(2)} CAD. Please be ready on time — your chauffeur will arrive 10-15 min early. Dispatch: +1 (437) 214-9283.`
+              : statusToast.newStatus === "Declined"
+                ? `Hello ${b.customerName}, unfortunately we could not confirm booking ${b.id} for ${b.date} at ${b.time}. Please call +1 (437) 214-9283 to reschedule.`
+                : `Hello ${b.customerName}, thank you for riding with Royal Twelve Limo (Ref: ${b.id}). We look forward to serving you again!`;
+          const waUrl = waDigits ? `https://wa.me/${waDigits}?text=${encodeURIComponent(msgText)}` : null;
+          const mailSubject =
+            statusToast.newStatus === "Confirmed"
+              ? `Booking Confirmed (${b.id}) - Royal Twelve Limo`
+              : `Booking Update (${b.id}) - Royal Twelve Limo`;
+          const mailUrl = b.email
+            ? `mailto:${encodeURIComponent(b.email)}?subject=${encodeURIComponent(mailSubject)}&body=${encodeURIComponent(msgText)}`
+            : null;
+
+          return (
+            <div
+              className={`mt-6 p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs ${
+                statusToast.emailSent
+                  ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-400"
+                  : "bg-amber-500/10 border-amber-500/40 text-amber-300"
+              }`}
+            >
+              <div className="space-y-0.5">
+                <div className="font-bold text-sm text-[var(--text-primary)]">
+                  {statusToast.emailSent
+                    ? `Booking ${b.id} ${statusToast.newStatus} — Automatic Email Sent!`
+                    : `Booking ${b.id} Marked as ${statusToast.newStatus}`}
+                </div>
+                <p className="text-[11px] text-[var(--text-secondary)]">
+                  {statusToast.emailSent
+                    ? `Confirmation email automatically sent to ${b.email}.`
+                    : `Auto-email needs RESEND_API_KEY (or GMAIL_APP_PASSWORD) in Vercel. Until added, tap below to send ${b.customerName} an instant ready-made message:`}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
+                {waUrl && (
+                  <a
+                    href={waUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 hover:bg-emerald-500 hover:text-black transition-colors"
+                  >
+                    WhatsApp Customer
+                  </a>
+                )}
+                {mailUrl && (
+                  <a
+                    href={mailUrl}
+                    className="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-blue-500/20 text-blue-400 border border-blue-500/40 hover:bg-blue-500 hover:text-white transition-colors"
+                  >
+                    Email Customer
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setStatusToast(null)}
+                  className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Dashboard Stats Action Bar: Edit Stats / Reset to $0 */}
         <div className="mt-8 mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">

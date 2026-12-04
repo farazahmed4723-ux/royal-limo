@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { supabase, supabaseAdmin } from "@/lib/supabase";
-import { notifyBookingCreated, sendEmailNotification } from "@/lib/notifications";
+import {
+  notifyBookingCreated,
+  notifyBookingStatusChanged,
+  sendEmailNotification,
+} from "@/lib/notifications";
 import {
   getPricingConfig,
   getRideOfferById,
@@ -662,6 +666,17 @@ export async function PATCH(req: Request) {
       updates.total_fare = roundCurrency(parsedFare);
     }
 
+    // Check previous status so we only trigger customer approval/decline emails when status changes
+    let previousStatus: string | null = null;
+    if (bookingStatus) {
+      const { data: existingRow } = await dbClient
+        .from("bookings")
+        .select("booking_status")
+        .eq("booking_ref", bookingRef)
+        .single();
+      previousStatus = existingRow?.booking_status || null;
+    }
+
     const { data, error } = await dbClient
       .from("bookings")
       .update(updates)
@@ -674,10 +689,41 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ success: false, error: error.message }, { status: 400 });
     }
 
+    let customerNotified = false;
+    let notificationError: string | undefined;
+
+    if (
+      bookingStatus &&
+      bookingStatus !== previousStatus &&
+      ["Confirmed", "Declined", "Completed"].includes(bookingStatus) &&
+      data
+    ) {
+      const notifyRes = await notifyBookingStatusChanged({
+        bookingRef: data.booking_ref || bookingRef,
+        bookingStatus,
+        customerName: data.customer_name || "Valued Guest",
+        customerEmail: data.customer_email,
+        customerPhone: data.customer_phone,
+        pickup: data.pickup_address || "",
+        dropoff: data.dropoff_address || "",
+        date: data.pickup_date || "",
+        time: data.pickup_time || "",
+        vehicle: data.vehicle_model || "Black SUV",
+        totalFare: Number(data.total_fare || 0),
+        paymentMethod: data.payment_method,
+        paymentStatus: data.payment_status,
+        flightNumber: data.flight_number,
+      });
+      customerNotified = notifyRes.customerEmailSent;
+      notificationError = notifyRes.customerEmailError;
+    }
+
     return NextResponse.json({
       success: true,
       message: `Booking ${bookingRef} updated successfully.`,
       booking: data,
+      customerNotified,
+      notificationError,
     });
   } catch (error: unknown) {
     console.error("PATCH bookings error:", error);
