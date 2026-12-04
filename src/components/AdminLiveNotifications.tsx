@@ -1,11 +1,45 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Bell, BellRing, Volume2, VolumeX, X, ExternalLink, MessageSquare } from "lucide-react";
+import {
+  Bell,
+  BellRing,
+  Volume2,
+  VolumeX,
+  X,
+  ExternalLink,
+  MessageSquare,
+  Car,
+  Phone,
+  Mail,
+  MapPin,
+  Calendar,
+} from "lucide-react";
+
+export interface LiveAdminBookingSummary {
+  id: string;
+  customerName: string;
+  phone: string;
+  email: string;
+  pickup: string;
+  dropoff: string;
+  date: string;
+  time: string;
+  vehicle?: string;
+  passengers: number;
+  luggage: number;
+  fareAmount: number;
+  bookingStatus: string;
+  paymentMethod: string;
+  paymentStatus: string;
+  flightNumber?: string;
+  specialRequests?: string | null;
+}
 
 export interface LiveAdminAlert {
   id: string;
   kind: "booking" | "offer" | "vehicle_request" | "inquiry";
+  refId?: string;
   title: string;
   subtitle: string;
   timestamp: string;
@@ -14,11 +48,12 @@ export interface LiveAdminAlert {
 
 interface AdminLiveNotificationsProps {
   passcode: string;
-  bookingIds: string[];
+  bookings: LiveAdminBookingSummary[];
   offerIds: string[];
   vehicleRequestIds: string[];
   onRefreshAll: () => void;
   onJumpToTab: (tab: "bookings" | "offers" | "vehicle-requests") => void;
+  onFocusBooking?: (bookingRef: string) => void;
 }
 
 interface ContactInquiryItem {
@@ -33,12 +68,13 @@ interface ContactInquiryItem {
 
 function playLuxuryChime() {
   try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
     const now = ctx.currentTime;
 
-    // Crisp two-tone royal bell chime (A5 -> E6)
     const tones = [
       { freq: 880, start: 0, dur: 0.22 },
       { freq: 1318.5, start: 0.16, dur: 0.35 },
@@ -63,11 +99,12 @@ function playLuxuryChime() {
 
 export default function AdminLiveNotifications({
   passcode,
-  bookingIds,
+  bookings,
   offerIds,
   vehicleRequestIds,
   onRefreshAll,
   onJumpToTab,
+  onFocusBooking,
 }: AdminLiveNotificationsProps) {
   const [notifPermission, setNotifPermission] = useState<NotificationPermission | "ios_inapp">(() => {
     if (typeof window !== "undefined") {
@@ -86,6 +123,10 @@ export default function AdminLiveNotifications({
   const [panelOpen, setPanelOpen] = useState(false);
   const [activeToast, setActiveToast] = useState<LiveAdminAlert | null>(null);
 
+  // Detail modal states when clicking any booking or message inside Notifications
+  const [selectedBookingModal, setSelectedBookingModal] = useState<LiveAdminBookingSummary | null>(null);
+  const [selectedInquiryModal, setSelectedInquiryModal] = useState<ContactInquiryItem | null>(null);
+
   const bookingsInitRef = useRef(false);
   const offersInitRef = useRef(false);
   const reqsInitRef = useRef(false);
@@ -95,7 +136,35 @@ export default function AdminLiveNotifications({
   const knownReqIdsRef = useRef<Set<string>>(new Set());
   const knownInquiryIdsRef = useRef<Set<string>>(new Set());
 
-  // Update browser tab title when unread notifications exist
+  const openAlertItem = useCallback(
+    (alert: LiveAdminAlert) => {
+      setPanelOpen(false);
+      setActiveToast(null);
+      setUnreadCount(0);
+
+      if (alert.kind === "booking" && alert.refId) {
+        const matched = bookings.find((b) => b.id === alert.refId);
+        if (matched) {
+          setSelectedBookingModal(matched);
+        }
+        onJumpToTab("bookings");
+        if (onFocusBooking) onFocusBooking(alert.refId);
+        return;
+      }
+
+      if (alert.kind === "inquiry" && alert.refId) {
+        const matched = inquiries.find((q) => q.id === alert.refId);
+        if (matched) {
+          setSelectedInquiryModal(matched);
+          return;
+        }
+      }
+
+      onJumpToTab(alert.targetTab);
+    },
+    [bookings, inquiries, onJumpToTab, onFocusBooking]
+  );
+
   useEffect(() => {
     if (typeof document === "undefined") return;
     if (unreadCount > 0) {
@@ -124,25 +193,23 @@ export default function AdminLiveNotifications({
           });
           n.onclick = () => {
             window.focus();
-            onJumpToTab(alert.targetTab);
-            setUnreadCount(0);
+            openAlertItem(alert);
             n.close();
           };
         } catch {
-          // Non-fatal in restricted browsers
+          // Non-fatal
         }
       }
     },
-    [soundEnabled, onJumpToTab]
+    [soundEnabled, openAlertItem]
   );
 
-  // Sync baseline known IDs from parent props on first load (independent per resource)
   useEffect(() => {
-    if (!bookingsInitRef.current && bookingIds.length > 0) {
-      bookingIds.forEach((id) => knownBookingIdsRef.current.add(id));
+    if (!bookingsInitRef.current && bookings.length > 0) {
+      bookings.forEach((b) => knownBookingIdsRef.current.add(b.id));
       bookingsInitRef.current = true;
     }
-  }, [bookingIds]);
+  }, [bookings]);
 
   useEffect(() => {
     if (!offersInitRef.current && offerIds.length > 0) {
@@ -158,7 +225,7 @@ export default function AdminLiveNotifications({
     }
   }, [vehicleRequestIds]);
 
-  // Live 15-second background polling for new bookings, offers, vehicle requests & contact messages
+  // Live 15-second polling
   useEffect(() => {
     let active = true;
 
@@ -181,7 +248,7 @@ export default function AdminLiveNotifications({
 
         let somethingNew = false;
 
-        // 1. Check new Bookings
+        // 1. Bookings
         const liveBookings = Array.isArray(bRes?.bookings) ? bRes.bookings : [];
         if (bRes?.success) {
           if (!bookingsInitRef.current) {
@@ -198,6 +265,7 @@ export default function AdminLiveNotifications({
                 fireAlert({
                   id: `booking-${bid}`,
                   kind: "booking",
+                  refId: bid,
                   title: `New Booking ${bid}`,
                   subtitle: `${b.customer_name || "Passenger"} • ${b.pickup_address || ""} ($${Number(b.total_fare || 0).toFixed(2)} CAD)`,
                   timestamp: new Date().toISOString(),
@@ -208,7 +276,7 @@ export default function AdminLiveNotifications({
           }
         }
 
-        // 2. Check new Ride Offers
+        // 2. Ride Offers
         const liveOffers = Array.isArray(oRes?.offers) ? oRes.offers : [];
         if (oRes?.success) {
           if (!offersInitRef.current) {
@@ -222,6 +290,7 @@ export default function AdminLiveNotifications({
                 fireAlert({
                   id: `offer-${o.id}`,
                   kind: "offer",
+                  refId: o.id,
                   title: `New Ride Offer ${o.id}`,
                   subtitle: `${o.customerName} proposed $${Number(o.proposedFare || 0).toFixed(2)} CAD`,
                   timestamp: new Date().toISOString(),
@@ -232,7 +301,7 @@ export default function AdminLiveNotifications({
           }
         }
 
-        // 3. Check new Custom Vehicle Requests
+        // 3. Custom Vehicle Requests
         const liveReqs = Array.isArray(vRes?.requests) ? vRes.requests : [];
         if (vRes?.success) {
           if (!reqsInitRef.current) {
@@ -246,6 +315,7 @@ export default function AdminLiveNotifications({
                 fireAlert({
                   id: `vreq-${r.id}`,
                   kind: "vehicle_request",
+                  refId: r.id,
                   title: `New Vehicle Request ${r.id}`,
                   subtitle: `${r.customerName} requested ${r.preferredVehicle}`,
                   timestamp: new Date().toISOString(),
@@ -256,7 +326,7 @@ export default function AdminLiveNotifications({
           }
         }
 
-        // 4. Check new Contact Messages (seeded silently on first fetch so old inquiries never false-alert!)
+        // 4. Contact Messages (silently seeded on first load)
         const liveInq = Array.isArray(cRes?.inquiries) ? (cRes.inquiries as ContactInquiryItem[]) : [];
         if (cRes?.success) {
           setInquiries(liveInq);
@@ -270,6 +340,7 @@ export default function AdminLiveNotifications({
                 fireAlert({
                   id: `inq-${q.id}`,
                   kind: "inquiry",
+                  refId: q.id,
                   title: `New Message from ${q.name}`,
                   subtitle: `${q.service_type || "Inquiry"}: ${q.message.slice(0, 80)}`,
                   timestamp: q.created_at || new Date().toISOString(),
@@ -284,7 +355,7 @@ export default function AdminLiveNotifications({
           onRefreshAll();
         }
       } catch {
-        // non-fatal polling retry next tick
+        // non-fatal
       }
     };
 
@@ -308,15 +379,13 @@ export default function AdminLiveNotifications({
     setSoundEnabled(true);
 
     if (typeof window === "undefined" || !("Notification" in window)) {
-      // iOS Safari browser tabs block window.Notification unless added to Home Screen;
-      // cleanly activate live in-app banner + sound alerts without showing an error alert!
       setNotifPermission("ios_inapp");
       setActiveToast({
         id: `ios-ready-${Date.now()}`,
         kind: "booking",
         title: "Live Sound & Banner Alerts Active",
         subtitle:
-          "You will hear a bell chime & see instant alerts here. For iPhone lock-screen alerts, also watch your Formspree email or tap Safari Share → Add to Home Screen.",
+          "You will hear a bell chime & see instant alerts here. For iPhone lock-screen alerts, also watch your Gmail inbox.",
         timestamp: new Date().toISOString(),
         targetTab: "bookings",
       });
@@ -338,6 +407,10 @@ export default function AdminLiveNotifications({
   };
 
   const alertsActive = notifPermission === "granted" || inAppAlertsEnabled;
+  const recentPendingBookings = bookings
+    .filter((b) => b.bookingStatus === "Pending" || b.bookingStatus === "Pending Toll Review")
+    .slice(0, 5);
+  const badgeCount = unreadCount > 0 ? unreadCount : recentPendingBookings.length + inquiries.length;
 
   return (
     <>
@@ -348,7 +421,6 @@ export default function AdminLiveNotifications({
             type="button"
             onClick={() => void handleEnableBrowserNotifications()}
             className="px-2.5 sm:px-3 py-2 rounded-xl text-[11px] font-bold bg-[var(--accent-soft)] border border-[var(--accent-gold)]/50 text-[var(--accent-gold)] hover:bg-[var(--accent-gold)] hover:text-black flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-            title="Turn on instant popup & sound alerts when new bookings or messages arrive"
           >
             <BellRing className="w-3.5 h-3.5 animate-pulse" />
             <span>Enable Alerts</span>
@@ -358,9 +430,12 @@ export default function AdminLiveNotifications({
             type="button"
             onClick={() => setSoundEnabled((s) => !s)}
             className="px-2.5 py-2 rounded-xl bg-[var(--bg-card)] border border-emerald-500/40 text-emerald-400 hover:border-[var(--accent-gold)] flex items-center gap-1.5 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
-            title={soundEnabled ? "Live Alerts Active (Sound ON — click to mute)" : "Live Alerts Active (Muted — click to unmute)"}
           >
-            {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5 text-[var(--text-secondary)]" />}
+            {soundEnabled ? (
+              <Volume2 className="w-3.5 h-3.5" />
+            ) : (
+              <VolumeX className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+            )}
             <span>{soundEnabled ? "Alerts ON" : "Muted"}</span>
           </button>
         )}
@@ -372,55 +447,55 @@ export default function AdminLiveNotifications({
             setUnreadCount(0);
           }}
           className="relative p-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-gold)] transition-colors cursor-pointer"
-          title="Open Notification Center & Contact Messages"
+          title="Open Notification Center — Bookings & Messages"
         >
           <Bell className="w-4 h-4 text-[var(--accent-gold)]" />
-          {(unreadCount > 0 || inquiries.length > 0) && (
+          {badgeCount > 0 && (
             <span
               className={`absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold flex items-center justify-center ${
                 unreadCount > 0 ? "bg-rose-500 text-white animate-bounce" : "bg-[var(--accent-gold)] text-black"
               }`}
             >
-              {unreadCount > 0 ? unreadCount : inquiries.length}
+              {badgeCount > 99 ? "99+" : badgeCount}
             </span>
           )}
         </button>
 
-        {/* Dropdown Notification Center + Live Contact Messages */}
+        {/* Responsive Notification Center Dropdown */}
         {panelOpen && (
-          <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 z-50 rounded-2xl bg-[var(--bg-card)] border border-[var(--accent-gold)]/40 shadow-2xl p-4 space-y-3 text-left">
+          <div className="fixed inset-x-3 top-24 sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96 z-50 rounded-2xl bg-[var(--bg-card)] border border-[var(--accent-gold)]/45 shadow-2xl p-4 space-y-3 text-left max-h-[75vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
               <div className="flex items-center gap-2 text-xs font-bold text-[var(--accent-gold)]">
                 <BellRing className="w-4 h-4" />
-                <span>Live Dispatch Alerts &amp; Messages</span>
+                <span>Notifications &amp; Messages</span>
               </div>
               <button
                 type="button"
                 onClick={() => setPanelOpen(false)}
                 className="p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
+            {/* 1. Live Session Alerts */}
             {alerts.length > 0 && (
-              <div className="space-y-1.5 max-h-44 overflow-y-auto">
+              <div className="space-y-1.5">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
-                  Live Session Alerts
+                  Just Arrived
                 </div>
                 {alerts.map((a) => (
                   <button
                     key={a.id}
                     type="button"
-                    onClick={() => {
-                      onJumpToTab(a.targetTab);
-                      setPanelOpen(false);
-                    }}
-                    className="w-full text-left p-2.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--accent-gold)]/30 hover:border-[var(--accent-gold)] text-xs space-y-0.5 cursor-pointer"
+                    onClick={() => openAlertItem(a)}
+                    className="w-full text-left p-2.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--accent-gold)]/40 hover:border-[var(--accent-gold)] text-xs space-y-0.5 cursor-pointer transition-colors"
                   >
-                    <div className="font-bold text-[var(--text-primary)] flex items-center justify-between">
+                    <div className="font-bold text-[var(--text-primary)] flex items-center justify-between gap-2">
                       <span>{a.title}</span>
-                      <ExternalLink className="w-3 h-3 text-[var(--accent-gold)]" />
+                      <span className="text-[10px] text-[var(--accent-gold)] flex items-center gap-0.5">
+                        Open <ExternalLink className="w-3 h-3" />
+                      </span>
                     </div>
                     <div className="text-[11px] text-[var(--text-secondary)] truncate">{a.subtitle}</div>
                   </button>
@@ -428,32 +503,79 @@ export default function AdminLiveNotifications({
               </div>
             )}
 
-            <div className="space-y-1.5 max-h-56 overflow-y-auto">
+            {/* 2. Pending Bookings (Clickable -> Opens Full Booking Modal + Highlights in Table) */}
+            <div className="space-y-1.5">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--accent-gold)] flex items-center gap-1.5">
+                <Car className="w-3 h-3" />
+                <span>Pending Bookings ({recentPendingBookings.length}) — Tap to Open</span>
+              </div>
+              {recentPendingBookings.length === 0 ? (
+                <div className="p-2.5 rounded-xl bg-[var(--bg-secondary)] text-[11px] text-[var(--text-secondary)]">
+                  No pending bookings right now.
+                </div>
+              ) : (
+                recentPendingBookings.map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedBookingModal(b);
+                      setPanelOpen(false);
+                      onJumpToTab("bookings");
+                      if (onFocusBooking) onFocusBooking(b.id);
+                    }}
+                    className="w-full text-left p-2.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] text-[11px] space-y-0.5 cursor-pointer transition-colors"
+                  >
+                    <div className="flex items-center justify-between gap-2 font-bold text-[var(--text-primary)]">
+                      <span>
+                        {b.id} • {b.customerName}
+                      </span>
+                      <span className="text-[var(--accent-gold)]">${b.fareAmount.toFixed(2)}</span>
+                    </div>
+                    <div className="text-[10px] text-[var(--text-secondary)] truncate">
+                      {b.pickup} → {b.dropoff}
+                    </div>
+                    <div className="text-[10px] text-amber-400 flex items-center justify-between">
+                      <span>
+                        {b.date} at {b.time} ({b.vehicle || "Black SUV"})
+                      </span>
+                      <span className="underline">View Details →</span>
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+
+            {/* 3. Website Contact Messages (Clickable -> Opens Full Message Modal) */}
+            <div className="space-y-1.5">
               <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)] flex items-center gap-1.5">
                 <MessageSquare className="w-3 h-3 text-[var(--accent-gold)]" />
-                <span>Recent Website Contact Messages ({inquiries.length})</span>
+                <span>Website Contact Messages ({inquiries.length}) — Tap to Open</span>
               </div>
               {inquiries.length === 0 ? (
                 <div className="p-2.5 rounded-xl bg-[var(--bg-secondary)] text-[11px] text-[var(--text-secondary)]">
-                  No contact inquiries yet. Auto-checking every 15 seconds...
+                  No contact inquiries yet.
                 </div>
               ) : (
                 inquiries.slice(0, 8).map((q) => (
-                  <div
+                  <button
                     key={q.id}
-                    className="p-2.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[11px] space-y-0.5"
+                    type="button"
+                    onClick={() => {
+                      setSelectedInquiryModal(q);
+                      setPanelOpen(false);
+                    }}
+                    className="w-full text-left p-2.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] hover:border-[var(--accent-gold)] text-[11px] space-y-0.5 cursor-pointer transition-colors"
                   >
                     <div className="flex justify-between font-bold text-[var(--text-primary)]">
                       <span>{q.name}</span>
-                      <span className="text-[10px] font-normal text-[var(--text-secondary)]">
-                        {new Date(q.created_at).toLocaleDateString()}
-                      </span>
+                      <span className="text-[10px] font-normal text-[var(--accent-gold)]">Read →</span>
                     </div>
-                    <div className="text-[10px] text-[var(--accent-gold)]">
+                    <div className="text-[10px] text-[var(--accent-gold)] truncate">
                       {q.email} {q.phone ? `• ${q.phone}` : ""}
                     </div>
                     <div className="text-[var(--text-secondary)] line-clamp-2">{q.message}</div>
-                  </div>
+                  </button>
                 ))
               )}
             </div>
@@ -461,9 +583,9 @@ export default function AdminLiveNotifications({
         )}
       </div>
 
-      {/* Floating In-App Gold Toast Notification */}
+      {/* Floating In-App Gold Toast */}
       {activeToast && (
-        <div className="fixed top-20 right-4 z-[80] max-w-sm w-[calc(100vw-2rem)] p-4 rounded-2xl bg-[var(--bg-card)] border-2 border-[var(--accent-gold)] shadow-2xl shadow-black/60 text-left space-y-2 animate-in fade-in slide-in-from-top-3 duration-300">
+        <div className="fixed top-20 right-4 z-[80] max-w-sm w-[calc(100vw-2rem)] p-4 rounded-2xl bg-[var(--bg-card)] border-2 border-[var(--accent-gold)] shadow-2xl shadow-black/60 text-left space-y-2">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-bold text-[var(--accent-gold)]">
               <BellRing className="w-4 h-4 animate-bounce" />
@@ -474,22 +596,229 @@ export default function AdminLiveNotifications({
               onClick={() => setActiveToast(null)}
               className="p-0.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
           <p className="text-xs text-[var(--text-primary)] leading-snug">{activeToast.subtitle}</p>
           <div className="flex items-center justify-end gap-2 pt-1">
             <button
               type="button"
-              onClick={() => {
-                onJumpToTab(activeToast.targetTab);
-                setActiveToast(null);
-                setUnreadCount(0);
-              }}
+              onClick={() => openAlertItem(activeToast)}
               className="px-3.5 py-1.5 rounded-lg text-[11px] font-bold gold-button cursor-pointer"
             >
               Open Now →
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Full Booking Detail Modal (Opens immediately when clicking any Booking Notification!) */}
+      {selectedBookingModal && (
+        <div
+          className="fixed inset-0 z-[95] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setSelectedBookingModal(null)}
+        >
+          <div
+            className="w-full max-w-lg rounded-3xl bg-[var(--bg-card)] border border-[var(--accent-gold)]/50 p-6 shadow-2xl text-left space-y-4 max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-[var(--border-subtle)]">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--accent-gold)]">
+                  Reservation Details
+                </span>
+                <h3 className="font-display text-xl font-bold text-[var(--text-primary)]">
+                  {selectedBookingModal.id} — {selectedBookingModal.customerName}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedBookingModal(null)}
+                className="p-1.5 rounded-lg bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2.5 text-xs">
+              <div className="p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] space-y-1.5">
+                <div className="flex items-start gap-2">
+                  <MapPin className="w-3.5 h-3.5 text-emerald-500 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <span className="text-[10px] uppercase text-[var(--text-secondary)] block">Pickup</span>
+                    <strong className="text-[var(--text-primary)]">{selectedBookingModal.pickup}</strong>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2">
+                  <MapPin className="w-3.5 h-3.5 text-[var(--accent-gold)] mt-0.5 flex-shrink-0" />
+                  <div>
+                    <span className="text-[10px] uppercase text-[var(--text-secondary)] block">Drop-off</span>
+                    <strong className="text-[var(--text-primary)]">{selectedBookingModal.dropoff}</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)]">
+                  <span className="text-[10px] uppercase text-[var(--text-secondary)] flex items-center gap-1">
+                    <Calendar className="w-3 h-3 text-[var(--accent-gold)]" /> Schedule
+                  </span>
+                  <strong className="text-[var(--text-primary)] block mt-0.5">
+                    {selectedBookingModal.date} • {selectedBookingModal.time}
+                  </strong>
+                </div>
+                <div className="p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)]">
+                  <span className="text-[10px] uppercase text-[var(--text-secondary)] block">Total Fare</span>
+                  <strong className="text-[var(--accent-gold)] text-sm block mt-0.5">
+                    ${selectedBookingModal.fareAmount.toFixed(2)} CAD
+                  </strong>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] space-y-1">
+                <div className="flex justify-between">
+                  <span className="text-[var(--text-secondary)]">Vehicle &amp; Capacity:</span>
+                  <strong className="text-[var(--text-primary)]">
+                    {selectedBookingModal.vehicle || "Black SUV"} ({selectedBookingModal.passengers} Pax,{" "}
+                    {selectedBookingModal.luggage} Bags)
+                  </strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[var(--text-secondary)]">Payment:</span>
+                  <strong className="text-[var(--text-primary)]">
+                    {selectedBookingModal.paymentMethod} ({selectedBookingModal.paymentStatus})
+                  </strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[var(--text-secondary)]">Status:</span>
+                  <strong className="text-amber-400">{selectedBookingModal.bookingStatus}</strong>
+                </div>
+                {selectedBookingModal.flightNumber && (
+                  <div className="flex justify-between">
+                    <span className="text-[var(--text-secondary)]">Flight:</span>
+                    <strong className="text-[var(--text-primary)]">{selectedBookingModal.flightNumber}</strong>
+                  </div>
+                )}
+              </div>
+
+              {selectedBookingModal.specialRequests && (
+                <div className="p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)]">
+                  <span className="text-[10px] uppercase text-[var(--accent-gold)] font-bold block mb-1">
+                    Route / Toll &amp; Chauffeur Notes
+                  </span>
+                  <p className="text-[var(--text-primary)] whitespace-pre-wrap leading-relaxed">
+                    {selectedBookingModal.specialRequests}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-2 pt-2 border-t border-[var(--border-subtle)]">
+              {selectedBookingModal.phone && (
+                <a
+                  href={`tel:${selectedBookingModal.phone}`}
+                  className="flex-1 py-2.5 px-3 rounded-xl text-xs font-bold gold-button inline-flex items-center justify-center gap-1.5"
+                >
+                  <Phone className="w-3.5 h-3.5" />
+                  <span>Call {selectedBookingModal.phone}</span>
+                </a>
+              )}
+              {selectedBookingModal.email && (
+                <a
+                  href={`mailto:${selectedBookingModal.email}?subject=Royal%2012%20Limo%20Booking%20${encodeURIComponent(selectedBookingModal.id)}`}
+                  className="flex-1 py-2.5 px-3 rounded-xl text-xs font-bold gold-button-outline inline-flex items-center justify-center gap-1.5"
+                >
+                  <Mail className="w-3.5 h-3.5" />
+                  <span>Email Customer</span>
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Full Website Contact Message Modal (Opens immediately when clicking any Contact Message!) */}
+      {selectedInquiryModal && (
+        <div
+          className="fixed inset-0 z-[95] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setSelectedInquiryModal(null)}
+        >
+          <div
+            className="w-full max-w-lg rounded-3xl bg-[var(--bg-card)] border border-[var(--accent-gold)]/50 p-6 shadow-2xl text-left space-y-4 max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-[var(--border-subtle)]">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--accent-gold)]">
+                  Website Inquiry / Quote Message
+                </span>
+                <h3 className="font-display text-xl font-bold text-[var(--text-primary)]">
+                  {selectedInquiryModal.name}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedInquiryModal(null)}
+                className="p-1.5 rounded-lg bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2.5 text-xs">
+              <div className="p-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] space-y-1">
+                <div className="flex justify-between">
+                  <span className="text-[var(--text-secondary)]">Service:</span>
+                  <strong className="text-[var(--accent-gold)]">
+                    {selectedInquiryModal.service_type || "General Inquiry"}
+                  </strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[var(--text-secondary)]">Email:</span>
+                  <strong className="text-[var(--text-primary)]">{selectedInquiryModal.email}</strong>
+                </div>
+                {selectedInquiryModal.phone && (
+                  <div className="flex justify-between">
+                    <span className="text-[var(--text-secondary)]">Phone:</span>
+                    <strong className="text-[var(--text-primary)]">{selectedInquiryModal.phone}</strong>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  <span className="text-[var(--text-secondary)]">Received:</span>
+                  <span className="text-[var(--text-primary)]">
+                    {new Date(selectedInquiryModal.created_at).toLocaleString()}
+                  </span>
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)]">
+                <span className="text-[10px] uppercase text-[var(--accent-gold)] font-bold block mb-1">
+                  Full Message
+                </span>
+                <p className="text-[var(--text-primary)] whitespace-pre-wrap leading-relaxed">
+                  {selectedInquiryModal.message}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2 pt-2 border-t border-[var(--border-subtle)]">
+              {selectedInquiryModal.phone && (
+                <a
+                  href={`tel:${selectedInquiryModal.phone}`}
+                  className="flex-1 py-2.5 px-3 rounded-xl text-xs font-bold gold-button inline-flex items-center justify-center gap-1.5"
+                >
+                  <Phone className="w-3.5 h-3.5" />
+                  <span>Call {selectedInquiryModal.phone}</span>
+                </a>
+              )}
+              <a
+                href={`mailto:${selectedInquiryModal.email}?subject=Re:%20Royal%2012%20Limo%20Inquiry`}
+                className="flex-1 py-2.5 px-3 rounded-xl text-xs font-bold gold-button-outline inline-flex items-center justify-center gap-1.5"
+              >
+                <Mail className="w-3.5 h-3.5" />
+                <span>Reply by Email</span>
+              </a>
+            </div>
           </div>
         </div>
       )}

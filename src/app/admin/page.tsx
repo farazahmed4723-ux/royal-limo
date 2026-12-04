@@ -693,11 +693,16 @@ export default function AdminDashboardPage() {
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <AdminLiveNotifications
               passcode={activePasscode}
-              bookingIds={bookings.map((b) => b.id)}
+              bookings={bookings}
               offerIds={offers.map((o) => o.id)}
               vehicleRequestIds={vehicleRequests.map((r) => r.id)}
               onRefreshAll={() => refreshAllData()}
               onJumpToTab={(tab) => setActiveTab(tab)}
+              onFocusBooking={(refId) => {
+                setActiveTab("bookings");
+                setStatusFilter("All");
+                setSearchQuery(refId);
+              }}
             />
 
             <button
