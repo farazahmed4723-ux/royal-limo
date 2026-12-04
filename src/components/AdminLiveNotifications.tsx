@@ -69,12 +69,16 @@ export default function AdminLiveNotifications({
   onRefreshAll,
   onJumpToTab,
 }: AdminLiveNotificationsProps) {
-  const [notifPermission, setNotifPermission] = useState<NotificationPermission>(() => {
-    if (typeof window !== "undefined" && "Notification" in window) {
-      return Notification.permission;
+  const [notifPermission, setNotifPermission] = useState<NotificationPermission | "ios_inapp">(() => {
+    if (typeof window !== "undefined") {
+      if ("Notification" in window) {
+        return Notification.permission;
+      }
+      return "ios_inapp";
     }
     return "default";
   });
+  const [inAppAlertsEnabled, setInAppAlertsEnabled] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [alerts, setAlerts] = useState<LiveAdminAlert[]>([]);
   const [inquiries, setInquiries] = useState<ContactInquiryItem[]>([]);
@@ -82,7 +86,10 @@ export default function AdminLiveNotifications({
   const [panelOpen, setPanelOpen] = useState(false);
   const [activeToast, setActiveToast] = useState<LiveAdminAlert | null>(null);
 
-  const initializedRef = useRef(false);
+  const bookingsInitRef = useRef(false);
+  const offersInitRef = useRef(false);
+  const reqsInitRef = useRef(false);
+  const inquiriesInitRef = useRef(false);
   const knownBookingIdsRef = useRef<Set<string>>(new Set());
   const knownOfferIdsRef = useRef<Set<string>>(new Set());
   const knownReqIdsRef = useRef<Set<string>>(new Set());
@@ -129,15 +136,27 @@ export default function AdminLiveNotifications({
     [soundEnabled, onJumpToTab]
   );
 
-  // Sync baseline known IDs from parent props on first load
+  // Sync baseline known IDs from parent props on first load (independent per resource)
   useEffect(() => {
-    if (!initializedRef.current && bookingIds.length > 0) {
+    if (!bookingsInitRef.current && bookingIds.length > 0) {
       bookingIds.forEach((id) => knownBookingIdsRef.current.add(id));
-      offerIds.forEach((id) => knownOfferIdsRef.current.add(id));
-      vehicleRequestIds.forEach((id) => knownReqIdsRef.current.add(id));
-      initializedRef.current = true;
+      bookingsInitRef.current = true;
     }
-  }, [bookingIds, offerIds, vehicleRequestIds]);
+  }, [bookingIds]);
+
+  useEffect(() => {
+    if (!offersInitRef.current && offerIds.length > 0) {
+      offerIds.forEach((id) => knownOfferIdsRef.current.add(id));
+      offersInitRef.current = true;
+    }
+  }, [offerIds]);
+
+  useEffect(() => {
+    if (!reqsInitRef.current && vehicleRequestIds.length > 0) {
+      vehicleRequestIds.forEach((id) => knownReqIdsRef.current.add(id));
+      reqsInitRef.current = true;
+    }
+  }, [vehicleRequestIds]);
 
   // Live 15-second background polling for new bookings, offers, vehicle requests & contact messages
   useEffect(() => {
@@ -164,11 +183,12 @@ export default function AdminLiveNotifications({
 
         // 1. Check new Bookings
         const liveBookings = Array.isArray(bRes?.bookings) ? bRes.bookings : [];
-        if (liveBookings.length > 0) {
-          if (!initializedRef.current) {
+        if (bRes?.success) {
+          if (!bookingsInitRef.current) {
             liveBookings.forEach((b: { booking_ref?: string; id: string }) =>
               knownBookingIdsRef.current.add(b.booking_ref || b.id)
             );
+            bookingsInitRef.current = true;
           } else {
             for (const b of liveBookings) {
               const bid = b.booking_ref || b.id;
@@ -190,64 +210,76 @@ export default function AdminLiveNotifications({
 
         // 2. Check new Ride Offers
         const liveOffers = Array.isArray(oRes?.offers) ? oRes.offers : [];
-        for (const o of liveOffers) {
-          if (!initializedRef.current) {
-            knownOfferIdsRef.current.add(o.id);
-          } else if (o.id && !knownOfferIdsRef.current.has(o.id)) {
-            knownOfferIdsRef.current.add(o.id);
-            somethingNew = true;
-            fireAlert({
-              id: `offer-${o.id}`,
-              kind: "offer",
-              title: `New Ride Offer ${o.id}`,
-              subtitle: `${o.customerName} proposed $${Number(o.proposedFare || 0).toFixed(2)} CAD`,
-              timestamp: new Date().toISOString(),
-              targetTab: "offers",
-            });
+        if (oRes?.success) {
+          if (!offersInitRef.current) {
+            liveOffers.forEach((o: { id: string }) => knownOfferIdsRef.current.add(o.id));
+            offersInitRef.current = true;
+          } else {
+            for (const o of liveOffers) {
+              if (o.id && !knownOfferIdsRef.current.has(o.id)) {
+                knownOfferIdsRef.current.add(o.id);
+                somethingNew = true;
+                fireAlert({
+                  id: `offer-${o.id}`,
+                  kind: "offer",
+                  title: `New Ride Offer ${o.id}`,
+                  subtitle: `${o.customerName} proposed $${Number(o.proposedFare || 0).toFixed(2)} CAD`,
+                  timestamp: new Date().toISOString(),
+                  targetTab: "offers",
+                });
+              }
+            }
           }
         }
 
         // 3. Check new Custom Vehicle Requests
         const liveReqs = Array.isArray(vRes?.requests) ? vRes.requests : [];
-        for (const r of liveReqs) {
-          if (!initializedRef.current) {
-            knownReqIdsRef.current.add(r.id);
-          } else if (r.id && !knownReqIdsRef.current.has(r.id)) {
-            knownReqIdsRef.current.add(r.id);
-            somethingNew = true;
-            fireAlert({
-              id: `vreq-${r.id}`,
-              kind: "vehicle_request",
-              title: `New Vehicle Request ${r.id}`,
-              subtitle: `${r.customerName} requested ${r.preferredVehicle}`,
-              timestamp: new Date().toISOString(),
-              targetTab: "vehicle-requests",
-            });
+        if (vRes?.success) {
+          if (!reqsInitRef.current) {
+            liveReqs.forEach((r: { id: string }) => knownReqIdsRef.current.add(r.id));
+            reqsInitRef.current = true;
+          } else {
+            for (const r of liveReqs) {
+              if (r.id && !knownReqIdsRef.current.has(r.id)) {
+                knownReqIdsRef.current.add(r.id);
+                somethingNew = true;
+                fireAlert({
+                  id: `vreq-${r.id}`,
+                  kind: "vehicle_request",
+                  title: `New Vehicle Request ${r.id}`,
+                  subtitle: `${r.customerName} requested ${r.preferredVehicle}`,
+                  timestamp: new Date().toISOString(),
+                  targetTab: "vehicle-requests",
+                });
+              }
+            }
           }
         }
 
-        // 4. Check new Contact Messages
+        // 4. Check new Contact Messages (seeded silently on first fetch so old inquiries never false-alert!)
         const liveInq = Array.isArray(cRes?.inquiries) ? (cRes.inquiries as ContactInquiryItem[]) : [];
-        setInquiries(liveInq);
-        for (const q of liveInq) {
-          if (knownInquiryIdsRef.current.size === 0 && !initializedRef.current) {
-            knownInquiryIdsRef.current.add(q.id);
-          } else if (!initializedRef.current) {
-            knownInquiryIdsRef.current.add(q.id);
-          } else if (q.id && !knownInquiryIdsRef.current.has(q.id)) {
-            knownInquiryIdsRef.current.add(q.id);
-            fireAlert({
-              id: `inq-${q.id}`,
-              kind: "inquiry",
-              title: `New Message from ${q.name}`,
-              subtitle: `${q.service_type || "Inquiry"}: ${q.message.slice(0, 80)}`,
-              timestamp: q.created_at || new Date().toISOString(),
-              targetTab: "bookings",
-            });
+        if (cRes?.success) {
+          setInquiries(liveInq);
+          if (!inquiriesInitRef.current) {
+            liveInq.forEach((q) => knownInquiryIdsRef.current.add(q.id));
+            inquiriesInitRef.current = true;
+          } else {
+            for (const q of liveInq) {
+              if (q.id && !knownInquiryIdsRef.current.has(q.id)) {
+                knownInquiryIdsRef.current.add(q.id);
+                fireAlert({
+                  id: `inq-${q.id}`,
+                  kind: "inquiry",
+                  title: `New Message from ${q.name}`,
+                  subtitle: `${q.service_type || "Inquiry"}: ${q.message.slice(0, 80)}`,
+                  timestamp: q.created_at || new Date().toISOString(),
+                  targetTab: "bookings",
+                });
+              }
+            }
           }
         }
 
-        initializedRef.current = true;
         if (somethingNew) {
           onRefreshAll();
         }
@@ -271,31 +303,52 @@ export default function AdminLiveNotifications({
   }, [passcode, fireAlert, onRefreshAll]);
 
   const handleEnableBrowserNotifications = async () => {
+    playLuxuryChime();
+    setInAppAlertsEnabled(true);
+    setSoundEnabled(true);
+
     if (typeof window === "undefined" || !("Notification" in window)) {
-      alert("Browser notifications are not supported on this device.");
+      // iOS Safari browser tabs block window.Notification unless added to Home Screen;
+      // cleanly activate live in-app banner + sound alerts without showing an error alert!
+      setNotifPermission("ios_inapp");
+      setActiveToast({
+        id: `ios-ready-${Date.now()}`,
+        kind: "booking",
+        title: "Live Sound & Banner Alerts Active",
+        subtitle:
+          "You will hear a bell chime & see instant alerts here. For iPhone lock-screen alerts, also watch your Formspree email or tap Safari Share → Add to Home Screen.",
+        timestamp: new Date().toISOString(),
+        targetTab: "bookings",
+      });
       return;
     }
-    const perm = await Notification.requestPermission();
-    setNotifPermission(perm);
-    if (perm === "granted") {
-      playLuxuryChime();
-      new Notification("Royal 12 Admin Alerts Enabled 🔔", {
-        body: "You will now receive instant alerts whenever a new booking, offer, or message arrives!",
-        icon: "/icon.png",
-      });
+
+    try {
+      const perm = await Notification.requestPermission();
+      setNotifPermission(perm);
+      if (perm === "granted") {
+        new Notification("Royal 12 Admin Alerts Enabled", {
+          body: "You will now receive instant alerts whenever a new booking, offer, or message arrives!",
+          icon: "/icon.png",
+        });
+      }
+    } catch {
+      setNotifPermission("ios_inapp");
     }
   };
+
+  const alertsActive = notifPermission === "granted" || inAppAlertsEnabled;
 
   return (
     <>
       {/* Header Notification Controls */}
       <div className="relative flex items-center gap-1.5">
-        {notifPermission !== "granted" ? (
+        {!alertsActive ? (
           <button
             type="button"
             onClick={() => void handleEnableBrowserNotifications()}
             className="px-2.5 sm:px-3 py-2 rounded-xl text-[11px] font-bold bg-[var(--accent-soft)] border border-[var(--accent-gold)]/50 text-[var(--accent-gold)] hover:bg-[var(--accent-gold)] hover:text-black flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-            title="Turn on instant desktop & mobile popup alerts when new bookings or messages arrive"
+            title="Turn on instant popup & sound alerts when new bookings or messages arrive"
           >
             <BellRing className="w-3.5 h-3.5 animate-pulse" />
             <span>Enable Alerts</span>
@@ -304,10 +357,11 @@ export default function AdminLiveNotifications({
           <button
             type="button"
             onClick={() => setSoundEnabled((s) => !s)}
-            className="p-2 rounded-xl bg-[var(--bg-card)] border border-emerald-500/40 text-emerald-400 hover:border-[var(--accent-gold)] transition-colors cursor-pointer"
+            className="px-2.5 py-2 rounded-xl bg-[var(--bg-card)] border border-emerald-500/40 text-emerald-400 hover:border-[var(--accent-gold)] flex items-center gap-1.5 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
             title={soundEnabled ? "Live Alerts Active (Sound ON — click to mute)" : "Live Alerts Active (Muted — click to unmute)"}
           >
             {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5 text-[var(--text-secondary)]" />}
+            <span>{soundEnabled ? "Alerts ON" : "Muted"}</span>
           </button>
         )}
 
