@@ -29,7 +29,7 @@ export default function ContactSection() {
 
     try {
       // 1. Primary delivery via internal API (Supabase & backend notifications)
-      await fetch("/api/contact", {
+      await fetch("/api/contact/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -48,7 +48,8 @@ export default function ContactSection() {
         },
         body: JSON.stringify({
           ...payload,
-          _subject: `New Royal 12 Livery Inquiry from ${formData.name}`,
+          _replyto: formData.email,
+          _subject: `New Royal 12 Inquiry from ${formData.name}`,
         }),
       });
     } catch (fsErr) {

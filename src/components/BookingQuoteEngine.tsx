@@ -716,7 +716,7 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
 
     setOfferSubmitting(true);
     try {
-      const res = await fetch("/api/offers", {
+      const res = await fetch("/api/offers/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -743,6 +743,31 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
         setOfferError(data.error || "Unable to submit your offer. Please check the permitted fare range.");
         return;
       }
+
+      // Direct browser Formspree submission (clean URL-free fields so it lands straight in Inbox)
+      fetch("https://formspree.io/f/myewalgy", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          offerRef: data.offer.id || "OFFER",
+          name: customerName,
+          phone: customerPhone,
+          email: customerEmail,
+          _replyto: customerEmail,
+          pickup,
+          dropoff,
+          date,
+          time,
+          passengers: String(passengers),
+          luggage: String(luggage),
+          vehicle,
+          proposedFare: `${parsedOffer.toFixed(2)} CAD`,
+          _subject: `New Ride Offer ${data.offer.id || ""} from ${customerName}`.trim(),
+        }),
+      }).catch((err) => console.warn("Formspree offer dispatch notice:", err));
 
       setActiveOffer(data.offer as ActiveRideOffer);
       setShowMakeOffer(false);
@@ -889,13 +914,13 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
           }
         }
 
-        // Direct browser Formspree submission with clean individual labeled rows (name, phone, email, pickup, dropoff, date, time, etc.)
+        // Direct browser Formspree submission with clean URL-free individual fields (avoids Formspree spam filters)
         const refId = data.bookingRef || generatedRef;
         const routeSummary =
           effectiveRouteType === "express_407"
             ? fareBreakdown.tollPendingConfirmation
               ? "407 Express Route (Toll pending admin confirmation)"
-              : `407 Express Route (Est. Toll $${Number(fareBreakdown.expressTollAmount || 0).toFixed(2)} CAD)`
+              : `407 Express Route (Est. Toll ${Number(fareBreakdown.expressTollAmount || 0).toFixed(2)} CAD)`
             : "Standard Route (No 407 Tolls)";
 
         try {
@@ -919,12 +944,11 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
               luggage: String(luggage),
               vehicle,
               routeOption: routeSummary,
-              totalFare: `$${authoritativeTotal.toFixed(2)} CAD`,
+              totalFare: `${authoritativeTotal.toFixed(2)} CAD`,
               paymentMethod,
               flightNumber: flightNumber || "N/A",
               specialRequests: specialRequests || "None",
-              adminPortal: "https://royaltwelvelimo.com/admin",
-              _subject: `New Booking ${refId} — ${customerName} ($${authoritativeTotal.toFixed(2)} CAD)`,
+              _subject: `New Booking ${refId} from ${customerName}`,
             }),
           });
         } catch (err) {

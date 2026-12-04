@@ -100,7 +100,7 @@ export default function CustomVehicleRequestModal({
 
     setIsSubmitting(true);
     try {
-      const res = await fetch("/api/vehicle-requests", {
+      const res = await fetch("/api/vehicle-requests/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -123,7 +123,34 @@ export default function CustomVehicleRequestModal({
         return;
       }
 
-      setSubmittedRef(data.request?.id || "CVR-SUBMITTED");
+      const reqRef = data.request?.id || "CVR-SUBMITTED";
+
+      // Direct browser Formspree submission with clean URL-free fields
+      await fetch("https://formspree.io/f/myewalgy", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          requestRef: reqRef,
+          preferredVehicle: preferredVehicle.trim(),
+          name: customerName.trim(),
+          phone: customerPhone.trim(),
+          email: customerEmail.trim(),
+          _replyto: customerEmail.trim(),
+          pickup: pickup.trim(),
+          dropoff: dropoff.trim(),
+          date,
+          time,
+          passengers: String(Number(passengers) || 1),
+          preferredBudget: preferredBudget ? `${preferredBudget} CAD` : "Open / Quote Requested",
+          additionalRequirements: additionalRequirements.trim() || "None",
+          _subject: `Custom Vehicle Request ${reqRef} from ${customerName.trim()}`,
+        }),
+      }).catch((err) => console.warn("Formspree vehicle request notice:", err));
+
+      setSubmittedRef(reqRef);
       setConfirmationMsg(
         data.message ||
           "Thank you for your vehicle request. Our team will check availability and contact you with a personalized quotation."

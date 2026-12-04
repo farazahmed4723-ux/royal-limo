@@ -48,7 +48,7 @@ export default function QuoteForm({
         serviceName: defaultService,
       };
 
-      const res = await fetch("/api/quote", {
+      const res = await fetch("/api/quote/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -59,7 +59,7 @@ export default function QuoteForm({
         throw new Error(data.error || "Failed to submit quote request.");
       }
 
-      // Direct browser Formspree submission with clean individual labeled rows
+      // Direct browser Formspree submission with clean URL-free individual labeled rows
       const qId = data.quoteId || "Q-CONFIRMED";
       await fetch("https://formspree.io/f/myewalgy", {
         method: "POST",
@@ -83,8 +83,7 @@ export default function QuoteForm({
           vehicle: formData.vehicle,
           flightNumber: formData.flightNumber || "N/A",
           notes: formData.notes || "None",
-          adminPortal: "https://royaltwelvelimo.com/admin",
-          _subject: `New Quote Request ${qId} — ${formData.name}`,
+          _subject: `New Quote Request ${qId} from ${formData.name}`,
         }),
       }).catch((e) => console.warn("Formspree direct notice:", e));
 

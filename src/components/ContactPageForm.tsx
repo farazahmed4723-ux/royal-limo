@@ -26,9 +26,10 @@ export default function ContactPageForm() {
       name: formData.name,
       phone: formData.phone,
       email: formData.email,
+      _replyto: formData.email,
       message: formData.message,
       serviceType: "Contact Page Direct Inquiry",
-      _subject: `New Direct Inquiry from ${formData.name} — Royal Twelve Limo`,
+      _subject: `New Direct Inquiry from ${formData.name}`,
     };
 
     let delivered = false;
@@ -52,7 +53,7 @@ export default function ContactPageForm() {
 
     // 2. Also forward to local API route (for Supabase & server-side dispatch)
     try {
-      await fetch("/api/contact", {
+      await fetch("/api/contact/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

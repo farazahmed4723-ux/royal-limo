@@ -526,7 +526,7 @@ export interface OfferNotificationData {
 export async function notifyOfferSubmitted(data: OfferNotificationData) {
   const ownerWhatsapp = process.env.OWNER_WHATSAPP_NUMBER || DEFAULT_OWNER_WHATSAPP;
   const ownerEmail = process.env.OWNER_EMAIL || DEFAULT_OWNER_EMAIL;
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://royal-limo-psi.vercel.app").replace(/\/$/, "");
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://royaltwelvelimo.com").replace(/\/$/, "");
   const diff = data.proposedFare - data.originalFare;
   const diffLabel = `${diff >= 0 ? "+" : "-"}$${Math.abs(diff).toFixed(2)} CAD`;
 
@@ -550,23 +550,8 @@ export async function notifyOfferSubmitted(data: OfferNotificationData) {
     `Track your offer status: ${siteUrl}/?offerId=${encodeURIComponent(data.offerId)}#booking-quote-engine`,
   ].join("\n\n");
 
+  // Note: Formspree is dispatched directly from the customer's browser to avoid AWS-IP spam quarantine.
   const tasks: Promise<unknown>[] = [
-    sendFormspree({
-      type: "RIDE_FARE_OFFER",
-      offerId: data.offerId,
-      customerName: data.customerName,
-      customerEmail: data.customerEmail,
-      customerPhone: data.customerPhone,
-      pickup: data.pickup,
-      dropoff: data.dropoff,
-      schedule: `${data.date} at ${data.time}`,
-      routeMetrics: `${data.distanceKm} km / ${data.durationMin} min`,
-      standardFare: `$${data.originalFare.toFixed(2)} CAD`,
-      proposedFare: `$${data.proposedFare.toFixed(2)} CAD (${diffLabel})`,
-      expiresAt: data.expiresAt,
-      reviewUrl: `${siteUrl}/admin`,
-      _subject: `New Fare Offer ${data.offerId}: $${data.proposedFare.toFixed(2)} CAD (Std $${data.originalFare.toFixed(2)}) — ${data.customerName}`,
-    }),
     sendWhatsAppMessage(ownerWhatsapp, ownerText),
     sendEmailNotification({
       to: ownerEmail,
@@ -595,7 +580,7 @@ export async function notifyOfferSubmitted(data: OfferNotificationData) {
 export async function notifyOfferStatusChanged(data: OfferNotificationData) {
   const ownerWhatsapp = process.env.OWNER_WHATSAPP_NUMBER || DEFAULT_OWNER_WHATSAPP;
   const ownerEmail = process.env.OWNER_EMAIL || DEFAULT_OWNER_EMAIL;
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://royal-limo-psi.vercel.app").replace(/\/$/, "");
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://royaltwelvelimo.com").replace(/\/$/, "");
   const resumeUrl = `${siteUrl}/?offerId=${encodeURIComponent(data.offerId)}#booking-quote-engine`;
 
   let headline = `Offer ${data.offerId} Update: ${data.status}`;
@@ -676,7 +661,7 @@ export interface CustomVehicleRequestNotificationData {
 export async function notifyCustomVehicleRequestSubmitted(data: CustomVehicleRequestNotificationData) {
   const ownerWhatsapp = process.env.OWNER_WHATSAPP_NUMBER || DEFAULT_OWNER_WHATSAPP;
   const ownerEmail = process.env.OWNER_EMAIL || DEFAULT_OWNER_EMAIL;
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://royal-limo-psi.vercel.app").replace(/\/$/, "");
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://royaltwelvelimo.com").replace(/\/$/, "");
 
   const ownerText = [
     `🚘 *NEW CUSTOM VEHICLE REQUEST: ${data.requestId}*`,
@@ -700,22 +685,8 @@ export async function notifyCustomVehicleRequestSubmitted(data: CustomVehicleReq
     `For immediate assistance, call +1 (437) 214-9283.`,
   ].join("\n\n");
 
+  // Note: Formspree is dispatched directly from the customer's browser to avoid AWS-IP spam quarantine.
   const tasks: Promise<unknown>[] = [
-    sendFormspree({
-      type: "CUSTOM_VEHICLE_REQUEST",
-      requestId: data.requestId,
-      preferredVehicle: data.preferredVehicle,
-      passengers: String(data.passengers),
-      customerName: data.customerName,
-      customerPhone: data.customerPhone,
-      customerEmail: data.customerEmail,
-      pickup: data.pickup,
-      dropoff: data.dropoff,
-      schedule: `${data.date} at ${data.time}`,
-      preferredBudget: data.preferredBudget ? `$${data.preferredBudget.toFixed(2)} CAD` : "Not specified",
-      additionalRequirements: data.additionalRequirements || "None",
-      _subject: `Custom Vehicle Request ${data.requestId}: ${data.preferredVehicle} — ${data.customerName}`,
-    }),
     sendWhatsAppMessage(ownerWhatsapp, ownerText),
     sendEmailNotification({
       to: ownerEmail,
