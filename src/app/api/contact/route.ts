@@ -1,6 +1,33 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { supabase, supabaseAdmin } from "@/lib/supabase";
 import { notifyContactInquiry } from "@/lib/notifications";
+import { isAuthorizedAdminPasscode } from "@/lib/fareSecurity";
+
+export async function GET(req: NextRequest) {
+  try {
+    const passcode =
+      req.headers.get("x-admin-passcode") || req.nextUrl.searchParams.get("passcode") || "";
+    if (!isAuthorizedAdminPasscode(passcode)) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
+
+    const dbClient = supabaseAdmin || supabase;
+    const { data, error } = await dbClient
+      .from("contact_inquiries")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(50);
+
+    if (error) {
+      return NextResponse.json({ success: true, inquiries: [] });
+    }
+
+    return NextResponse.json({ success: true, inquiries: data || [] });
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : "Failed to load inquiries.";
+    return NextResponse.json({ success: false, error: errMsg }, { status: 500 });
+  }
+}
 
 export async function POST(req: Request) {
   try {
@@ -23,7 +50,8 @@ export async function POST(req: Request) {
       name = String(formData.get("name") || "").trim();
       email = String(formData.get("email") || "").trim();
       phone = String(formData.get("phone") || "").trim();
-      serviceType = String(formData.get("serviceType") || formData.get("service") || "General Livery Inquiry");
+      serviceType =
+        String(formData.get("serviceType") || formData.get("service") || "General Livery Inquiry");
       message = String(formData.get("message") || "").trim();
     }
 
@@ -34,39 +62,22 @@ export async function POST(req: Request) {
       );
     }
 
-    // Direct Formspree delivery (guaranteed email delivery to client)
-    try {
-      await fetch("https://formspree.io/f/myewalgy", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({
-          name,
-          email,
-          phone,
-          serviceType,
-          message,
-          _subject: `New Royal 12 Inquiry from ${name}`,
-        }),
-      });
-    } catch (fsErr) {
-      console.warn("Direct Formspree post notice in route:", fsErr);
-    }
-
     const dbClient = supabaseAdmin || supabase;
     let inquiryData = null;
     if (dbClient) {
       try {
-        const { data, error } = await dbClient.from("contact_inquiries").insert({
-          name,
-          email,
-          phone: phone || null,
-          service_type: serviceType,
-          message,
-          status: "New",
-        }).select().single();
+        const { data, error } = await dbClient
+          .from("contact_inquiries")
+          .insert({
+            name,
+            email,
+            phone: phone || null,
+            service_type: serviceType,
+            message,
+            status: "New",
+          })
+          .select()
+          .single();
 
         if (error) {
           console.warn("Supabase contact_inquiries notice:", error);
@@ -78,6 +89,7 @@ export async function POST(req: Request) {
       }
     }
 
+    // Dispatches single clean Formspree + WhatsApp + Email alert with Admin Portal link
     await notifyContactInquiry({
       name,
       email,

@@ -2,6 +2,7 @@ import nodemailer from "nodemailer";
 
 const DEFAULT_OWNER_WHATSAPP = "+14372149283";
 const DEFAULT_OWNER_EMAIL = "royaltwelve.ca@gmail.com";
+const ADMIN_PORTAL_URL = `${(process.env.NEXT_PUBLIC_SITE_URL || "https://royaltwelvelimo.com").replace(/\/+$/, "")}/admin`;
 
 export function formatWhatsAppNumber(phone?: string | null): string | null {
   if (!phone) return null;
@@ -263,8 +264,10 @@ export async function notifyBookingCreated(data: BookingNotificationPayload) {
     `Total Quoted: ${formattedFare} (${data.paymentMethod})`,
     driverItineraryNote,
     data.specialRequests ? `Notes: ${data.specialRequests}` : null,
+    ``,
+    `🔔 OPEN ADMIN PORTAL: ${ADMIN_PORTAL_URL}`,
   ]
-    .filter(Boolean)
+    .filter((v) => v !== null)
     .join("\n");
 
   const customerWaText = [
@@ -338,6 +341,9 @@ export async function notifyBookingCreated(data: BookingNotificationPayload) {
         <p style="margin:4px 0 0;color:#cbd5e1;font-size:13px;">Royal Twelve Limo • Executive Dispatch</p>
       </div>
       <table style="width:100%;border-collapse:collapse;font-size:14px;">${htmlTable}</table>
+      <div style="padding:18px 24px;background:#060b14;text-align:center;">
+        <a href="${ADMIN_PORTAL_URL}" style="display:inline-block;background:#d4af63;color:#060b14;font-weight:700;text-decoration:none;padding:12px 24px;border-radius:9999px;font-size:13px;">Open Admin Dispatch Portal →</a>
+      </div>
     </div>
   `;
 
@@ -452,6 +458,7 @@ export async function notifyQuoteRequested(data: {
     `Passengers: ${data.passengers || 1} | Luggage: ${data.luggage || 1}`,
     data.flightNumber ? `Flight: ${data.flightNumber}` : null,
     data.notes ? `Notes: ${data.notes}` : null,
+    `🔔 OPEN ADMIN PORTAL: ${ADMIN_PORTAL_URL}`,
   ]
     .filter(Boolean)
     .join("\n");
@@ -517,6 +524,8 @@ export async function notifyContactInquiry(data: {
     `Phone: ${data.phone || "N/A"}`,
     `Service: ${data.serviceType || "General Inquiry"}`,
     `Message: ${data.message}`,
+    ``,
+    `🔔 OPEN ADMIN PORTAL: ${ADMIN_PORTAL_URL}`,
   ].join("\n");
 
   return Promise.allSettled([
@@ -524,10 +533,11 @@ export async function notifyContactInquiry(data: {
     sendFormspree({
       name: data.name,
       email: data.email,
+      _replyto: data.email,
       phone: data.phone || "N/A",
       serviceType: data.serviceType || "General Inquiry",
-      message: data.message,
-      _subject: `New Inquiry from ${data.name} — Royal Twelve Limo`,
+      message: `${data.message}\n\nOpen Admin Portal: ${ADMIN_PORTAL_URL}`,
+      _subject: `New Inquiry from ${data.name} — Open Royal 12 Admin Portal`,
     }),
     // 2. WhatsApp via Twilio
     sendWhatsAppMessage(ownerWhatsapp, ownerText),
