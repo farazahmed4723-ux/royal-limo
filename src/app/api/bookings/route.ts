@@ -649,6 +649,19 @@ export async function PATCH(req: Request) {
     if (bookingStatus) updates.booking_status = bookingStatus;
     if (paymentStatus) updates.payment_status = paymentStatus;
 
+    // Allow authenticated admin to edit fare amount / schedule on a booking
+    if (body.totalFare !== undefined) {
+      const headerPass = req.headers.get("x-admin-passcode") || passcode;
+      if (!isAuthorizedAdminPasscode(headerPass)) {
+        return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+      }
+      const parsedFare = Number(body.totalFare);
+      if (!Number.isFinite(parsedFare) || parsedFare < 0) {
+        return NextResponse.json({ success: false, error: "Invalid total fare amount." }, { status: 400 });
+      }
+      updates.total_fare = roundCurrency(parsedFare);
+    }
+
     const { data, error } = await dbClient
       .from("bookings")
       .update(updates)
@@ -669,6 +682,62 @@ export async function PATCH(req: Request) {
   } catch (error: unknown) {
     console.error("PATCH bookings error:", error);
     const message = error instanceof Error ? error.message : "Failed to update booking.";
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: Request) {
+  try {
+    const body = await req.json().catch(() => ({}));
+    const headerPass = req.headers.get("x-admin-passcode") || body?.passcode;
+    if (!isAuthorizedAdminPasscode(headerPass)) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
+
+    const dbClient = supabaseAdmin || supabase;
+
+    if (body?.clearAll === true) {
+      if (String(body?.confirmText || "").trim().toUpperCase() !== "RESET") {
+        return NextResponse.json(
+          { success: false, error: "Please type RESET to confirm clearing all bookings." },
+          { status: 400 }
+        );
+      }
+
+      const { error } = await dbClient
+        .from("bookings")
+        .delete()
+        .neq("booking_ref", "__never_matches__");
+
+      if (error) {
+        return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+      }
+
+      return NextResponse.json({
+        success: true,
+        message: "All reservations cleared. Dashboard starts fresh at $0 CAD.",
+      });
+    }
+
+    const bookingRef = typeof body?.bookingRef === "string" ? body.bookingRef.trim() : "";
+    if (!bookingRef) {
+      return NextResponse.json(
+        { success: false, error: "Missing bookingRef to delete." },
+        { status: 400 }
+      );
+    }
+
+    const { error } = await dbClient.from("bookings").delete().eq("booking_ref", bookingRef);
+    if (error) {
+      return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: `Booking ${bookingRef} deleted.`,
+    });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Failed to delete booking.";
     return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }

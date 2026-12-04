@@ -19,10 +19,16 @@ import {
   Car,
   CheckCircle2,
   Zap,
+  Pencil,
+  RotateCcw,
+  Trash2,
 } from "lucide-react";
 import { DEFAULT_PRICING_CONFIG, PricingConfig } from "@/lib/pricing";
 import AdminTollSettingsTab from "@/components/AdminTollSettingsTab";
 import AdminLiveNotifications from "@/components/AdminLiveNotifications";
+import AdminDashboardControlsModal, {
+  AdminStatsOverrideState,
+} from "@/components/AdminDashboardControlsModal";
 
 interface BookingRecord {
   id: string;
@@ -157,6 +163,18 @@ export default function AdminDashboardPage() {
   const [savingConfig, setSavingConfig] = useState(false);
   const [configMessage, setConfigMessage] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
+  // Dashboard Stats Reset / Manual Override State
+  const [statsOverride, setStatsOverride] = useState<AdminStatsOverrideState>({
+    enabled: false,
+    totalBookings: 0,
+    pendingBookings: 0,
+    confirmedBookings: 0,
+    completedBookings: 0,
+    verifiedRevenue: 0,
+    pendingRevenue: 0,
+  });
+  const [showStatsModal, setShowStatsModal] = useState(false);
+
   const [bookings, setBookings] = useState<BookingRecord[]>([
     {
       id: "R12-784920",
@@ -231,7 +249,7 @@ export default function AdminDashboardPage() {
     fetch("/api/bookings")
       .then((res) => res.json())
       .then((data) => {
-        if (data.success && Array.isArray(data.bookings) && data.bookings.length > 0) {
+        if (data.success && Array.isArray(data.bookings)) {
           interface SupabaseBooking {
             booking_ref?: string;
             id: string;
@@ -328,6 +346,19 @@ export default function AdminDashboardPage() {
       .catch(() => { });
   }, []);
 
+  const fetchStatsOverride = useCallback((adminPass: string) => {
+    fetch("/api/admin-stats/", {
+      headers: { "x-admin-passcode": adminPass },
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.success && data.override) {
+          setStatsOverride(data.override as AdminStatsOverrideState);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const refreshAllData = useCallback(
     (adminPass?: string) => {
       const pass = adminPass || activePasscode;
@@ -335,8 +366,9 @@ export default function AdminDashboardPage() {
       fetchPricingConfig();
       fetchOffers(pass);
       fetchVehicleRequests(pass);
+      fetchStatsOverride(pass);
     },
-    [activePasscode, fetchOffers, fetchPricingConfig, fetchVehicleRequests]
+    [activePasscode, fetchOffers, fetchPricingConfig, fetchVehicleRequests, fetchStatsOverride]
   );
 
   useEffect(() => {
@@ -348,6 +380,7 @@ export default function AdminDashboardPage() {
         setIsAuthenticated(true);
         fetchOffers(storedPass);
         fetchVehicleRequests(storedPass);
+        fetchStatsOverride(storedPass);
       }
       fetchBookings();
       fetchPricingConfig();
@@ -570,17 +603,90 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // Stats calculation
-  const totalBookings = bookings.length;
-  const pendingBookings = bookings.filter((b) => b.bookingStatus === "Pending").length;
-  const confirmedBookings = bookings.filter((b) => b.bookingStatus === "Confirmed").length;
-  const completedBookings = bookings.filter((b) => b.bookingStatus === "Completed").length;
-  const verifiedRevenue = bookings
+  const handleEditBookingFare = async (booking: BookingRecord) => {
+    const raw = window.prompt(
+      `Enter new Total Fare (CAD) for ${booking.id} (${booking.customerName}):`,
+      booking.fareAmount.toFixed(2)
+    );
+    if (raw === null) return;
+    const parsed = parseFloat(raw);
+    if (!Number.isFinite(parsed) || parsed < 0) {
+      alert("Please enter a valid CAD amount (e.g. 0 or 150.00).");
+      return;
+    }
+
+    setUpdatingId(booking.id);
+    try {
+      const res = await fetch("/api/bookings/", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-passcode": activePasscode,
+        },
+        body: JSON.stringify({ bookingRef: booking.id, totalFare: parsed }),
+      });
+      const data = await res.json();
+      if (data?.success) {
+        setBookings((prev) =>
+          prev.map((b) => (b.id === booking.id ? { ...b, fareAmount: parsed } : b))
+        );
+      } else {
+        alert(data?.error || "Failed to update fare.");
+      }
+    } catch {
+      alert("Network error while updating fare.");
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const handleDeleteBooking = async (booking: BookingRecord) => {
+    const ok = window.confirm(
+      `Delete booking ${booking.id} (${booking.customerName} — $${booking.fareAmount.toFixed(2)} CAD)? This cannot be undone.`
+    );
+    if (!ok) return;
+
+    setUpdatingId(booking.id);
+    try {
+      const res = await fetch("/api/bookings/", {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-passcode": activePasscode,
+        },
+        body: JSON.stringify({ bookingRef: booking.id }),
+      });
+      const data = await res.json();
+      if (data?.success) {
+        setBookings((prev) => prev.filter((b) => b.id !== booking.id));
+      } else {
+        alert(data?.error || "Failed to delete booking.");
+      }
+    } catch {
+      alert("Network error while deleting booking.");
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  // Live Stats calculation + Optional Admin Reset / Manual Override
+  const liveTotalBookings = bookings.length;
+  const livePendingBookings = bookings.filter((b) => b.bookingStatus === "Pending").length;
+  const liveConfirmedBookings = bookings.filter((b) => b.bookingStatus === "Confirmed").length;
+  const liveCompletedBookings = bookings.filter((b) => b.bookingStatus === "Completed").length;
+  const liveVerifiedRevenue = bookings
     .filter((b) => b.paymentStatus === "Verified")
     .reduce((acc, curr) => acc + curr.fareAmount, 0);
-  const pendingRevenue = bookings
+  const livePendingRevenue = bookings
     .filter((b) => b.paymentStatus === "Pending Verification")
     .reduce((acc, curr) => acc + curr.fareAmount, 0);
+
+  const totalBookings = statsOverride.enabled ? statsOverride.totalBookings : liveTotalBookings;
+  const pendingBookings = statsOverride.enabled ? statsOverride.pendingBookings : livePendingBookings;
+  const confirmedBookings = statsOverride.enabled ? statsOverride.confirmedBookings : liveConfirmedBookings;
+  const completedBookings = statsOverride.enabled ? statsOverride.completedBookings : liveCompletedBookings;
+  const verifiedRevenue = statsOverride.enabled ? statsOverride.verifiedRevenue : liveVerifiedRevenue;
+  const pendingRevenue = statsOverride.enabled ? statsOverride.pendingRevenue : livePendingRevenue;
 
   const filteredBookings = bookings.filter((b) => {
     const matchesSearch =
@@ -737,8 +843,40 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
+        {/* Dashboard Stats Action Bar: Edit Stats / Reset to $0 */}
+        <div className="mt-8 mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+              Dashboard Overview
+            </span>
+            {statsOverride.enabled && (
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/35">
+                Custom / Reset Active
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowStatsModal(true)}
+              className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-gold)] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <Pencil className="w-3 h-3 text-[var(--accent-gold)]" />
+              <span>Edit Stats / CAD</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowStatsModal(true)}
+              className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-amber-500/10 border border-amber-500/35 text-amber-400 hover:bg-amber-500 hover:text-black inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span>Reset to $0</span>
+            </button>
+          </div>
+        </div>
+
         {/* 6 Top Stat Cards (Section 16 requirement) */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 my-8">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
           <div className="p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-sm">
             <div className="text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">Total Bookings</div>
             <div className="font-display text-2xl font-bold text-[var(--text-primary)] mt-1">{totalBookings}</div>
@@ -951,8 +1089,28 @@ export default function AdminDashboardPage() {
                         </td>
 
                         <td className="p-4 whitespace-nowrap">
-                          <div className="font-bold text-[var(--accent-gold)] text-sm">
-                            ${b.fareAmount.toFixed(2)}
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-bold text-[var(--accent-gold)] text-sm">
+                              ${b.fareAmount.toFixed(2)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => void handleEditBookingFare(b)}
+                              disabled={updatingId === b.id}
+                              title="Edit Fare Amount (CAD)"
+                              className="p-1 rounded bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-gold)] hover:border-[var(--accent-gold)] transition-colors cursor-pointer"
+                            >
+                              <Pencil className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteBooking(b)}
+                              disabled={updatingId === b.id}
+                              title="Delete Booking"
+                              className="p-1 rounded bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-rose-400 hover:border-rose-400/50 transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
                           </div>
                           <div className="text-[10px] text-[var(--text-secondary)]">Includes 13% HST</div>
                           {(b.routeType === "express_407" ||
@@ -2177,6 +2335,26 @@ export default function AdminDashboardPage() {
             </div>
           </div>
         )}
+        {/* Edit & Reset Dashboard Stats Modal */}
+        <AdminDashboardControlsModal
+          key={showStatsModal ? `open-${statsOverride.updatedAt || ""}-${liveTotalBookings}` : "closed"}
+          isOpen={showStatsModal}
+          onClose={() => setShowStatsModal(false)}
+          passcode={activePasscode}
+          liveStats={{
+            totalBookings: liveTotalBookings,
+            pendingBookings: livePendingBookings,
+            confirmedBookings: liveConfirmedBookings,
+            completedBookings: liveCompletedBookings,
+            verifiedRevenue: liveVerifiedRevenue,
+            pendingRevenue: livePendingRevenue,
+          }}
+          currentOverride={statsOverride}
+          onOverrideUpdated={(next) => setStatsOverride(next)}
+          onBookingsCleared={() => {
+            setBookings([]);
+          }}
+        />
       </div>
     </div>
   );
