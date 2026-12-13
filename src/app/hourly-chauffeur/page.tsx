@@ -10,13 +10,13 @@ export const metadata: Metadata = {
   description:
     "Flexible hourly chauffeur service in Toronto & Mississauga. As-directed black SUV service for meetings, events & evenings out. Request your flat hourly quote.",
   alternates: {
-    canonical: "https://royaltwelve.ca/hourly-chauffeur/",
+    canonical: "https://royaltwelvelimo.com/hourly-chauffeur/",
   },
   openGraph: {
     title: "Hourly Chauffeur Service Toronto & GTA | As-Directed Limo – Royal Twelve Limo",
     description:
       "Flexible hourly chauffeur service in Toronto & Mississauga. As-directed black SUV service for meetings, events & evenings out. Request your flat hourly quote.",
-    url: "https://royaltwelve.ca/hourly-chauffeur/",
+    url: "https://royaltwelvelimo.com/hourly-chauffeur/",
     siteName: "Royal Twelve Limo",
     locale: "en_CA",
     type: "website",
@@ -60,13 +60,13 @@ export default function HourlyChauffeurPage() {
         "@type": "ListItem",
         position: 1,
         name: "Home",
-        item: "https://royaltwelve.ca/",
+        item: "https://royaltwelvelimo.com/",
       },
       {
         "@type": "ListItem",
         position: 2,
         name: "Hourly Chauffeur",
-        item: "https://royaltwelve.ca/hourly-chauffeur/",
+        item: "https://royaltwelvelimo.com/hourly-chauffeur/",
       },
     ],
   };
@@ -80,7 +80,7 @@ export default function HourlyChauffeurPage() {
       name: "Royal Twelve Limo",
       telephone: "+14372149283",
       email: "royaltwelve.ca@gmail.com",
-      url: "https://royaltwelve.ca",
+      url: "https://royaltwelvelimo.com",
     },
     areaServed: [
       { "@type": "City", name: "Toronto" },

@@ -10,13 +10,13 @@ export const metadata: Metadata = {
   description:
     "Reliable Mississauga airport limo to Pearson YYZ & Billy Bishop YTZ. Flight tracking, 24/7 dispatch & flat rates in luxury SUVs. Get your free quote now.",
   alternates: {
-    canonical: "https://royaltwelve.ca/mississauga-airport-limo/",
+    canonical: "https://royaltwelvelimo.com/mississauga-airport-limo/",
   },
   openGraph: {
     title: "Mississauga Airport Limo | Pearson YYZ Chauffeur – Royal Twelve Limo",
     description:
       "Reliable Mississauga airport limo to Pearson YYZ & Billy Bishop YTZ. Flight tracking, 24/7 dispatch & flat rates in luxury SUVs. Get your free quote now.",
-    url: "https://royaltwelve.ca/mississauga-airport-limo/",
+    url: "https://royaltwelvelimo.com/mississauga-airport-limo/",
     siteName: "Royal Twelve Limo",
     locale: "en_CA",
     type: "website",
@@ -60,13 +60,13 @@ export default function MississaugaAirportLimoPage() {
         "@type": "ListItem",
         position: 1,
         name: "Home",
-        item: "https://royaltwelve.ca/",
+        item: "https://royaltwelvelimo.com/",
       },
       {
         "@type": "ListItem",
         position: 2,
         name: "Mississauga Airport Limo",
-        item: "https://royaltwelve.ca/mississauga-airport-limo/",
+        item: "https://royaltwelvelimo.com/mississauga-airport-limo/",
       },
     ],
   };
@@ -80,7 +80,7 @@ export default function MississaugaAirportLimoPage() {
       name: "Royal Twelve Limo",
       telephone: "+14372149283",
       email: "royaltwelve.ca@gmail.com",
-      url: "https://royaltwelve.ca",
+      url: "https://royaltwelvelimo.com",
     },
     areaServed: [
       { "@type": "City", name: "Mississauga" },

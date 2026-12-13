@@ -8,13 +8,13 @@ export const metadata: Metadata = {
   description:
     "Find answers to common questions about Royal Twelve Limo: bookings, airport pickups, flight tracking, cancellation terms & executive fleet. Request a quote.",
   alternates: {
-    canonical: "https://royaltwelve.ca/faq/",
+    canonical: "https://royaltwelvelimo.com/faq/",
   },
   openGraph: {
     title: "Frequently Asked Questions | Limo & Chauffeur Service – Royal Twelve Limo",
     description:
       "Find answers to common questions about Royal Twelve Limo: bookings, airport pickups, flight tracking, cancellation terms & executive fleet. Request a quote.",
-    url: "https://royaltwelve.ca/faq/",
+    url: "https://royaltwelvelimo.com/faq/",
     siteName: "Royal Twelve Limo",
     locale: "en_CA",
     type: "website",
@@ -78,13 +78,13 @@ export default function FaqPage() {
         "@type": "ListItem",
         position: 1,
         name: "Home",
-        item: "https://royaltwelve.ca/",
+        item: "https://royaltwelvelimo.com/",
       },
       {
         "@type": "ListItem",
         position: 2,
         name: "FAQ",
-        item: "https://royaltwelve.ca/faq/",
+        item: "https://royaltwelvelimo.com/faq/",
       },
     ],
   };

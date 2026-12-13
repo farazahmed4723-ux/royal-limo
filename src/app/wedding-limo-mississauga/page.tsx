@@ -10,13 +10,13 @@ export const metadata: Metadata = {
   description:
     "Elegant wedding limo service in Mississauga & GTA. Pristine black SUVs, red carpet service, professional chauffeurs & flat rates. Book your quote today.",
   alternates: {
-    canonical: "https://royaltwelve.ca/wedding-limo-mississauga/",
+    canonical: "https://royaltwelvelimo.com/wedding-limo-mississauga/",
   },
   openGraph: {
     title: "Wedding Limo Mississauga | Luxury Bridal Chauffeur – Royal Twelve Limo",
     description:
       "Elegant wedding limo service in Mississauga & GTA. Pristine black SUVs, red carpet service, professional chauffeurs & flat rates. Book your quote today.",
-    url: "https://royaltwelve.ca/wedding-limo-mississauga/",
+    url: "https://royaltwelvelimo.com/wedding-limo-mississauga/",
     siteName: "Royal Twelve Limo",
     locale: "en_CA",
     type: "website",
@@ -60,13 +60,13 @@ export default function WeddingLimoMississaugaPage() {
         "@type": "ListItem",
         position: 1,
         name: "Home",
-        item: "https://royaltwelve.ca/",
+        item: "https://royaltwelvelimo.com/",
       },
       {
         "@type": "ListItem",
         position: 2,
         name: "Wedding Limo Mississauga",
-        item: "https://royaltwelve.ca/wedding-limo-mississauga/",
+        item: "https://royaltwelvelimo.com/wedding-limo-mississauga/",
       },
     ],
   };
@@ -80,7 +80,7 @@ export default function WeddingLimoMississaugaPage() {
       name: "Royal Twelve Limo",
       telephone: "+14372149283",
       email: "royaltwelve.ca@gmail.com",
-      url: "https://royaltwelve.ca",
+      url: "https://royaltwelvelimo.com",
     },
     areaServed: [
       { "@type": "City", name: "Mississauga" },

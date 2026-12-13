@@ -7,13 +7,13 @@ export const metadata: Metadata = {
   description:
     "Read the Royal Twelve Limo Privacy Policy. Learn how we handle your personal data, passenger booking information & trip details safely. Updated 2026.",
   alternates: {
-    canonical: "https://royaltwelve.ca/privacy-policy/",
+    canonical: "https://royaltwelvelimo.com/privacy-policy/",
   },
   openGraph: {
     title: "Privacy Policy | Royal Twelve Limo Mississauga & Toronto Chauffeur",
     description:
       "Read the Royal Twelve Limo Privacy Policy. Learn how we handle your personal data, passenger booking information & trip details safely. Updated 2026.",
-    url: "https://royaltwelve.ca/privacy-policy/",
+    url: "https://royaltwelvelimo.com/privacy-policy/",
     siteName: "Royal Twelve Limo",
     locale: "en_CA",
     type: "website",
@@ -29,13 +29,13 @@ export default function PrivacyPolicyPage() {
         "@type": "ListItem",
         position: 1,
         name: "Home",
-        item: "https://royaltwelve.ca/",
+        item: "https://royaltwelvelimo.com/",
       },
       {
         "@type": "ListItem",
         position: 2,
         name: "Privacy Policy",
-        item: "https://royaltwelve.ca/privacy-policy/",
+        item: "https://royaltwelvelimo.com/privacy-policy/",
       },
     ],
   };

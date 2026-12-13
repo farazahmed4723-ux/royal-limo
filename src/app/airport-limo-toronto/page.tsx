@@ -10,13 +10,13 @@ export const metadata: Metadata = {
   description:
     "First-class Toronto airport limo service to Pearson YYZ & Billy Bishop YTZ. Luxury black SUV fleet, flight tracking & flat rates. Request your quote today.",
   alternates: {
-    canonical: "https://royaltwelve.ca/airport-limo-toronto/",
+    canonical: "https://royaltwelvelimo.com/airport-limo-toronto/",
   },
   openGraph: {
     title: "Toronto Airport Limo | Pearson & Billy Bishop Chauffeur – Royal Twelve Limo",
     description:
       "First-class Toronto airport limo service to Pearson YYZ & Billy Bishop YTZ. Luxury black SUV fleet, flight tracking & flat rates. Request your quote today.",
-    url: "https://royaltwelve.ca/airport-limo-toronto/",
+    url: "https://royaltwelvelimo.com/airport-limo-toronto/",
     siteName: "Royal Twelve Limo",
     locale: "en_CA",
     type: "website",
@@ -60,13 +60,13 @@ export default function TorontoAirportLimoPage() {
         "@type": "ListItem",
         position: 1,
         name: "Home",
-        item: "https://royaltwelve.ca/",
+        item: "https://royaltwelvelimo.com/",
       },
       {
         "@type": "ListItem",
         position: 2,
         name: "Toronto Airport Limo",
-        item: "https://royaltwelve.ca/airport-limo-toronto/",
+        item: "https://royaltwelvelimo.com/airport-limo-toronto/",
       },
     ],
   };
@@ -80,7 +80,7 @@ export default function TorontoAirportLimoPage() {
       name: "Royal Twelve Limo",
       telephone: "+14372149283",
       email: "royaltwelve.ca@gmail.com",
-      url: "https://royaltwelve.ca",
+      url: "https://royaltwelvelimo.com",
     },
     areaServed: [
       { "@type": "City", name: "Toronto" },

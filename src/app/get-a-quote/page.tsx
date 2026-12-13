@@ -9,13 +9,13 @@ export const metadata: Metadata = {
   description:
     "Request a free flat-rate quote for luxury limousine & black SUV service in Mississauga & Toronto. Fast response within 2 hours. Book your private ride today.",
   alternates: {
-    canonical: "https://royaltwelve.ca/get-a-quote/",
+    canonical: "https://royaltwelvelimo.com/get-a-quote/",
   },
   openGraph: {
     title: "Get a Limo Quote | Free Flat-Rate Chauffeur Estimate – Royal Twelve Limo",
     description:
       "Request a free flat-rate quote for luxury limousine & black SUV service in Mississauga & Toronto. Fast response within 2 hours. Book your private ride today.",
-    url: "https://royaltwelve.ca/get-a-quote/",
+    url: "https://royaltwelvelimo.com/get-a-quote/",
     siteName: "Royal Twelve Limo",
     locale: "en_CA",
     type: "website",
@@ -59,13 +59,13 @@ export default function GetAQuotePage() {
         "@type": "ListItem",
         position: 1,
         name: "Home",
-        item: "https://royaltwelve.ca/",
+        item: "https://royaltwelvelimo.com/",
       },
       {
         "@type": "ListItem",
         position: 2,
         name: "Get a Quote",
-        item: "https://royaltwelve.ca/get-a-quote/",
+        item: "https://royaltwelvelimo.com/get-a-quote/",
       },
     ],
   };

@@ -94,7 +94,7 @@ export default function FleetSection() {
               <div className="relative h-72 sm:h-96 w-full rounded-2xl overflow-hidden border border-[#F5A623]/25 bg-[#050507] shadow-2xl">
                 <Image
                   src={activeVehicle.image}
-                  alt={activeVehicle.name}
+                  alt={`Royal Twelve Limo ${activeVehicle.name} chauffeur service in Mississauga and Toronto`}
                   fill
                   priority
                   unoptimized

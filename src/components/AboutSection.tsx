@@ -190,7 +190,7 @@ export default function AboutSection() {
                 <div className="relative w-full h-full rounded-full overflow-hidden">
                   <Image
                     src="/images/royal12/syed-kamran-ali.jpg"
-                    alt="Syed Kamran Ali - Owner & Founder"
+                    alt="Syed Kamran Ali, founder of Royal Twelve Limo"
                     fill
                     className="object-cover object-top"
                   />

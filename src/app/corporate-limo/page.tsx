@@ -10,13 +10,13 @@ export const metadata: Metadata = {
   description:
     "Executive corporate limo service for Toronto & GTA businesses. Punctual chauffeurs, premium black SUVs, confidential travel & flat rates. Request a quote.",
   alternates: {
-    canonical: "https://royaltwelve.ca/corporate-limo/",
+    canonical: "https://royaltwelvelimo.com/corporate-limo/",
   },
   openGraph: {
     title: "Corporate Limo Toronto & Mississauga | Executive Chauffeur – Royal Twelve Limo",
     description:
       "Executive corporate limo service for Toronto & GTA businesses. Punctual chauffeurs, premium black SUVs, confidential travel & flat rates. Request a quote.",
-    url: "https://royaltwelve.ca/corporate-limo/",
+    url: "https://royaltwelvelimo.com/corporate-limo/",
     siteName: "Royal Twelve Limo",
     locale: "en_CA",
     type: "website",
@@ -60,13 +60,13 @@ export default function CorporateLimoPage() {
         "@type": "ListItem",
         position: 1,
         name: "Home",
-        item: "https://royaltwelve.ca/",
+        item: "https://royaltwelvelimo.com/",
       },
       {
         "@type": "ListItem",
         position: 2,
         name: "Corporate Limo",
-        item: "https://royaltwelve.ca/corporate-limo/",
+        item: "https://royaltwelvelimo.com/corporate-limo/",
       },
     ],
   };
@@ -80,7 +80,7 @@ export default function CorporateLimoPage() {
       name: "Royal Twelve Limo",
       telephone: "+14372149283",
       email: "royaltwelve.ca@gmail.com",
-      url: "https://royaltwelve.ca",
+      url: "https://royaltwelvelimo.com",
     },
     areaServed: [
       { "@type": "City", name: "Toronto" },

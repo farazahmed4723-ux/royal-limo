@@ -11,13 +11,13 @@ export const metadata: Metadata = {
   description:
     "Choose Black SUV or Black chauffeured transportation across Mississauga, Toronto, and Pearson Airport (YYZ). Looking for a different vehicle? Contact us with your requirements.",
   alternates: {
-    canonical: "https://royaltwelve.ca/fleet/",
+    canonical: "https://royaltwelvelimo.com/fleet/",
   },
   openGraph: {
     title: "Fleet Selection | Black SUV & Black – Royal Twelve Limo",
     description:
       "Choose Black SUV or Black chauffeured transportation across Mississauga, Toronto, and Pearson Airport (YYZ).",
-    url: "https://royaltwelve.ca/fleet/",
+    url: "https://royaltwelvelimo.com/fleet/",
     siteName: "Royal Twelve Limo",
     locale: "en_CA",
     type: "website",
@@ -89,13 +89,13 @@ export default function FleetPage() {
         "@type": "ListItem",
         position: 1,
         name: "Home",
-        item: "https://royaltwelve.ca/",
+        item: "https://royaltwelvelimo.com/",
       },
       {
         "@type": "ListItem",
         position: 2,
         name: "Fleet",
-        item: "https://royaltwelve.ca/fleet/",
+        item: "https://royaltwelvelimo.com/fleet/",
       },
     ],
   };

@@ -30,7 +30,7 @@ export default function Royal12Logo({
       >
         <Image
           src="/images/royal12/royal12-logo.png"
-          alt="Royal Twelve Limo - Official Emblem"
+          alt="Royal Twelve Limo logo"
           fill
           priority
           sizes="(max-width: 768px) 48px, 80px"

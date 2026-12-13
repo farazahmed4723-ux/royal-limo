@@ -9,13 +9,13 @@ export const metadata: Metadata = {
   description:
     "Transparent flat-rate limo pricing for Mississauga, Toronto & GTA. Price confirmed by quote before you book with no surprise fees. Request your free quote.",
   alternates: {
-    canonical: "https://royaltwelve.ca/rates/",
+    canonical: "https://royaltwelvelimo.com/rates/",
   },
   openGraph: {
     title: "Limo Rates & Flat Pricing | Mississauga & Toronto – Royal Twelve Limo",
     description:
       "Transparent flat-rate limo pricing for Mississauga, Toronto & GTA. Price confirmed by quote before you book with no surprise fees. Request your free quote.",
-    url: "https://royaltwelve.ca/rates/",
+    url: "https://royaltwelvelimo.com/rates/",
     siteName: "Royal Twelve Limo",
     locale: "en_CA",
     type: "website",
@@ -59,13 +59,13 @@ export default function RatesPage() {
         "@type": "ListItem",
         position: 1,
         name: "Home",
-        item: "https://royaltwelve.ca/",
+        item: "https://royaltwelvelimo.com/",
       },
       {
         "@type": "ListItem",
         position: 2,
         name: "Rates",
-        item: "https://royaltwelve.ca/rates/",
+        item: "https://royaltwelvelimo.com/rates/",
       },
     ],
   };

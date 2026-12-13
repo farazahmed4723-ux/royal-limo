@@ -45,7 +45,7 @@ export default function FounderSection() {
             Meet Founder <span className="text-[var(--accent-gold)]">SYED KAMRAN ALI</span>
           </h2>
           <p className="text-sm sm:text-base text-[var(--text-secondary)] mt-2">
-            Owner, Founder &amp; Lead Chauffeur of Royal Twelve Limo — Bringing 2+ years of personalized executive livery excellence across Mississauga and the Greater Toronto Area.
+            Owner, Founder &amp; Lead Chauffeur of Royal Twelve Limo — Bringing 2+ years of personalized 24/7 black SUV chauffeur excellence across Mississauga, Toronto and the Greater Toronto Area.
           </p>
         </ScrollReveal>
 
@@ -58,7 +58,7 @@ export default function FounderSection() {
               <div className="relative aspect-[4/5] w-full overflow-hidden bg-gradient-to-b from-[#1C2028] to-[#0A0E17]">
                 <Image
                   src="/images/royal12/syed-kamran-ali.jpg"
-                  alt="Syed Kamran Ali - Owner & Founder of Royal 12 Limo"
+                  alt="Syed Kamran Ali, founder of Royal Twelve Limo"
                   fill
                   priority
                   sizes="(max-width: 1024px) 100vw, 500px"

@@ -9,13 +9,13 @@ export const metadata: Metadata = {
   description:
     "Royal Twelve Limo proudly serves Mississauga, Toronto, Brampton, Oakville, Vaughan, Markham, Burlington & GTA airports. Request your flat-rate quote today.",
   alternates: {
-    canonical: "https://royaltwelve.ca/service-areas/",
+    canonical: "https://royaltwelvelimo.com/service-areas/",
   },
   openGraph: {
     title: "Limo Service Areas | Mississauga, Toronto & GTA Chauffeur – Royal Twelve Limo",
     description:
       "Royal Twelve Limo proudly serves Mississauga, Toronto, Brampton, Oakville, Vaughan, Markham, Burlington & GTA airports. Request your flat-rate quote today.",
-    url: "https://royaltwelve.ca/service-areas/",
+    url: "https://royaltwelvelimo.com/service-areas/",
     siteName: "Royal Twelve Limo",
     locale: "en_CA",
     type: "website",
@@ -128,13 +128,13 @@ export default function ServiceAreasPage() {
         "@type": "ListItem",
         position: 1,
         name: "Home",
-        item: "https://royaltwelve.ca/",
+        item: "https://royaltwelvelimo.com/",
       },
       {
         "@type": "ListItem",
         position: 2,
         name: "Service Areas",
-        item: "https://royaltwelve.ca/service-areas/",
+        item: "https://royaltwelvelimo.com/service-areas/",
       },
     ],
   };

@@ -7,13 +7,13 @@ export const metadata: Metadata = {
   description:
     "Review the Royal Twelve Limo terms and conditions: flat rates, cancellation guidelines, flight tracking, passenger safety & chauffeur policies.",
   alternates: {
-    canonical: "https://royaltwelve.ca/terms/",
+    canonical: "https://royaltwelvelimo.com/terms/",
   },
   openGraph: {
     title: "Terms and Conditions | Passenger & Booking Agreement – Royal Twelve Limo",
     description:
       "Review the Royal Twelve Limo terms and conditions: flat rates, cancellation guidelines, flight tracking, passenger safety & chauffeur policies.",
-    url: "https://royaltwelve.ca/terms/",
+    url: "https://royaltwelvelimo.com/terms/",
     siteName: "Royal Twelve Limo",
     locale: "en_CA",
     type: "website",
@@ -29,13 +29,13 @@ export default function TermsPage() {
         "@type": "ListItem",
         position: 1,
         name: "Home",
-        item: "https://royaltwelve.ca/",
+        item: "https://royaltwelvelimo.com/",
       },
       {
         "@type": "ListItem",
         position: 2,
         name: "Terms and Conditions",
-        item: "https://royaltwelve.ca/terms/",
+        item: "https://royaltwelvelimo.com/terms/",
       },
     ],
   };

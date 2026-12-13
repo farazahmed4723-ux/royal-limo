@@ -10,13 +10,13 @@ export const metadata: Metadata = {
   description:
     "Contact Royal Twelve Limo in Mississauga, ON. Call +1 (437) 214-9283 for 24/7 dispatch or email royaltwelve.ca@gmail.com. We serve Mississauga and the GTA.",
   alternates: {
-    canonical: "https://royaltwelve.ca/contact/",
+    canonical: "https://royaltwelvelimo.com/contact/",
   },
   openGraph: {
     title: "Contact Royal Twelve Limo | 24/7 Dispatch Mississauga & Toronto",
     description:
       "Contact Royal Twelve Limo in Mississauga, ON. Call +1 (437) 214-9283 for 24/7 dispatch or email royaltwelve.ca@gmail.com. We serve Mississauga and the GTA.",
-    url: "https://royaltwelve.ca/contact/",
+    url: "https://royaltwelvelimo.com/contact/",
     siteName: "Royal Twelve Limo",
     locale: "en_CA",
     type: "website",
@@ -55,13 +55,13 @@ export default function ContactPage() {
         "@type": "ListItem",
         position: 1,
         name: "Home",
-        item: "https://royaltwelve.ca/",
+        item: "https://royaltwelvelimo.com/",
       },
       {
         "@type": "ListItem",
         position: 2,
         name: "Contact",
-        item: "https://royaltwelve.ca/contact/",
+        item: "https://royaltwelvelimo.com/contact/",
       },
     ],
   };
@@ -72,7 +72,7 @@ export default function ContactPage() {
     name: "Royal Twelve Limo",
     telephone: "+14372149283",
     email: "royaltwelve.ca@gmail.com",
-    url: "https://royaltwelve.ca",
+    url: "https://royaltwelvelimo.com",
     address: {
       "@type": "PostalAddress",
       addressLocality: "Mississauga",

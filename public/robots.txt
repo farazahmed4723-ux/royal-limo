@@ -3,4 +3,4 @@ Allow: /
 Disallow: /admin/
 Disallow: /api/
 
-Sitemap: https://royaltwelve.ca/sitemap.xml
+Sitemap: https://royaltwelvelimo.com/sitemap.xml

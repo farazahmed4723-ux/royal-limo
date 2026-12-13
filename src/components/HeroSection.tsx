@@ -158,7 +158,7 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
       <div className="absolute inset-0 z-0">
         <Image
           src="/images/royal12/hero-suburban-jet.jpg"
-          alt="Royal 12 Limo Black Chevrolet Suburban and Private Jet on Airport Runway at Twilight"
+          alt="Royal Twelve Limo black SUV chauffeur service in Mississauga and Toronto"
           fill
           priority
           sizes="100vw"
@@ -188,7 +188,7 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
           >
             <span className="w-2 h-2 rounded-full bg-[#F5A623] animate-pulse" />
             <span className="text-[11px] tracking-[0.2em] text-[#F5A623] font-bold">
-              Mississauga • GTA • Pearson Airport (YYZ)
+              Mississauga • Toronto • GTA • Pearson Airport (YYZ)
             </span>
           </motion.div>
 
@@ -225,8 +225,7 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
             transition={{ duration: 0.6, delay: 0.24, ease: "easeOut" }}
             className="text-xs sm:text-sm lg:text-base text-[#E2E8F0] max-w-2xl leading-relaxed font-normal drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]"
           >
-            Toronto and GTA&apos;s premier black car chauffeur service. 24/7 Round-the-Clock Dispatch
-            offering Black SUV and Black chauffeur options, plus private FBO aviation transfers.
+            Royal Twelve Limo is Mississauga, Toronto and the GTA&apos;s premier 24/7 black SUV chauffeur service, founded by Syed Kamran Ali. Offering Black SUV and Black chauffeur options, airport transfers, corporate travel, weddings, and private FBO aviation transfers.
           </motion.p>
 
           {/* Quick Action CTAs - Day & Night High-Contrast Buttons */}
@@ -276,7 +275,7 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
         <div className="relative aspect-[2.33/1] w-full rounded-2xl overflow-hidden border border-[#F5A623]/30 shadow-2xl shadow-black/80 ring-1 ring-white/10">
           <Image
             src="/images/royal12/hero-suburban-jet.jpg"
-            alt="Royal 12 Limo - Suburban and Jet Runway Showcase"
+            alt="Royal Twelve Limo black SUV chauffeur service in Mississauga and Toronto"
             fill
             sizes="100vw"
             quality={100}

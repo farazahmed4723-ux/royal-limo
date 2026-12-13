@@ -109,7 +109,7 @@ function AuthModalContent({ initialMode }: { initialMode: "signin" | "signup" | 
           <div className="w-11 h-11 rounded-full relative overflow-hidden flex-shrink-0 drop-shadow-[0_2px_8px_rgba(212,175,99,0.5)]">
             <Image
               src="/images/royal12/royal12-logo.png"
-              alt="Royal 12 Limo"
+              alt="Royal Twelve Limo logo"
               fill
               className="object-contain"
             />

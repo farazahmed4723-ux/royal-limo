@@ -30,42 +30,62 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+const SITE_URL = "https://royaltwelvelimo.com";
+const HERO_IMAGE_URL = `${SITE_URL}/images/royal12/hero-suburban-jet.jpg`;
+const LOGO_IMAGE_URL = `${SITE_URL}/images/royal12/royal12-logo.png`;
+
 export const metadata: Metadata = {
-  title: "Limo Service Mississauga | Airport, Wedding & Corporate Limo – Royal Twelve Limo",
+  title: "Royal Twelve Limo | Limo Service Mississauga & Toronto",
   description:
-    "Royal Twelve Limo provides premier executive limousine & black SUV chauffeur services across Mississauga, Toronto & the GTA. 24/7 dispatch. Request a quote.",
+    "Royal Twelve Limo is a premium black SUV chauffeur service founded by Syed Kamran Ali, serving Mississauga, Toronto and the GTA 24/7 for airport transfers, corporate travel, weddings and private clients.",
   keywords: [
     "Royal Twelve Limo",
+    "Syed Kamran Ali",
     "Toronto limo service",
     "Mississauga limo service",
     "GTA limousine service",
     "Toronto airport limo",
     "Pearson airport limousine",
-    "Luxury SUV transportation Toronto",
-    "Chevrolet Suburban limo Toronto",
+    "Black SUV chauffeur service Toronto",
     "Corporate limousine service Toronto",
+    "Wedding limo Mississauga",
     "Private chauffeur Toronto",
     "Executive transportation GTA",
   ],
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://royaltwelve.ca"),
+  metadataBase: new URL(SITE_URL),
   alternates: {
-    canonical: "https://royaltwelve.ca/",
+    canonical: `${SITE_URL}/`,
   },
   openGraph: {
-    title: "Limo Service Mississauga | Airport, Wedding & Corporate Limo – Royal Twelve Limo",
+    title: "Royal Twelve Limo | Limo Service Mississauga & Toronto",
     description:
-      "First-class executive limousine & black SUV chauffeur service across Mississauga, Toronto, and the GTA. 24/7 dedicated dispatch.",
-    url: "https://royaltwelve.ca/",
+      "Premium black SUV chauffeur service in Mississauga, Toronto and the GTA, founded by Syed Kamran Ali. Available 24/7 for airport transfers, corporate travel, weddings and private clients.",
+    url: SITE_URL,
     siteName: "Royal Twelve Limo",
     locale: "en_CA",
     type: "website",
+    images: [
+      {
+        url: HERO_IMAGE_URL,
+        width: 1920,
+        height: 1080,
+        alt: "Royal Twelve Limo black SUV chauffeur service in Mississauga and Toronto",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Royal Twelve Limo | Limo Service Mississauga & Toronto",
+    description:
+      "Premium black SUV chauffeur service in Mississauga, Toronto and the GTA, founded by Syed Kamran Ali. Available 24/7 for airport transfers, corporate travel, weddings and private clients.",
+    images: [HERO_IMAGE_URL],
   },
   robots: {
     index: true,
     follow: true,
   },
   verification: {
-    google: "coy7FX4TJsKpkyW5JIDJz8I4AxvYBJK-aH2F1SBzUXYec",
+    google: "y7FX4TJsKpkyW5JIDJz8I4AxvYBJK-aH2F1SBzUXYec",
   },
 };
 
@@ -77,29 +97,24 @@ export default function RootLayout({
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
+    "@id": `${SITE_URL}/#localbusiness`,
     name: "Royal Twelve Limo",
-    telephone: "+14372149283",
-    email: "royaltwelve.ca@gmail.com",
-    url: "https://royaltwelve.ca",
-    address: {
-      "@type": "PostalAddress",
-      addressLocality: "Mississauga",
-      addressRegion: "ON",
-      addressCountry: "CA",
+    description:
+      "Royal Twelve Limo is a premium 24/7 black SUV chauffeur service founded by Syed Kamran Ali, serving Mississauga, Toronto and the Greater Toronto Area for airport transfers, corporate travel, weddings, special events, hourly chauffeur service and private client transportation.",
+    url: SITE_URL,
+    founder: {
+      "@type": "Person",
+      name: "Syed Kamran Ali",
     },
+    telephone: "+1-437-214-9283",
+    email: "royaltwelve.ca@gmail.com",
+    logo: LOGO_IMAGE_URL,
+    image: HERO_IMAGE_URL,
+    sameAs: ["https://share.google/j0cXTFZLTm44vZAEy"],
     areaServed: [
       { "@type": "City", name: "Mississauga" },
       { "@type": "City", name: "Toronto" },
-      { "@type": "City", name: "Brampton" },
-      { "@type": "City", name: "Oakville" },
-      { "@type": "City", name: "Vaughan" },
-      { "@type": "City", name: "Markham" },
-      { "@type": "City", name: "Burlington" },
-      { "@type": "City", name: "Milton" },
-      { "@type": "City", name: "Hamilton" },
-      { "@type": "Airport", name: "Toronto Pearson International Airport (YYZ)" },
-      { "@type": "Airport", name: "Billy Bishop Toronto City Airport (YTZ)" },
-      { "@type": "Airport", name: "John C. Munro Hamilton International Airport (YHM)" },
+      { "@type": "AdministrativeArea", name: "Greater Toronto Area" },
     ],
     openingHoursSpecification: [
       {
@@ -117,6 +132,18 @@ export default function RootLayout({
         closes: "23:59",
       },
     ],
+    hasOfferCatalog: {
+      "@type": "OfferCatalog",
+      name: "Royal Twelve Limo Chauffeur Services",
+      itemListElement: [
+        { "@type": "Offer", itemOffered: { "@type": "Service", name: "Airport Transfers" } },
+        { "@type": "Offer", itemOffered: { "@type": "Service", name: "Corporate Travel" } },
+        { "@type": "Offer", itemOffered: { "@type": "Service", name: "Wedding Limo Service" } },
+        { "@type": "Offer", itemOffered: { "@type": "Service", name: "Special Events" } },
+        { "@type": "Offer", itemOffered: { "@type": "Service", name: "Hourly Chauffeur Service" } },
+        { "@type": "Offer", itemOffered: { "@type": "Service", name: "Private Client Transportation" } },
+      ],
+    },
     currenciesAccepted: "CAD",
     paymentAccepted: "Interac e-Transfer, In-Person Payment, Cash",
   };
