@@ -32,7 +32,7 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: "How many passengers and pieces of luggage can your airport SUVs accommodate?",
     answer:
-      "Our Black SUV and Black options offer comfortable seating and generous luggage capacity for airport transfers. Looking for a different vehicle? Contact us with your requirements, subject to availability.",
+      "Our Black SUV accommodates up to 6 passengers and up to 6 suitcases (and our Black option seats up to 4 passengers) for airport transfers. Looking for a different vehicle? Contact us with your requirements, subject to availability.",
   },
   {
     question: "Where do I meet my chauffeur at Pearson Airport Terminal 1 and Terminal 3?",
@@ -153,7 +153,7 @@ export default function MississaugaAirportLimoPage() {
           </h1>
 
           <p className="text-sm sm:text-lg text-[var(--text-secondary)] max-w-2xl leading-relaxed">
-            Experience punctual, executive airport transportation from your Mississauga home, office, or hotel. Real-time flight tracking, professional chauffeurs, and spacious 7-passenger black SUVs.
+            Experience punctual, executive airport transportation from your Mississauga home, office, or hotel. Real-time flight tracking, professional chauffeurs, and spacious black SUVs for up to 6 passengers.
           </p>
 
           <div className="flex flex-wrap items-center gap-4 pt-2">

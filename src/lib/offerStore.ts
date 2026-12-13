@@ -498,7 +498,7 @@ export async function createRideOffer(
         Number(input.passengers) || 2
       )
     ),
-    luggage: Math.max(0, Math.min(7, Number(input.luggage) || 2)),
+    luggage: Math.max(0, Math.min(6, Number(input.luggage) || 2)),
     flightNumber: input.flightNumber?.trim() || null,
     specialRequests: input.specialRequests?.trim() || null,
     distanceKm: roundCurrency(input.distanceKm),

@@ -312,7 +312,7 @@ export default function QuoteForm({
                 onChange={(e) => setFormData({ ...formData, luggage: e.target.value })}
                 className="w-full pl-10 pr-4 py-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] text-xs sm:text-sm text-[var(--text-primary)] focus:outline-none"
               >
-                {[0, 1, 2, 3, 4, 5, 6, 7].map((num) => (
+                {[0, 1, 2, 3, 4, 5, 6].map((num) => (
                   <option key={num} value={num}>
                     {num} {num === 1 ? "Bag" : "Bags"}
                   </option>
