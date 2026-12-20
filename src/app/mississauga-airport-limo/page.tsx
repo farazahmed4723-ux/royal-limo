@@ -156,6 +156,16 @@ export default function MississaugaAirportLimoPage() {
             Experience punctual, executive airport transportation from your Mississauga home, office, or hotel. Real-time flight tracking, professional chauffeurs, and spacious black SUVs for up to 6 passengers.
           </p>
 
+          {/* Highlighted Pearson Airport Flat-Rate Offer */}
+          <div className="max-w-2xl rounded-2xl bg-[var(--accent-gold)]/10 border border-[var(--accent-gold)]/45 p-4 sm:p-5 shadow-lg space-y-1.5">
+            <p className="text-sm sm:text-base font-bold text-[var(--accent-gold)] leading-snug">
+              Mississauga to Pearson Airport (YYZ) from CA$85 + 10% off your first ride — 6 passengers, one flat price.
+            </p>
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+              Starting fare is for nearby/base-area Mississauga pickups. Final flat rate is confirmed by pickup area before you book; farther areas are charged extra. No surge pricing.
+            </p>
+          </div>
+
           <div className="flex flex-wrap items-center gap-4 pt-2">
             <a
               href="#quote-form"

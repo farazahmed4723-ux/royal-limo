@@ -135,6 +135,16 @@ export default function ServicesSection() {
                     <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-2 leading-relaxed">
                       {service.description}
                     </p>
+                    {service.id === "airport-transfers" && (
+                      <div className="mt-3 rounded-xl bg-[var(--accent-gold)]/10 border border-[var(--accent-gold)]/40 p-3 space-y-1">
+                        <p className="text-xs font-bold text-[var(--accent-gold)] leading-snug">
+                          Mississauga to Pearson Airport (YYZ) from CA$85 + 10% off your first ride — 6 passengers, one flat price.
+                        </p>
+                        <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                          Starting fare is for nearby/base-area Mississauga pickups. Final flat rate is confirmed by pickup area before you book; farther areas are charged extra. No surge pricing.
+                        </p>
+                      </div>
+                    )}
                   </div>
 
                   {/* Bottom Action Links matching Screenshot 3 */}
