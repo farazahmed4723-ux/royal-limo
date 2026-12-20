@@ -228,6 +228,21 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
             Royal Twelve Limo is Mississauga, Toronto and the GTA&apos;s premier 24/7 black SUV chauffeur service, founded by Syed Kamran Ali. Offering Black SUV and Black chauffeur options, airport transfers, corporate travel, weddings, and private FBO aviation transfers.
           </motion.p>
 
+          {/* Highlighted CA$85 Pearson Airport Flat-Rate Offer Banner */}
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.27, ease: "easeOut" }}
+            className="max-w-2xl rounded-2xl bg-[#06101E]/90 border border-[#F5A623]/65 px-4 py-3 sm:px-5 sm:py-3.5 backdrop-blur-md shadow-xl shadow-black/80 space-y-1"
+          >
+            <p className="text-xs sm:text-sm font-extrabold text-[#F5A623] leading-snug">
+              Mississauga to Pearson Airport (YYZ) from CA$85 + 10% off your first ride — 6 passengers, one flat price.
+            </p>
+            <p className="text-[11px] text-[#CBD5E1] leading-relaxed">
+              Starting fare is for nearby/base-area Mississauga pickups. Final flat rate is confirmed by pickup area before you book; farther areas are charged extra. No surge pricing.
+            </p>
+          </motion.div>
+
           {/* Quick Action CTAs - Day & Night High-Contrast Buttons */}
           <motion.div
             initial={{ opacity: 0, y: 15 }}
