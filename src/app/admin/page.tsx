@@ -1634,6 +1634,71 @@ export default function AdminDashboardPage() {
               </div>
             )}
 
+            {/* Temporary Launch Promo — Mississauga Radius Flat Fare */}
+            <div className="p-4 rounded-2xl bg-[var(--accent-gold)]/10 border border-[var(--accent-gold)]/45 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--accent-gold)]">
+                    Temporary Launch Promo — Mississauga Radius Flat Fare
+                  </h4>
+                  <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                    Charges a flat CAD fare for Mississauga rides within the set km radius (10% first-ride coupon still applies). Uncheck and click Save anytime to revert to normal pricing.
+                  </p>
+                </div>
+                <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--accent-gold)]/50 text-xs font-bold text-[var(--text-primary)] cursor-pointer flex-shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(pricingConfig.mississaugaPromoEnabled)}
+                    onChange={(e) =>
+                      setPricingConfig((p) => ({
+                        ...p,
+                        mississaugaPromoEnabled: e.target.checked,
+                      }))
+                    }
+                  />
+                  <span>{pricingConfig.mississaugaPromoEnabled ? "Promo ON" : "Promo OFF"}</span>
+                </label>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
+                    Mississauga Radius Limit (km)
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="1"
+                    value={pricingConfig.mississaugaPromoMaxKm}
+                    onChange={(e) =>
+                      setPricingConfig((p) => ({
+                        ...p,
+                        mississaugaPromoMaxKm: parseFloat(e.target.value) || 18,
+                      }))
+                    }
+                    className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
+                    Flat Launch Fare ($ CAD)
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="40"
+                    value={pricingConfig.mississaugaPromoFlatFare}
+                    onChange={(e) =>
+                      setPricingConfig((p) => ({
+                        ...p,
+                        mississaugaPromoFlatFare: parseFloat(e.target.value) || 85,
+                      }))
+                    }
+                    className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-primary)]"
+                  />
+                </div>
+              </div>
+            </div>
+
             {/* Standard Black SUV Pricing Inputs */}
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--accent-gold)] mb-3">

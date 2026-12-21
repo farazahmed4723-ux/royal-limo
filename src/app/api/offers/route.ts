@@ -179,7 +179,8 @@ export async function POST(req: NextRequest) {
       authoritativeDistanceKm,
       authoritativeDurationMin,
       config,
-      vehicleCategory
+      vehicleCategory,
+      { pickup, dropoff }
     );
 
     const created = await createRideOffer(

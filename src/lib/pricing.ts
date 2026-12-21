@@ -50,6 +50,10 @@ export interface PricingConfig {
   allowAdminApproval: boolean;
   allowCouponsOnNegotiatedFares: boolean;
   autoAcceptOffers: false; // Strictly disabled — offers always require human approval
+  // Temporary Launch Promo: Flat Fare within Mississauga Radius (toggleable ON/OFF in Admin)
+  mississaugaPromoEnabled: boolean;
+  mississaugaPromoMaxKm: number; // 18 km
+  mississaugaPromoFlatFare: number; // $85.00 CAD
   updatedAt?: string;
 }
 
@@ -80,6 +84,9 @@ export const DEFAULT_PRICING_CONFIG: PricingConfig = {
   allowAdminApproval: true,
   allowCouponsOnNegotiatedFares: false,
   autoAcceptOffers: false,
+  mississaugaPromoEnabled: true,
+  mississaugaPromoMaxKm: 18,
+  mississaugaPromoFlatFare: 85.0,
 };
 
 export function getCategoryPricingRates(
@@ -140,6 +147,7 @@ export interface StandardFareCalculation {
   durationComponent: number;
   rawCalculatedFare: number;
   minimumApplied: boolean;
+  mississaugaFlatPromoApplied?: boolean;
   standardFare: number;
 }
 
@@ -185,17 +193,40 @@ export function detectAirportRoute(pickup: string, dropoff: string): boolean {
   );
 }
 
+export function detectMississaugaRoute(pickup?: string | null, dropoff?: string | null): boolean {
+  const combined = `${pickup || ""} ${dropoff || ""}`.toLowerCase();
+  if (!combined.trim()) return false;
+  if (
+    combined.includes("mississauga") ||
+    combined.includes("square one") ||
+    combined.includes("port credit") ||
+    combined.includes("erin mills") ||
+    combined.includes("meadowvale") ||
+    combined.includes("streetsville") ||
+    combined.includes("clarkson") ||
+    combined.includes("cooksville") ||
+    combined.includes("malton") ||
+    combined.includes("heartland")
+  ) {
+    return true;
+  }
+  // Mississauga Forward Sortation Areas (FSA): L4T, L4V, L4W, L4X, L4Y, L4Z, L5A..L5W
+  return /\b(l4[tvwxyz]|l5[abceghjklmnprstvw])\b/i.test(combined);
+}
+
 /**
  * Independent Vehicle Pricing Engine:
  * - Black SUV: MAX(40, 18 + (DistanceKM * 3.00) + (DurationMinutes * 0.60))
  * - Black:     MAX(35, 12 + (DistanceKM * 2.30) + (DurationMinutes * 0.50))
+ * - Temporary Toggleable Launch Promo: Mississauga rides within 18 km => flat $85 CAD (10% coupon still applies)
  * No automatic discounts (0%) and surge pricing disabled.
  */
 export function calculateStandardFare(
   distanceKm: number,
   durationMin: number,
   config: PricingConfig = DEFAULT_PRICING_CONFIG,
-  vehicleCategory: VehicleCategory = "Black SUV"
+  vehicleCategory: VehicleCategory = "Black SUV",
+  routeContext?: { pickup?: string | null; dropoff?: string | null }
 ): StandardFareCalculation {
   const safeKm = Math.max(0, Number.isFinite(distanceKm) ? distanceKm : 0);
   const safeMin = Math.max(0, Number.isFinite(durationMin) ? durationMin : 0);
@@ -206,6 +237,42 @@ export function calculateStandardFare(
   const distanceCents = Math.round(safeKm * Math.round(rates.perKmRate * 100));
   const durationCents = Math.round(safeMin * Math.round(rates.perMinuteRate * 100));
   const rawCents = baseCents + distanceCents + durationCents;
+
+  // Temporary Mississauga Radius Flat Fare Promo (cleanly toggleable via config.mississaugaPromoEnabled)
+  const promoEnabled =
+    config.mississaugaPromoEnabled !== undefined
+      ? Boolean(config.mississaugaPromoEnabled)
+      : DEFAULT_PRICING_CONFIG.mississaugaPromoEnabled;
+  const promoMaxKm =
+    Number.isFinite(config.mississaugaPromoMaxKm) && config.mississaugaPromoMaxKm > 0
+      ? config.mississaugaPromoMaxKm
+      : DEFAULT_PRICING_CONFIG.mississaugaPromoMaxKm;
+  const promoFlatFare =
+    Number.isFinite(config.mississaugaPromoFlatFare) && config.mississaugaPromoFlatFare > 0
+      ? roundCurrency(config.mississaugaPromoFlatFare)
+      : DEFAULT_PRICING_CONFIG.mississaugaPromoFlatFare;
+
+  if (
+    promoEnabled &&
+    routeContext &&
+    safeKm > 0 &&
+    safeKm <= promoMaxKm &&
+    detectMississaugaRoute(routeContext.pickup, routeContext.dropoff)
+  ) {
+    return {
+      currency: "CAD",
+      vehicleCategory: rates.vehicleCategory,
+      distanceKm: roundCurrency(safeKm),
+      durationMin: Math.round(safeMin),
+      baseComponent: baseCents / 100,
+      distanceComponent: distanceCents / 100,
+      durationComponent: durationCents / 100,
+      rawCalculatedFare: rawCents / 100,
+      minimumApplied: false,
+      mississaugaFlatPromoApplied: true,
+      standardFare: promoFlatFare,
+    };
+  }
 
   const minFloor = Math.max(rates.minimumStandardFare, rates.legalMinimumTariff);
   const minCents = Math.round(minFloor * 100);
@@ -221,6 +288,7 @@ export function calculateStandardFare(
     durationComponent: durationCents / 100,
     rawCalculatedFare: rawCents / 100,
     minimumApplied: rawCents < minCents,
+    mississaugaFlatPromoApplied: false,
     standardFare: finalCents / 100,
   };
 }

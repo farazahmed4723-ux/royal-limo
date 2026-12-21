@@ -534,13 +534,15 @@ export async function POST(req: NextRequest) {
       standardDistanceKm,
       standardDurationMin,
       config,
-      "Black SUV"
+      "Black SUV",
+      { pickup: origin, dropoff: destination }
     );
     const blackStdCalc = calculateStandardFare(
       standardDistanceKm,
       standardDurationMin,
       config,
-      "Black"
+      "Black",
+      { pickup: origin, dropoff: destination }
     );
     const activeStdCalc = vehicleCategory === "Black" ? blackStdCalc : blackSuvStdCalc;
 

@@ -258,6 +258,22 @@ export async function updatePricingConfig(patch: Partial<PricingConfig>): Promis
       patch.allowDriverApproval !== undefined ? Boolean(patch.allowDriverApproval) : current.allowDriverApproval,
     allowAdminApproval:
       patch.allowAdminApproval !== undefined ? Boolean(patch.allowAdminApproval) : current.allowAdminApproval,
+    mississaugaPromoEnabled:
+      patch.mississaugaPromoEnabled !== undefined
+        ? Boolean(patch.mississaugaPromoEnabled)
+        : current.mississaugaPromoEnabled,
+    mississaugaPromoMaxKm:
+      patch.mississaugaPromoMaxKm !== undefined &&
+      Number.isFinite(Number(patch.mississaugaPromoMaxKm)) &&
+      Number(patch.mississaugaPromoMaxKm) > 0
+        ? roundCurrency(Number(patch.mississaugaPromoMaxKm))
+        : current.mississaugaPromoMaxKm,
+    mississaugaPromoFlatFare:
+      patch.mississaugaPromoFlatFare !== undefined &&
+      Number.isFinite(Number(patch.mississaugaPromoFlatFare)) &&
+      Number(patch.mississaugaPromoFlatFare) > 0
+        ? roundCurrency(Number(patch.mississaugaPromoFlatFare))
+        : current.mississaugaPromoFlatFare,
     allowCouponsOnNegotiatedFares:
       patch.allowCouponsOnNegotiatedFares !== undefined
         ? Boolean(patch.allowCouponsOnNegotiatedFares)

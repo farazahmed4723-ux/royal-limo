@@ -525,8 +525,12 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
 
   // CRITICAL: Standard ride fare is ALWAYS computed from the Standard Route distance & duration!
   const standardFareCalc = useMemo(
-    () => calculateStandardFare(tripDistanceKm, tripDurationMin, pricingConfig, vehicle),
-    [tripDistanceKm, tripDurationMin, pricingConfig, vehicle]
+    () =>
+      calculateStandardFare(tripDistanceKm, tripDurationMin, pricingConfig, vehicle, {
+        pickup,
+        dropoff,
+      }),
+    [tripDistanceKm, tripDurationMin, pricingConfig, vehicle, pickup, dropoff]
   );
 
   const activeExpressTollQuote: ExpressCategoryTollQuote | null = useMemo(() => {
@@ -1439,22 +1443,38 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                       <span>
                         {isOfferLocked
                           ? `Agreed ${vehicle} Ride Fare`
-                          : `Standard ${vehicle} Fare`}
+                          : standardFareCalc.mississaugaFlatPromoApplied
+                            ? `Mississauga Flat Rate (${vehicle} • Within ${pricingConfig.mississaugaPromoMaxKm} km)`
+                            : `Standard ${vehicle} Fare`}
                       </span>
                       <span>${baseJourneyFare.toFixed(2)}</span>
                     </div>
 
                     {!isOfferLocked && (
                       <div className="text-[11px] text-[var(--text-secondary)] bg-[var(--bg-card)]/70 rounded-lg px-2.5 py-1.5 border border-[var(--border-subtle)]/70 space-y-0.5">
-                        <div className="flex justify-between">
-                          <span>Base ${activeCategoryRates.baseFare.toFixed(2)} + {tripDistanceKm} km × ${activeCategoryRates.perKmRate.toFixed(2)} + {tripDurationMin} min × ${activeCategoryRates.perMinuteRate.toFixed(2)}</span>
-                        </div>
-                        <div className="flex justify-between text-[10px]">
-                          <span>Min Fare: ${activeCategoryRates.minimumStandardFare.toFixed(2)} CAD • Max {activeCategoryRates.maxPassengers} Pax • No Surge</span>
-                          {standardFareCalc.minimumApplied && (
-                            <span className="text-[var(--accent-gold)] font-semibold">Min Applied</span>
-                          )}
-                        </div>
+                        {standardFareCalc.mississaugaFlatPromoApplied ? (
+                          <>
+                            <div className="flex justify-between">
+                              <span>Mississauga Special Flat Fare (≤ {pricingConfig.mississaugaPromoMaxKm} km • {tripDistanceKm} km route)</span>
+                              <span className="text-[var(--accent-gold)] font-semibold">Flat Rate</span>
+                            </div>
+                            <div className="flex justify-between text-[10px]">
+                              <span>Max {activeCategoryRates.maxPassengers} Pax • 10% First-Ride Coupon Eligible • No Surge</span>
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <div className="flex justify-between">
+                              <span>Base ${activeCategoryRates.baseFare.toFixed(2)} + {tripDistanceKm} km × ${activeCategoryRates.perKmRate.toFixed(2)} + {tripDurationMin} min × ${activeCategoryRates.perMinuteRate.toFixed(2)}</span>
+                            </div>
+                            <div className="flex justify-between text-[10px]">
+                              <span>Min Fare: ${activeCategoryRates.minimumStandardFare.toFixed(2)} CAD • Max {activeCategoryRates.maxPassengers} Pax • No Surge</span>
+                              {standardFareCalc.minimumApplied && (
+                                <span className="text-[var(--accent-gold)] font-semibold">Min Applied</span>
+                              )}
+                            </div>
+                          </>
+                        )}
                       </div>
                     )}
 

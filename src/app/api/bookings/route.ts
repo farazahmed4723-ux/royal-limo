@@ -179,7 +179,8 @@ export async function POST(req: Request) {
         verifiedRoute.distanceKm,
         verifiedRoute.durationMin,
         config,
-        resolvedVehicleCategory
+        resolvedVehicleCategory,
+        { pickup, dropoff }
       ).standardFare;
       quoteCreatedAt = verifiedRoute.quoteCreatedAt || quoteCreatedAt;
     } else {
@@ -187,7 +188,10 @@ export async function POST(req: Request) {
         Number.isFinite(resolvedDistanceKm) && resolvedDistanceKm >= 0 ? resolvedDistanceKm : 0;
       const safeMin =
         Number.isFinite(resolvedDurationMin) && resolvedDurationMin >= 0 ? resolvedDurationMin : 0;
-      const calc = calculateStandardFare(safeKm, safeMin, config, resolvedVehicleCategory);
+      const calc = calculateStandardFare(safeKm, safeMin, config, resolvedVehicleCategory, {
+        pickup,
+        dropoff,
+      });
       resolvedDistanceKm = calc.distanceKm;
       resolvedDurationMin = calc.durationMin;
       authoritativeStandardFare = calc.standardFare;
