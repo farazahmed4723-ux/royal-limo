@@ -157,6 +157,7 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
   // Submission State
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [step2Errors, setStep2Errors] = useState<{ name?: string; phone?: string; email?: string }>({});
 
   // Restore saved trip draft asynchronously on initial load
   useEffect(() => {
@@ -846,11 +847,14 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
   const handleCompleteBooking = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!termsAccepted) {
-      alert("Please accept the 24/7 service terms and 24-hour cancellation policy to proceed.");
+      setSubmitError("Please accept the 24/7 service terms and 24-hour cancellation policy below to confirm.");
       return;
     }
-    if (!customerName?.trim() || !customerEmail?.trim() || !customerPhone?.trim()) {
-      alert("Please enter your name, email, and phone number to complete reservation.");
+    if (!customerName?.trim() || !customerPhone?.trim()) {
+      setStep2Errors({
+        name: !customerName?.trim() ? "Please enter your full name." : undefined,
+        phone: !customerPhone?.trim() ? "Please enter your mobile phone number." : undefined,
+      });
       setStep(2);
       return;
     }
@@ -937,8 +941,8 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
               bookingRef: refId,
               name: customerName,
               phone: customerPhone,
-              email: customerEmail,
-              _replyto: customerEmail,
+              email: customerEmail || "not-provided@royaltwelvelimo.com",
+              _replyto: customerEmail || "royaltwelve.ca@gmail.com",
               pickup,
               dropoff,
               date,
@@ -1229,7 +1233,8 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                     </div>
                   </div>
 
-                  {/* Smart Dual-Route Selector: Option A (Standard) & Option B (407 Express when faster) */}
+                  {/* Smart Dual-Route Selector: Hidden until both pickup & drop-off are entered (no $40/0km placeholder) */}
+                  {hasRouteEntered ? (
                   <div className="space-y-2.5" data-testid="route-options-section">
                     <div className="flex items-center justify-between">
                       <label className="text-xs font-semibold text-[var(--text-secondary)] uppercase">
@@ -1380,6 +1385,12 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                       )}
                     </div>
                   </div>
+                  ) : isCalculatingRoute ? (
+                    <div className="p-4 rounded-xl bg-[var(--bg-secondary)] border border-[var(--accent-gold)]/35 flex items-center gap-2 text-xs text-[var(--accent-gold)]">
+                      <RefreshCw className="w-4 h-4 animate-spin flex-shrink-0" />
+                      <span>Calculating your flat rate and traffic-aware route...</span>
+                    </div>
+                  ) : null}
 
                   {routeError && (
                     <div className="text-[11px] text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-1.5">
@@ -2020,51 +2031,77 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
             </div>
 
             <div className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1">
-                  Full Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  placeholder="e.g. James Kensington"
-                  className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] rounded-xl px-4 py-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none transition-colors"
-                />
-              </div>
-
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1">
-                    Email Address *
+                  <label htmlFor="booking-customer-name" className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1">
+                    Full Name *
                   </label>
                   <input
-                    type="email"
+                    id="booking-customer-name"
+                    type="text"
+                    autoComplete="name"
                     required
-                    value={customerEmail}
-                    onChange={(e) => setCustomerEmail(e.target.value)}
-                    placeholder="name@executive.com"
-                    className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] rounded-xl px-4 py-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none transition-colors"
+                    value={customerName}
+                    onChange={(e) => {
+                      setCustomerName(e.target.value);
+                      if (step2Errors.name) setStep2Errors((p) => ({ ...p, name: undefined }));
+                    }}
+                    placeholder="e.g. James Kensington"
+                    className="w-full min-h-[46px] bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] focus:ring-2 focus:ring-[var(--accent-gold)]/40 rounded-xl px-4 py-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none transition-colors"
                   />
+                  {step2Errors.name && (
+                    <p role="alert" className="text-xs text-rose-400 mt-1">{step2Errors.name}</p>
+                  )}
                 </div>
+
                 <div>
-                  <label className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1">
+                  <label htmlFor="booking-customer-phone" className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1">
                     Mobile Phone *
                   </label>
                   <input
+                    id="booking-customer-phone"
                     type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
                     required
                     value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
-                    placeholder="+1 (416) 555-0192"
-                    className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] rounded-xl px-4 py-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none transition-colors"
+                    onChange={(e) => {
+                      setCustomerPhone(e.target.value);
+                      if (step2Errors.phone) setStep2Errors((p) => ({ ...p, phone: undefined }));
+                    }}
+                    placeholder="(416) 555-0192"
+                    className="w-full min-h-[46px] bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] focus:ring-2 focus:ring-[var(--accent-gold)]/40 rounded-xl px-4 py-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none transition-colors"
                   />
+                  {step2Errors.phone && (
+                    <p role="alert" className="text-xs text-rose-400 mt-1">{step2Errors.phone}</p>
+                  )}
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1">
+                <label htmlFor="booking-customer-email" className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1">
+                  Email Address (Optional — for invoice copy)
+                </label>
+                <input
+                  id="booking-customer-email"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  value={customerEmail}
+                  onChange={(e) => {
+                    setCustomerEmail(e.target.value);
+                    if (step2Errors.email) setStep2Errors((p) => ({ ...p, email: undefined }));
+                  }}
+                  placeholder="name@example.com (optional)"
+                  className="w-full min-h-[46px] bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] focus:ring-2 focus:ring-[var(--accent-gold)]/40 rounded-xl px-4 py-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none transition-colors"
+                />
+                {step2Errors.email && (
+                  <p role="alert" className="text-xs text-rose-400 mt-1">{step2Errors.email}</p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="booking-flight-number" className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1">
                   Inbound Flight Number (Optional for Airport Transfers)
                 </label>
                 <div className="relative">
@@ -2072,33 +2109,35 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                     <Plane className="w-4 h-4" />
                   </div>
                   <input
+                    id="booking-flight-number"
                     type="text"
                     value={flightNumber}
                     onChange={(e) => setFlightNumber(e.target.value)}
                     placeholder="e.g. AC870 or WS432"
-                    className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] rounded-xl pl-10 pr-4 py-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none uppercase transition-colors"
+                    className="w-full min-h-[46px] bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] focus:ring-2 focus:ring-[var(--accent-gold)]/40 rounded-xl pl-10 pr-4 py-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none uppercase transition-colors"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1">
+                <label htmlFor="booking-special-requests" className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1">
                   Special Chauffeur Instructions / Luggage Notes
                 </label>
                 <textarea
+                  id="booking-special-requests"
                   rows={3}
                   value={specialRequests}
                   onChange={(e) => setSpecialRequests(e.target.value)}
                   placeholder="e.g. Meet inside arrivals hall with name board, child booster seat, quiet ride..."
-                  className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] rounded-xl p-3 text-xs sm:text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none resize-none transition-colors"
+                  className="w-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] focus:ring-2 focus:ring-[var(--accent-gold)]/40 rounded-xl p-3 text-xs sm:text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none resize-none transition-colors"
                 />
               </div>
 
-              <div className="flex items-center justify-between pt-6 border-t border-[var(--border-subtle)]">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-6 border-t border-[var(--border-subtle)]">
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="px-5 py-2.5 rounded-xl text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  className="min-h-[44px] px-5 py-2.5 rounded-xl text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
                   ← Back to Quote
                 </button>
@@ -2106,15 +2145,26 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                 <button
                   type="button"
                   onClick={() => {
-                    if (!customerName || !customerEmail || !customerPhone) {
-                      alert("Please provide your name, email, and phone number.");
+                    const errs: { name?: string; phone?: string; email?: string } = {};
+                    if (!customerName.trim()) {
+                      errs.name = "Please enter your full name.";
+                    }
+                    if (!customerPhone.trim() || customerPhone.replace(/\D/g, "").length < 7) {
+                      errs.phone = "Please enter a valid mobile phone number so dispatch can reach you.";
+                    }
+                    if (customerEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim())) {
+                      errs.email = "Please enter a valid email address or leave this field blank.";
+                    }
+                    if (errs.name || errs.phone || errs.email) {
+                      setStep2Errors(errs);
                       return;
                     }
+                    setStep2Errors({});
                     setStep(3);
                   }}
-                  className="px-7 py-3 rounded-xl text-xs sm:text-sm font-bold uppercase tracking-wider gold-button flex items-center gap-2 shadow-xl shadow-[var(--accent-gold)]/25 cursor-pointer"
+                  className="min-h-[48px] px-7 py-3 rounded-xl text-xs sm:text-sm font-bold uppercase tracking-wider gold-button flex items-center justify-center gap-2 shadow-xl shadow-[var(--accent-gold)]/25 cursor-pointer"
                 >
-                  <span>Review Fare & Payment</span>
+                  <span>Review Fare &amp; Payment</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>

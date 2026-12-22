@@ -47,7 +47,7 @@ export default function FirstRidePromoBanner() {
       initial={{ opacity: 0, y: -14, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-      className="relative z-20 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 w-full mb-2.5 sm:mb-4"
+      className="hidden sm:block relative z-20 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 w-full mb-3 sm:mb-4"
     >
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#070B14]/95 via-[#13100A]/95 to-[#070B14]/95 border border-[#F5A623]/65 shadow-[0_12px_40px_rgba(245,166,35,0.22)] backdrop-blur-xl px-3.5 py-3 sm:px-6 sm:py-3.5">
         {/* Subtle animated golden shimmer glow */}

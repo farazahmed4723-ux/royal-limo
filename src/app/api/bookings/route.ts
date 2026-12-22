@@ -306,7 +306,7 @@ export async function POST(req: Request) {
       booking_ref: resolvedBookingRef,
       user_id: resolvedUserId,
       customer_name: customerName,
-      customer_email: customerEmail,
+      customer_email: customerEmail?.trim() || "phone-only@royaltwelvelimo.com",
       customer_phone: customerPhone,
       pickup_address: pickup,
       dropoff_address: dropoff,

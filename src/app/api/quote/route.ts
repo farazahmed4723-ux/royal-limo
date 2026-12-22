@@ -21,11 +21,11 @@ export async function POST(req: Request) {
       serviceName,
     } = body;
 
-    if (!name || !phone || !email || !pickup || !dropoff) {
+    if (!name || !phone || !pickup || !dropoff) {
       return NextResponse.json(
         {
           success: false,
-          error: "Name, phone, email, pickup address, and drop-off destination are required.",
+          error: "Name, phone, pickup address, and drop-off destination are required.",
         },
         { status: 400 }
       );

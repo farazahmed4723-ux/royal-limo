@@ -60,7 +60,7 @@ export default function FounderSection() {
                   src="/images/royal12/syed-kamran-ali.jpg"
                   alt="Syed Kamran Ali, founder of Royal Twelve Limo"
                   fill
-                  priority
+                  loading="lazy"
                   sizes="(max-width: 1024px) 100vw, 500px"
                   className="object-cover object-top filter brightness-[1.02] contrast-[1.04] group-hover:scale-[1.02] transition-transform duration-700"
                 />

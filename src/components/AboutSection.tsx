@@ -88,7 +88,7 @@ export default function AboutSection() {
                   alt={bg.alt}
                   fill
                   sizes="(max-width: 1024px) 100vw, 520px"
-                  priority={idx === 0}
+                  loading="lazy"
                   className={`object-cover transition-all duration-1000 ease-in-out filter brightness-[0.92] contrast-[1.06] saturate-[1.12] ${
                     idx === cityIndex ? "opacity-100 scale-100" : "opacity-0 scale-105"
                   }`}
@@ -128,7 +128,7 @@ export default function AboutSection() {
                       alt={car.alt}
                       fill
                       sizes="450px"
-                      priority={idx === 0}
+                      loading="lazy"
                       className={`object-cover object-center transition-all duration-700 ease-in-out filter contrast-[1.04] saturate-[1.08] ${
                         idx === carIndex ? "opacity-100 scale-100" : "opacity-0 scale-105"
                       }`}

@@ -159,7 +159,7 @@ export default function MississaugaAirportLimoPage() {
           {/* Highlighted Pearson Airport Flat-Rate Offer */}
           <div className="max-w-2xl rounded-2xl bg-[var(--accent-gold)]/10 border border-[var(--accent-gold)]/45 p-4 sm:p-5 shadow-lg space-y-2">
             <p className="text-sm sm:text-base font-bold text-[var(--accent-gold)] leading-snug">
-              Mississauga to Pearson Airport (YYZ) from CA$85 + 10% off your first ride — 6 passengers, one flat price.
+              Mississauga to Pearson Airport (YYZ) from <span className="whitespace-nowrap">CA$85</span> + <span className="whitespace-nowrap">10% off</span> your first ride — <span className="whitespace-nowrap">6&nbsp;passengers,</span> one flat price.
             </p>
             <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
               Starting fare is for nearby/base-area Mississauga pickups. Final flat rate is confirmed by pickup area before you book; farther areas are charged extra. No surge pricing.

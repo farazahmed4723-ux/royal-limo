@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Phone, Mail, MapPin } from "lucide-react";
+import { Phone, Mail, MapPin, Star } from "lucide-react";
 import Royal12Logo from "./Royal12Logo";
 
 export default function Footer() {
@@ -67,8 +67,19 @@ export default function Footer() {
                 </a>
               </div>
               <div className="flex items-center gap-2 text-[var(--text-secondary)]">
-                <MapPin className="w-3.5 h-3.5 text-[var(--accent-gold)]" />
-                <span>Serving Mississauga and the GTA</span>
+                <MapPin className="w-3.5 h-3.5 text-[var(--accent-gold)] flex-shrink-0" />
+                <span>Service Areas: Mississauga, Toronto, Brampton, Oakville &amp; GTA</span>
+              </div>
+              <div className="pt-1">
+                <a
+                  href="https://g.page/r/CQYyYgEgZId3EBM/review"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--bg-secondary)] border border-[var(--accent-gold)]/40 hover:border-[var(--accent-gold)] text-xs font-bold text-[var(--text-primary)] transition-colors"
+                >
+                  <Star className="w-3.5 h-3.5 text-[#F5A623] fill-[#F5A623]" />
+                  <span>5.0 Rating on Google — Read / Write a Review</span>
+                </a>
               </div>
             </div>
           </div>

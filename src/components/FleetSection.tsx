@@ -96,8 +96,7 @@ export default function FleetSection() {
                   src={activeVehicle.image}
                   alt={`Royal Twelve Limo ${activeVehicle.name} chauffeur service in Mississauga and Toronto`}
                   fill
-                  priority
-                  unoptimized
+                  loading="lazy"
                   sizes="(max-width: 768px) 100vw, 700px"
                   className="object-cover object-center filter brightness-[1.05] contrast-[1.06]"
                 />

@@ -35,6 +35,14 @@ export default function Navbar() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  const desktopNavLinks = [
+    { label: "Services", href: "/#services" },
+    { label: "Airport", href: "/mississauga-airport-limo/" },
+    { label: "Rates", href: "/rates/" },
+    { label: "Fleet", href: "/fleet/" },
+    { label: "Contact", href: "/contact/" },
+  ];
+
   const navLinks = [
     { label: "Home", href: "/" },
     { label: "Mississauga Airport", href: "/mississauga-airport-limo/" },
@@ -100,13 +108,13 @@ export default function Navbar() {
             {/* Logo */}
             <Royal12Logo className="flex-shrink-0" />
 
-            {/* Desktop Navigation */}
-            <nav className="hidden xl:flex items-center justify-center gap-2.5 2xl:gap-5 min-w-0 px-2">
-              {navLinks.map((link) => (
+            {/* Desktop Navigation (Clean, balanced on 1024px–1440px+) */}
+            <nav aria-label="Main Navigation" className="hidden lg:flex items-center justify-center gap-6 xl:gap-8 min-w-0 px-2">
+              {desktopNavLinks.map((link) => (
                 <Link
                   key={link.label}
                   href={link.href}
-                  className="text-[11px] 2xl:text-[13px] font-medium text-[var(--text-primary)]/85 hover:text-[var(--accent-gold)] transition-colors relative group py-1 text-center leading-tight"
+                  className="text-xs xl:text-sm font-semibold text-[var(--text-primary)]/90 hover:text-[var(--accent-gold)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)] rounded-md px-1 py-1 transition-colors relative group whitespace-nowrap"
                 >
                   {link.label}
                   <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-[var(--accent-gold)] transition-all duration-300 group-hover:w-full" />
@@ -170,16 +178,16 @@ export default function Navbar() {
                 <div className="w-8 h-8 rounded-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent-gold)] shadow-sm flex-shrink-0">
                   <Phone className="w-4 h-4" />
                 </div>
-                <div className="hidden lg:flex xl:hidden 2xl:flex flex-col text-left leading-tight">
+                <div className="hidden md:flex flex-col text-left leading-tight">
                   <span className="text-[10px] text-[var(--text-secondary)] uppercase tracking-wider">24/7 Dispatch</span>
-                  <span className="text-xs font-semibold text-[var(--text-primary)] tracking-tight">+1 (437) 214-9283</span>
+                  <span className="text-xs xl:text-sm font-bold text-[var(--text-primary)] tracking-tight">(437) 214-9283</span>
                 </div>
               </a>
 
               {/* Get a Quote Button */}
               <Link
                 href="/get-a-quote/"
-                className="hidden sm:inline-flex items-center justify-center gap-1.5 px-4 2xl:px-5 py-2 2xl:py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider gold-button shadow-lg shadow-[#D4AF63]/20 whitespace-nowrap"
+                className="hidden sm:inline-flex items-center justify-center gap-1.5 px-4 xl:px-5 py-2 xl:py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider gold-button shadow-lg shadow-[#D4AF63]/20 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)]"
               >
                 <Calendar className="w-3.5 h-3.5" />
                 <span>Get a Quote</span>
@@ -189,7 +197,7 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="xl:hidden p-1.5 sm:p-2 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--accent-gold)] hover:text-[var(--text-primary)] focus:outline-none cursor-pointer"
+                className="lg:hidden p-2 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--accent-gold)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)] cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center"
                 aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
               >
                 {mobileMenuOpen ? <X className="w-5 h-5 sm:w-6 sm:h-6" /> : <Menu className="w-5 h-5 sm:w-6 sm:h-6" />}
@@ -201,7 +209,7 @@ export default function Navbar() {
 
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 xl:hidden">
+        <div className="fixed inset-0 z-50 lg:hidden">
           <div
             className="fixed inset-0 bg-black/70 backdrop-blur-sm transition-opacity"
             onClick={() => setMobileMenuOpen(false)}

@@ -36,15 +36,35 @@ export default function QuoteForm({
   const [submitted, setSubmitted] = useState(false);
   const [quoteId, setQuoteId] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<{
+    pickup?: string;
+    dropoff?: string;
+    name?: string;
+    phone?: string;
+  }>({});
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const errs: { pickup?: string; dropoff?: string; name?: string; phone?: string } = {};
+    if (!formData.pickup.trim()) errs.pickup = "Please enter your pickup address or airport.";
+    if (!formData.dropoff.trim()) errs.dropoff = "Please enter your drop-off destination.";
+    if (!formData.name.trim()) errs.name = "Please enter your full name.";
+    if (!formData.phone.trim() || formData.phone.replace(/\D/g, "").length < 7) {
+      errs.phone = "Please enter a valid mobile phone number.";
+    }
+    if (errs.pickup || errs.dropoff || errs.name || errs.phone) {
+      setFieldErrors(errs);
+      setErrorMsg("Please fill in the highlighted fields below.");
+      return;
+    }
+    setFieldErrors({});
     setIsSubmitting(true);
     setErrorMsg("");
 
     try {
       const payload = {
         ...formData,
+        email: formData.email.trim() || "phone-only@royaltwelvelimo.com",
         serviceName: defaultService,
       };
 
@@ -382,47 +402,62 @@ export default function QuoteForm({
           </div>
         </div>
 
-        {/* Row 4: Contact Details (Name, Phone, Email) */}
+        {/* Row 4: Contact Details (Name & Phone required first, Email optional) */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-[var(--border-subtle)]">
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[var(--accent-gold)] mb-1.5">
+            <label htmlFor="quote-name" className="block text-xs font-bold uppercase tracking-wider text-[var(--accent-gold)] mb-1.5">
               Full Name <span className="text-red-400">*</span>
             </label>
             <input
+              id="quote-name"
               type="text"
+              autoComplete="name"
               required
               placeholder="Your Name"
               value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              className="w-full px-4 py-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] text-xs sm:text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/50 focus:outline-none"
+              onChange={(e) => {
+                setFormData({ ...formData, name: e.target.value });
+                if (fieldErrors.name) setFieldErrors((p) => ({ ...p, name: undefined }));
+              }}
+              className="w-full min-h-[46px] px-4 py-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] focus:ring-2 focus:ring-[var(--accent-gold)]/40 text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/50 focus:outline-none"
             />
+            {fieldErrors.name && <p role="alert" className="text-xs text-rose-400 mt-1">{fieldErrors.name}</p>}
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[var(--accent-gold)] mb-1.5">
+            <label htmlFor="quote-phone" className="block text-xs font-bold uppercase tracking-wider text-[var(--accent-gold)] mb-1.5">
               Phone Number <span className="text-red-400">*</span>
             </label>
             <input
+              id="quote-phone"
               type="tel"
+              inputMode="tel"
+              autoComplete="tel"
               required
-              placeholder="+1 (437) 000-0000"
+              placeholder="(437) 000-0000"
               value={formData.phone}
-              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-              className="w-full px-4 py-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] text-xs sm:text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/50 focus:outline-none"
+              onChange={(e) => {
+                setFormData({ ...formData, phone: e.target.value });
+                if (fieldErrors.phone) setFieldErrors((p) => ({ ...p, phone: undefined }));
+              }}
+              className="w-full min-h-[46px] px-4 py-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] focus:ring-2 focus:ring-[var(--accent-gold)]/40 text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/50 focus:outline-none"
             />
+            {fieldErrors.phone && <p role="alert" className="text-xs text-rose-400 mt-1">{fieldErrors.phone}</p>}
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[var(--accent-gold)] mb-1.5">
-              Email Address <span className="text-red-400">*</span>
+            <label htmlFor="quote-email" className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+              Email Address (Optional)
             </label>
             <input
+              id="quote-email"
               type="email"
-              required
-              placeholder="name@example.com"
+              inputMode="email"
+              autoComplete="email"
+              placeholder="name@example.com (optional)"
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              className="w-full px-4 py-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] text-xs sm:text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/50 focus:outline-none"
+              className="w-full min-h-[46px] px-4 py-3 rounded-xl bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] focus:ring-2 focus:ring-[var(--accent-gold)]/40 text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/50 focus:outline-none"
             />
           </div>
         </div>
