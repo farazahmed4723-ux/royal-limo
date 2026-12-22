@@ -178,7 +178,7 @@ export default function RouteSeoPageTemplate({
           {/* Highlighted Flat-Rate & Trust Offer Box */}
           <div className="max-w-2xl rounded-2xl bg-[var(--accent-gold)]/10 border border-[var(--accent-gold)]/45 p-4 sm:p-5 shadow-lg space-y-2">
             <p className="text-sm sm:text-base font-bold text-[var(--accent-gold)] leading-snug">
-              {offerHeadline}
+              {offerHeadline.replace(/6 passengers/gi, "6\u00A0passengers")}
             </p>
             <p className="text-xs text-[var(--text-secondary)] leading-relaxed">{offerSubtext}</p>
             <div className="pt-2 border-t border-[var(--accent-gold)]/25 flex flex-wrap items-center gap-3 text-xs">
