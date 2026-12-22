@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Phone, Calendar, Clock, Users, Briefcase, Car, Plane, CheckCircle2, AlertCircle, ArrowRight } from "lucide-react";
+import { Phone, Calendar, Clock, Users, Briefcase, Car, Plane, CheckCircle2, AlertCircle, ArrowRight, Star } from "lucide-react";
 import AddressAutocompleteInput from "./AddressAutocompleteInput";
 
 interface QuoteFormProps {
@@ -120,8 +120,8 @@ export default function QuoteForm({
             <span className="text-[var(--accent-gold)] font-bold">Flat-Rate Confirmation</span>
           </div>
           <div className="flex justify-between">
-            <span className="font-medium text-[var(--text-primary)]">Reply Time:</span>
-            <span>Within 2 business hours</span>
+            <span className="font-medium text-[var(--text-primary)]">Urgent / Same-Day:</span>
+            <span>Call or WhatsApp (437) 214-9283</span>
           </div>
           <div className="flex justify-between">
             <span className="font-medium text-[var(--text-primary)]">Destination Email:</span>
@@ -181,8 +181,29 @@ export default function QuoteForm({
           {title}
         </h3>
         <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed max-w-2xl">
-          {subtitle} We reply with a guaranteed flat rate quote within 2 business hours.
+          {subtitle} For urgent or same-day airport pickups, call or WhatsApp{" "}
+          <a href="tel:+14372149283" className="text-[var(--accent-gold)] font-bold hover:underline">
+            (437) 214-9283
+          </a>{" "}
+          for an immediate flat rate.
         </p>
+        <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
+          {isAirport && (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 font-semibold">
+              <Clock className="w-3.5 h-3.5" />
+              <span>45 minutes free wait time on airport arrivals</span>
+            </span>
+          )}
+          <a
+            href="https://g.page/r/CQYyYgEgZId3EBM/review"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-secondary)] border border-[var(--accent-gold)]/35 hover:border-[var(--accent-gold)] text-[var(--text-primary)] font-semibold transition-colors"
+          >
+            <Star className="w-3.5 h-3.5 text-[#F5A623] fill-[#F5A623]" />
+            <span>5.0 rating on Google</span>
+          </a>
+        </div>
       </div>
 
       {errorMsg && (

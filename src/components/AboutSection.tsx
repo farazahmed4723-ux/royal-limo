@@ -10,22 +10,22 @@ const CITY_WALLPAPERS = [
   {
     city: "Toronto Skyline",
     image: "/images/royal12/toronto-skyline-hero.jpg",
-    alt: "Toronto Downtown & CN Tower Luxury Night Skyline",
+    alt: "Toronto limo service luxury night skyline and CN Tower",
   },
   {
-    city: "Calgary Downtown",
-    image: "/images/royal12/calgary-skyline-luxury.jpg",
-    alt: "Calgary Tower & Bow River Luxury Twilight Skyline",
+    city: "Pearson Airport (YYZ)",
+    image: "/images/royal12/toronto-pearson-t1.jpg",
+    alt: "Pearson airport black SUV limo service at Toronto Pearson Terminal 1",
   },
   {
     city: "Mississauga & GTA",
     image: "/images/royal12/mississauga-gta-night.jpg",
-    alt: "Mississauga & Greater Toronto Area Luxury Night Skyline",
+    alt: "Mississauga airport limo and Greater Toronto Area night skyline",
   },
   {
     city: "Toronto Waterfront",
     image: "/images/royal12/fairmont-royal-york-night.jpg",
-    alt: "Toronto Waterfront Executive Dusk Skyline",
+    alt: "Toronto limo service outside Fairmont Royal York Downtown Toronto",
   },
 ];
 
@@ -33,16 +33,19 @@ const OWNED_SUBURBAN_VIEWS = [
   {
     name: "Black SUV",
     badge: "Black SUV",
+    alt: "Pearson airport black SUV chauffeur vehicle in Toronto and Mississauga",
     image: "/images/royal12/live-suburban-toronto.jpg",
   },
   {
     name: "Black",
     badge: "Black",
+    alt: "Royal Twelve Limo executive leather interior for Mississauga airport limo",
     image: "/images/royal12/suburban-interior.jpg",
   },
   {
     name: "Black SUV",
     badge: "Black SUV • Black",
+    alt: "Toronto limo service black SUV rear exterior profile",
     image: "/images/royal12/suburban-black-2.jpg",
   },
 ];
@@ -120,9 +123,9 @@ export default function AboutSection() {
                 <div className="relative w-full h-full">
                   {OWNED_SUBURBAN_VIEWS.map((car, idx) => (
                     <Image
-                      key={car.name}
+                      key={`${car.name}-${idx}`}
                       src={car.image}
-                      alt={car.name}
+                      alt={car.alt}
                       fill
                       sizes="450px"
                       priority={idx === 0}
@@ -213,10 +216,7 @@ export default function AboutSection() {
             </PopCard>
 
             <p className="text-sm sm:text-base text-[var(--text-primary)]/85 leading-relaxed">
-              Royal Twelve Limo is a premier executive transportation and chauffeured black SUV service
-              headquartered in Mississauga, Ontario, proudly serving the Greater Toronto Area. Built
-              around the foundational pillars of <strong>safety, discretion, and unwavering punctuality</strong>,
-              we cater to discerning corporate executives, travelers, and VIP guests.
+              Royal Twelve Limo is a licensed limousine company founded by <strong>Syed Kamran Ali</strong>, proudly serving <strong>Mississauga, Toronto, and the Greater Toronto Area (GTA)</strong>, as well as business and family visitors flying from across <strong>Canada and the USA</strong> who pre-book their Toronto Pearson Airport (YYZ) transfers before travel. Built around the foundational pillars of <strong>safety, discretion, and unwavering punctuality</strong>, we deliver 24/7 executive chauffeur service with 45 minutes free wait time on airport arrivals.
             </p>
 
             <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">

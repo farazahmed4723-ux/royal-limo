@@ -158,7 +158,7 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
       <div className="absolute inset-0 z-0">
         <Image
           src="/images/royal12/hero-suburban-jet.jpg"
-          alt="Royal Twelve Limo black SUV chauffeur service in Mississauga and Toronto"
+          alt="Mississauga airport limo and Pearson airport black SUV — Toronto limo service by Royal Twelve Limo"
           fill
           priority
           sizes="100vw"
@@ -290,7 +290,7 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
         <div className="relative aspect-[2.33/1] w-full rounded-2xl overflow-hidden border border-[#F5A623]/30 shadow-2xl shadow-black/80 ring-1 ring-white/10">
           <Image
             src="/images/royal12/hero-suburban-jet.jpg"
-            alt="Royal Twelve Limo black SUV chauffeur service in Mississauga and Toronto"
+            alt="Pearson airport black SUV and Mississauga airport limo — Toronto limo service"
             fill
             sizes="100vw"
             quality={100}

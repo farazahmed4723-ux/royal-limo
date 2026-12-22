@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Plane, ShieldCheck, Clock, Luggage, MapPin, Phone, CheckCircle2, ChevronRight } from "lucide-react";
+import { Plane, ShieldCheck, Clock, Luggage, MapPin, Phone, CheckCircle2, ChevronRight, Star } from "lucide-react";
 import QuoteForm from "@/components/QuoteForm";
 import FaqAccordion, { FaqItem } from "@/components/FaqAccordion";
 
@@ -157,13 +157,29 @@ export default function MississaugaAirportLimoPage() {
           </p>
 
           {/* Highlighted Pearson Airport Flat-Rate Offer */}
-          <div className="max-w-2xl rounded-2xl bg-[var(--accent-gold)]/10 border border-[var(--accent-gold)]/45 p-4 sm:p-5 shadow-lg space-y-1.5">
+          <div className="max-w-2xl rounded-2xl bg-[var(--accent-gold)]/10 border border-[var(--accent-gold)]/45 p-4 sm:p-5 shadow-lg space-y-2">
             <p className="text-sm sm:text-base font-bold text-[var(--accent-gold)] leading-snug">
               Mississauga to Pearson Airport (YYZ) from CA$85 + 10% off your first ride — 6 passengers, one flat price.
             </p>
             <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
               Starting fare is for nearby/base-area Mississauga pickups. Final flat rate is confirmed by pickup area before you book; farther areas are charged extra. No surge pricing.
             </p>
+            <div className="pt-2 border-t border-[var(--accent-gold)]/25 flex flex-wrap items-center gap-3 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-500">
+                <Clock className="w-3.5 h-3.5" />
+                <span>45 minutes free wait time for airport arrivals</span>
+              </span>
+              <a
+                href="https://g.page/r/CQYyYgEgZId3EBM/review"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 font-bold text-[var(--text-primary)] hover:text-[var(--accent-gold)] transition-colors"
+              >
+                <Star className="w-3.5 h-3.5 text-[#F5A623] fill-[#F5A623]" />
+                <span>5.0 rating on Google</span>
+                <span className="text-[var(--accent-gold)] underline text-[11px]">Reviews</span>
+              </a>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-4 pt-2">
@@ -199,7 +215,7 @@ export default function MississaugaAirportLimoPage() {
                 Automated Flight Tracking
               </h3>
               <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
-                We track every commercial and private flight into Toronto Pearson and Billy Bishop. Your pickup time adjusts automatically with zero stress.
+                We track every commercial and private flight into Toronto Pearson and Billy Bishop, including 45 minutes free wait time for airport arrivals so your pickup adjusts automatically with zero stress.
               </p>
             </div>
 

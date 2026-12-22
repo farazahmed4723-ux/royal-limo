@@ -8,6 +8,7 @@ import CursorFollower from "@/components/CursorFollower";
 import AskRoyal12Chat from "@/components/AskRoyal12Chat";
 import { AuthProvider } from "@/context/AuthContext";
 import AuthModal from "@/components/AuthModal";
+import MobileStickyBar from "@/components/MobileStickyBar";
 import { Analytics } from "@vercel/analytics/next";
 
 const montserrat = Montserrat({
@@ -224,6 +225,8 @@ export default function RootLayout({
           <Navbar />
           <main className="flex-grow">{children}</main>
           <Footer />
+          <div className="h-16 md:hidden" aria-hidden="true" />
+          <MobileStickyBar />
           <AskRoyal12Chat />
           <AuthModal />
         </AuthProvider>

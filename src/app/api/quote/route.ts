@@ -95,8 +95,8 @@ Timestamp: ${new Date().toISOString()}
       success: true,
       quoteId,
       message:
-        "Thank you! Your quote request has been received. Our dispatch team will review your route and reply with your confirmed flat-rate quote within 2 business hours.",
-      replyTime: "within 2 business hours",
+        "Thank you! Your quote request has been received. For urgent or same-day airport pickups, call or WhatsApp (437) 214-9283 for an immediate flat rate.",
+      replyTime: "For urgent or same-day airport pickups, call or WhatsApp (437) 214-9283",
     });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Failed to process quote request";

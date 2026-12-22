@@ -454,7 +454,7 @@ export default function AskRoyal12Chat() {
               {/* Expanded Action Menu with all 4 Contact Channels */}
               {mobileSupportOpen && (
                 <div
-                  className="fixed bottom-[calc(env(safe-area-inset-bottom,16px)+72px)] right-4 z-50 w-72 rounded-2xl bg-[var(--bg-modal)]/98 border border-[var(--accent-gold)]/50 shadow-[var(--shadow-luxury)] p-3 backdrop-blur-2xl animate-in fade-in zoom-in-95 slide-in-from-bottom-4 duration-200"
+                  className="fixed bottom-[calc(env(safe-area-inset-bottom,16px)+132px)] right-4 z-50 w-72 rounded-2xl bg-[var(--bg-modal)]/98 border border-[var(--accent-gold)]/50 shadow-[var(--shadow-luxury)] p-3 backdrop-blur-2xl animate-in fade-in zoom-in-95 slide-in-from-bottom-4 duration-200"
                   role="dialog"
                   aria-label="Contact & Concierge Options"
                 >
@@ -581,7 +581,7 @@ export default function AskRoyal12Chat() {
               <button
                 type="button"
                 onClick={() => setMobileSupportOpen((prev) => !prev)}
-                className={`mobile-support-trigger fixed bottom-[calc(env(safe-area-inset-bottom,16px)+16px)] right-4 z-40 flex items-center justify-center w-12 h-12 rounded-full bg-gradient-to-br from-[var(--bg-modal)] to-[var(--bg-card)] border border-[var(--accent-gold)] shadow-[var(--shadow-luxury)] ring-2 ring-[var(--accent-gold)]/20 active:scale-90 transition-all cursor-pointer ${
+                className={`mobile-support-trigger fixed bottom-[calc(env(safe-area-inset-bottom,16px)+74px)] right-4 z-40 flex items-center justify-center w-12 h-12 rounded-full bg-gradient-to-br from-[var(--bg-modal)] to-[var(--bg-card)] border border-[var(--accent-gold)] shadow-[var(--shadow-luxury)] ring-2 ring-[var(--accent-gold)]/20 active:scale-90 transition-all cursor-pointer ${
                   mobileSupportOpen ? "rotate-90 bg-[var(--accent-gold)] text-black" : "text-[var(--accent-gold)]"
                 }`}
                 aria-label={mobileSupportOpen ? "Close Support Menu" : "Open Concierge Support"}

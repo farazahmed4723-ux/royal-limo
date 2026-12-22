@@ -6,7 +6,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const routes = [
     { path: "/", priority: 1.0, changeFrequency: "daily" as const },
-    { path: "/mississauga-airport-limo/", priority: 0.9, changeFrequency: "weekly" as const },
+    { path: "/mississauga-airport-limo/", priority: 0.95, changeFrequency: "weekly" as const },
+    { path: "/mississauga-to-pearson-airport-limo/", priority: 0.95, changeFrequency: "weekly" as const },
+    { path: "/pearson-airport-to-mississauga-limo/", priority: 0.95, changeFrequency: "weekly" as const },
+    { path: "/pearson-to-downtown-toronto-limo/", priority: 0.9, changeFrequency: "weekly" as const },
+    { path: "/brampton-airport-limo/", priority: 0.9, changeFrequency: "weekly" as const },
+    { path: "/oakville-airport-limo/", priority: 0.9, changeFrequency: "weekly" as const },
+    { path: "/pearson-airport-limo-for-us-visitors/", priority: 0.9, changeFrequency: "weekly" as const },
     { path: "/airport-limo-toronto/", priority: 0.9, changeFrequency: "weekly" as const },
     { path: "/wedding-limo-mississauga/", priority: 0.9, changeFrequency: "weekly" as const },
     { path: "/corporate-limo/", priority: 0.9, changeFrequency: "weekly" as const },

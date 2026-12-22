@@ -21,6 +21,7 @@ import {
   Info,
   Zap,
   Printer,
+  Star,
 } from "lucide-react";
 import { BookingData } from "./BookingWidget";
 import InteractiveRouteMap from "./InteractiveRouteMap";
@@ -125,13 +126,9 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
 
   const { user, isVerified, openAuthModal, saveTripDraft, getTripDraft } = useAuth();
 
-  // Form states
-  const [pickup, setPickup] = useState(
-    initialData?.pickup || "Toronto Pearson International Airport (YYZ), Terminal 1"
-  );
-  const [dropoff, setDropoff] = useState(
-    initialData?.dropoff || "Fairmont Royal York, 100 Front St W, Toronto, ON"
-  );
+  // Form states (empty on initial load until customer enters pickup & drop-off)
+  const [pickup, setPickup] = useState(initialData?.pickup || "");
+  const [dropoff, setDropoff] = useState(initialData?.dropoff || "");
   const [date, setDate] = useState(initialData?.date || "");
   useEffect(() => {
     if (!date) {
@@ -198,25 +195,21 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
 
   // Live Google Dual-Route & Highway 407 ETR Express State
   const [pickupPlace, setPickupPlace] = useState<SelectedPlacePayload>({
-    address: initialData?.pickup || "Toronto Pearson International Airport (YYZ), Terminal 1",
+    address: initialData?.pickup || "",
     placeId: initialData?.pickupPlaceId,
     lat: initialData?.pickupLatLng?.lat,
     lng: initialData?.pickupLatLng?.lng,
   });
   const [dropoffPlace, setDropoffPlace] = useState<SelectedPlacePayload>({
-    address: initialData?.dropoff || "Fairmont Royal York, 100 Front St W, Toronto, ON",
+    address: initialData?.dropoff || "",
     placeId: initialData?.dropoffPlaceId,
     lat: initialData?.dropoffLatLng?.lat,
     lng: initialData?.dropoffLatLng?.lng,
   });
-  const [committedOrigin, setCommittedOrigin] = useState(
-    initialData?.pickup || "Toronto Pearson International Airport (YYZ), Terminal 1"
-  );
-  const [committedDestination, setCommittedDestination] = useState(
-    initialData?.dropoff || "Fairmont Royal York, 100 Front St W, Toronto, ON"
-  );
-  const [tripDistanceKm, setTripDistanceKm] = useState(26.7);
-  const [tripDurationMin, setTripDurationMin] = useState(25);
+  const [committedOrigin, setCommittedOrigin] = useState(initialData?.pickup || "");
+  const [committedDestination, setCommittedDestination] = useState(initialData?.dropoff || "");
+  const [tripDistanceKm, setTripDistanceKm] = useState(0);
+  const [tripDurationMin, setTripDurationMin] = useState(0);
   const [routePolyline, setRoutePolyline] = useState("");
   const [standardRouteOption, setStandardRouteOption] = useState<DualRouteStandardOption | null>(null);
   const [express407Option, setExpress407Option] = useState<DualRouteExpressOption | null>(null);
@@ -238,12 +231,14 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
   const [activeOffer, setActiveOffer] = useState<ActiveRideOffer | null>(null);
   const [offerActionLoading, setOfferActionLoading] = useState(false);
 
-  // Pricing calculations
+  // Pricing calculations (ROYAL10 pre-filled to match top banner & Google Ads)
   const [tipOption, setTipOption] = useState<"0" | "10" | "15" | "20" | "custom">("0");
   const [customTip, setCustomTip] = useState("");
-  const [couponCode, setCouponCode] = useState("");
-  const [couponApplied, setCouponApplied] = useState(false);
-  const [couponMessage, setCouponMessage] = useState<string | null>(null);
+  const [couponCode, setCouponCode] = useState("ROYAL10");
+  const [couponApplied, setCouponApplied] = useState(true);
+  const [couponMessage, setCouponMessage] = useState<string | null>(
+    "10% first-ride discount (ROYAL10) applied automatically."
+  );
   const [paymentMethod, setPaymentMethod] = useState<"interac" | "in-person">("interac");
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -604,6 +599,10 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
       effectiveRouteType,
       activeExpressTollQuote,
     ]
+  );
+
+  const hasRouteEntered = Boolean(
+    pickup.trim().length >= 3 && dropoff.trim().length >= 3 && tripDistanceKm > 0
   );
 
   const baseJourneyFare = fareBreakdown.activeRideFare;
@@ -1421,6 +1420,34 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                     </div>
                   </div>
 
+                  {/* Trust & Airport Wait Time Strip */}
+                  <div className="mt-3 space-y-2">
+                    <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-semibold text-emerald-500">
+                      <Plane className="w-3.5 h-3.5 flex-shrink-0" />
+                      <span>45 minutes free wait time on all airport arrivals (with live flight tracking)</span>
+                    </div>
+                    <a
+                      href="https://g.page/r/CQYyYgEgZId3EBM/review"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--accent-gold)]/35 hover:border-[var(--accent-gold)] text-[11px] transition-colors"
+                    >
+                      <span className="flex items-center gap-1.5 font-bold text-[var(--text-primary)]">
+                        <span className="inline-flex items-center text-[#F5A623]" aria-hidden="true">
+                          <Star className="w-3.5 h-3.5 fill-[#F5A623]" />
+                          <Star className="w-3.5 h-3.5 fill-[#F5A623]" />
+                          <Star className="w-3.5 h-3.5 fill-[#F5A623]" />
+                          <Star className="w-3.5 h-3.5 fill-[#F5A623]" />
+                          <Star className="w-3.5 h-3.5 fill-[#F5A623]" />
+                        </span>
+                        <span>5.0 rating on Google</span>
+                      </span>
+                      <span className="text-[10px] font-semibold text-[var(--accent-gold)] underline">
+                        Read Reviews →
+                      </span>
+                    </a>
+                  </div>
+
                   {/* Active Negotiated Fare Locked Banner */}
                   {isOfferLocked && activeOffer && (
                     <div className="mt-3 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/40 text-xs space-y-1">
@@ -1438,6 +1465,18 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                     </div>
                   )}
 
+                  {!hasRouteEntered && !isOfferLocked ? (
+                    <div className="my-5 p-5 rounded-2xl bg-[var(--bg-card)] border border-dashed border-[var(--accent-gold)]/45 text-center space-y-2.5">
+                      <MapPin className="w-7 h-7 text-[var(--accent-gold)] mx-auto" />
+                      <p className="font-display text-base font-bold text-[var(--text-primary)]">
+                        Enter pickup and drop-off for your flat rate
+                      </p>
+                      <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                        Mississauga pickups within 18 km start from <strong className="text-[var(--accent-gold)]">CA$85 flat</strong> +{" "}
+                        <strong className="text-emerald-500">10% off with ROYAL10</strong> (pre-applied below). Farther areas are calculated automatically with 13% HST shown clearly.
+                      </p>
+                    </div>
+                  ) : (
                   <div className="space-y-2.5 py-4 text-xs">
                     <div className="flex justify-between text-[var(--text-primary)] font-semibold">
                       <span>
@@ -1480,7 +1519,7 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
 
                     {fareBreakdown.couponDiscountAmount > 0 && (
                       <div className="flex justify-between text-emerald-500 font-semibold">
-                        <span>Coupon Discount ({fareBreakdown.couponCode})</span>
+                        <span>10% First-Ride Discount ({fareBreakdown.couponCode})</span>
                         <span>-${discountAmount.toFixed(2)}</span>
                       </div>
                     )}
@@ -1597,6 +1636,7 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                       <span>{fareBreakdown.tollsNotice}</span>
                     </div>
                   </div>
+                  )}
 
                   {/* Coupon Form (disabled on negotiated fares unless enabled by admin) */}
                   {(!isOfferLocked || pricingConfig.allowCouponsOnNegotiatedFares) ? (
@@ -1604,7 +1644,7 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                       <form onSubmit={handleApplyCoupon} className="pt-1 flex gap-2">
                         <input
                           type="text"
-                          placeholder="Coupon Code (e.g. ROYAL12VIP)"
+                          placeholder="Coupon Code (e.g. ROYAL10)"
                           value={couponCode}
                           onChange={(e) => setCouponCode(e.target.value)}
                           className="flex-1 min-w-0 bg-[var(--bg-card)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] rounded-xl px-3 py-1.5 text-xs text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 uppercase"
@@ -1634,19 +1674,23 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                   {/* OPTION A: Book at Standard Fare (or Complete Locked Agreed Fare) */}
                   <button
                     type="button"
+                    disabled={!hasRouteEntered && !isOfferLocked}
                     onClick={() => {
+                      if (!hasRouteEntered && !isOfferLocked) return;
                       if (isOfferLocked && activeOffer && customerName && customerEmail && customerPhone) {
                         setStep(3);
                       } else {
                         setStep(2);
                       }
                     }}
-                    className="w-full py-3.5 px-4 rounded-xl text-center text-xs sm:text-sm font-bold uppercase tracking-wider gold-button flex items-center justify-center gap-2 shadow-xl shadow-[var(--accent-gold)]/25 cursor-pointer"
+                    className="w-full py-3.5 px-4 rounded-xl text-center text-xs sm:text-sm font-bold uppercase tracking-wider gold-button flex items-center justify-center gap-2 shadow-xl shadow-[var(--accent-gold)]/25 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <span>
-                      {isOfferLocked
-                        ? `Book at Agreed Fare ($${baseJourneyFare.toFixed(2)})`
-                        : `Book at Standard Fare ($${standardFareCalc.standardFare.toFixed(2)})`}
+                      {!hasRouteEntered && !isOfferLocked
+                        ? "Enter Pickup & Drop-off to Book"
+                        : isOfferLocked
+                          ? `Book at Agreed Fare ($${baseJourneyFare.toFixed(2)})`
+                          : `Continue to Reserve ($${finalPayableTotal.toFixed(2)} CAD)`}
                     </span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
