@@ -120,20 +120,20 @@ export default function MississaugaAirportLimoPage() {
       />
 
       {/* Hero Header */}
-      <section className="relative pt-32 pb-20 overflow-hidden border-b border-[var(--border-subtle)]">
+      <section className="relative pt-24 sm:pt-32 pb-12 sm:pb-20 overflow-hidden border-b border-[var(--border-subtle)]">
         <div className="absolute inset-0 z-0 opacity-20">
           <Image
             src="/images/royal12/hero-suburban-jet.jpg"
             alt="Black executive SUV for Pearson airport transfers in Mississauga"
             fill
             priority
-            quality={90}
+            quality={82}
             className="object-cover"
           />
         </div>
         <div className="absolute inset-0 bg-gradient-to-b from-[var(--bg-primary)]/80 via-[var(--bg-primary)]/95 to-[var(--bg-primary)]" />
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-left space-y-6">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-left space-y-3 sm:space-y-6">
           {/* Breadcrumb Nav */}
           <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
             <Link href="/" className="hover:text-[var(--accent-gold)] transition-colors">
@@ -143,21 +143,21 @@ export default function MississaugaAirportLimoPage() {
             <span className="text-[var(--accent-gold)] font-medium">Mississauga Airport Limo</span>
           </nav>
 
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-xs font-bold uppercase tracking-wider text-[var(--accent-gold)]">
+          <div className="inline-flex items-center gap-2 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[var(--accent-gold)]">
             <Plane className="w-3.5 h-3.5" />
             <span>Serving Mississauga &amp; Pearson (YYZ) / YTZ</span>
           </div>
 
-          <h1 className="font-display text-3xl sm:text-5xl lg:text-6xl font-black text-[var(--text-primary)] tracking-tight max-w-4xl leading-[1.1]">
+          <h1 className="font-display text-[24px] sm:text-5xl lg:text-6xl font-black text-[var(--text-primary)] tracking-tight max-w-4xl leading-[1.1]">
             Mississauga Airport Limo Service to Pearson YYZ &amp; YTZ
           </h1>
 
-          <p className="text-sm sm:text-lg text-[var(--text-secondary)] max-w-2xl leading-relaxed">
-            Experience punctual, executive airport transportation from your Mississauga home, office, or hotel. Real-time flight tracking, professional chauffeurs, and spacious black SUVs for up to 6 passengers.
+          <p className="text-[13px] sm:text-lg text-[var(--text-secondary)] max-w-2xl leading-snug sm:leading-relaxed">
+            Experience punctual, executive airport transportation from your Mississauga home, office, or hotel. Real-time flight tracking, professional chauffeurs, and spacious black SUVs for up to 6&nbsp;passengers.
           </p>
 
           {/* Highlighted Pearson Airport Flat-Rate Offer (All 6 Peak Travel Conversion Lines) */}
-          <div className="max-w-2xl rounded-2xl bg-[var(--accent-gold)]/10 border border-[var(--accent-gold)]/55 p-4 sm:p-5 shadow-lg space-y-2">
+          <div className="max-w-2xl rounded-2xl bg-[var(--accent-gold)]/10 border border-[var(--accent-gold)]/55 p-3.5 sm:p-5 shadow-lg space-y-1.5 sm:space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-[var(--accent-gold)] text-black text-[11px] font-black uppercase tracking-wider">
                 10% off first ride with code ROYAL10
