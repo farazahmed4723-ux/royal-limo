@@ -225,7 +225,7 @@ export default function RootLayout({
           <Navbar />
           <main className="flex-grow">{children}</main>
           <Footer />
-          <div className="h-20 md:hidden" aria-hidden="true" />
+          <div className="h-24 md:hidden" aria-hidden="true" />
           <MobileStickyBar />
           <AskRoyal12Chat />
           <AuthModal />

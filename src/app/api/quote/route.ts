@@ -21,24 +21,28 @@ export async function POST(req: Request) {
       serviceName,
     } = body;
 
-    if (!name || !phone || !pickup || !dropoff) {
+    if (!pickup || !dropoff) {
       return NextResponse.json(
         {
           success: false,
-          error: "Name, phone, pickup address, and drop-off destination are required.",
+          error: "Pickup address and drop-off destination are required.",
         },
         { status: 400 }
       );
     }
+
+    const safeName = (name && String(name).trim()) || "Flat-Rate Quote Visitor";
+    const safePhone = (phone && String(phone).trim()) || "WhatsApp / Call Follow-Up";
+    const safeEmail = (email && String(email).trim()) || "quote-visitor@royaltwelvelimo.com";
 
     const quoteId = `Q-${Date.now().toString(36).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`;
 
     const detailedMessage = `
 --- NEW FLAT-RATE LIMO QUOTE REQUEST ---
 Quote Ref: ${quoteId}
-Customer: ${name}
-Phone: ${phone}
-Email: ${email}
+Customer: ${safeName}
+Phone: ${safePhone}
+Email: ${safeEmail}
 Pickup: ${pickup}
 Drop-off: ${dropoff}
 Date: ${date || "Flexible"}
@@ -58,9 +62,9 @@ Timestamp: ${new Date().toISOString()}
       const dbClient = supabaseAdmin || supabase;
       if (dbClient) {
         await dbClient.from("contact_inquiries").insert({
-          name,
-          email,
-          phone,
+          name: safeName,
+          email: safeEmail,
+          phone: safePhone,
           service_type: serviceName || "Quote Request",
           message: detailedMessage,
           status: "New Lead",
@@ -73,9 +77,9 @@ Timestamp: ${new Date().toISOString()}
     // Send Owner + Customer Email & WhatsApp alerts
     await notifyQuoteRequested({
       quoteId,
-      name,
-      phone,
-      email,
+      name: safeName,
+      phone: safePhone,
+      email: safeEmail,
       pickup,
       dropoff,
       date,
@@ -89,14 +93,13 @@ Timestamp: ${new Date().toISOString()}
     });
 
     // In production, also forwards to royaltwelve.ca@gmail.com
-    console.log(`[DISPATCH LEAD TO royaltwelve.ca@gmail.com]: Quote ${quoteId} for ${name} (${phone})`);
+    console.log(`[DISPATCH LEAD TO royaltwelve.ca@gmail.com]: Quote ${quoteId} for ${safeName} (${safePhone})`);
 
     return NextResponse.json({
       success: true,
       quoteId,
-      message:
-        "Thank you! Your quote request has been received. For urgent or same-day airport pickups, call or WhatsApp (437) 214-9283 for an immediate flat rate.",
-      replyTime: "For urgent or same-day airport pickups, call or WhatsApp (437) 214-9283",
+      message: "We reply fast on WhatsApp. For urgent pickup call (437) 214-9283.",
+      replyTime: "We reply fast on WhatsApp. For urgent pickup call (437) 214-9283.",
     });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Failed to process quote request";

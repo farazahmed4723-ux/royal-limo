@@ -238,7 +238,7 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
   const [couponCode, setCouponCode] = useState("ROYAL10");
   const [couponApplied, setCouponApplied] = useState(true);
   const [couponMessage, setCouponMessage] = useState<string | null>(
-    "10% first-ride discount (ROYAL10) applied automatically."
+    "10% first-ride discount applied automatically."
   );
   const [paymentMethod, setPaymentMethod] = useState<"interac" | "in-person">("interac");
   const [copiedEmail, setCopiedEmail] = useState(false);
@@ -1433,30 +1433,25 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
 
                   {/* Trust & Airport Wait Time Strip */}
                   <div className="mt-3 space-y-2">
-                    <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-semibold text-emerald-500">
-                      <Plane className="w-3.5 h-3.5 flex-shrink-0" />
-                      <span>45 minutes free wait time on all airport arrivals (with live flight tracking)</span>
+                    <div className="flex items-start gap-2 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-semibold text-emerald-500 leading-snug">
+                      <Plane className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+                      <span>Pearson pickup: Terminal 1 and Terminal 3. We track your flight and meet you at arrivals. 45 minutes free wait.</span>
                     </div>
                     <a
                       href="https://g.page/r/CQYyYgEgZId3EBM/review"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--accent-gold)]/35 hover:border-[var(--accent-gold)] text-[11px] transition-colors"
+                      className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--accent-gold)]/35 hover:border-[var(--accent-gold)] text-[11px] transition-colors"
                     >
-                      <span className="flex items-center gap-1.5 font-bold text-[var(--text-primary)]">
-                        <span className="inline-flex items-center text-[#F5A623]" aria-hidden="true">
-                          <Star className="w-3.5 h-3.5 fill-[#F5A623]" />
-                          <Star className="w-3.5 h-3.5 fill-[#F5A623]" />
-                          <Star className="w-3.5 h-3.5 fill-[#F5A623]" />
-                          <Star className="w-3.5 h-3.5 fill-[#F5A623]" />
-                          <Star className="w-3.5 h-3.5 fill-[#F5A623]" />
-                        </span>
-                        <span>5.0 rating on Google</span>
-                      </span>
-                      <span className="text-[10px] font-semibold text-[var(--accent-gold)] underline">
-                        Read Reviews →
+                      <span className="flex flex-wrap items-center gap-1.5 font-bold text-[var(--text-primary)]">
+                        <Star className="w-3.5 h-3.5 text-[#F5A623] fill-[#F5A623] flex-shrink-0" />
+                        <span>5.0 rating on Google • 6&nbsp;passengers, 6&nbsp;bags, one price • Black SUV</span>
                       </span>
                     </a>
+                    <div className="px-3 py-1.5 rounded-xl bg-[var(--accent-gold)]/10 border border-[var(--accent-gold)]/30 text-[11px] font-medium text-[var(--text-primary)] space-y-0.5">
+                      <p className="text-[var(--accent-gold)] font-semibold">Free child seat on request — mention it when booking.</p>
+                      <p className="text-[10.5px] text-[var(--text-secondary)]">No holiday surge. Flat rate locked in before your trip.</p>
+                    </div>
                   </div>
 
                   {/* Active Negotiated Fare Locked Banner */}
@@ -1480,11 +1475,10 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                     <div className="my-5 p-5 rounded-2xl bg-[var(--bg-card)] border border-dashed border-[var(--accent-gold)]/45 text-center space-y-2.5">
                       <MapPin className="w-7 h-7 text-[var(--accent-gold)] mx-auto" />
                       <p className="font-display text-base font-bold text-[var(--text-primary)]">
-                        Enter pickup and drop-off for your flat rate
+                        Enter pickup and drop-off for your flat rate.
                       </p>
                       <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                        Mississauga pickups within 18 km start from <strong className="text-[var(--accent-gold)]">CA$85 flat</strong> +{" "}
-                        <strong className="text-emerald-500">10% off with ROYAL10</strong> (pre-applied below). Farther areas are calculated automatically with 13% HST shown clearly.
+                        Nearby Mississauga pickup within 18&nbsp;km: <strong className="text-[var(--accent-gold)]">$85 flat</strong>. With <strong className="text-emerald-500">ROYAL10</strong> you pay <strong className="text-[var(--text-primary)]">$86.45 including HST</strong>. Farther areas extra — final flat rate confirmed before booking.
                       </p>
                     </div>
                   ) : (
@@ -1681,7 +1675,7 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                 </div>
 
                 {/* TWO CLEAR CUSTOMER BOOKING OPTIONS */}
-                <div className="space-y-3 pt-2 border-t border-[var(--border-subtle)]">
+                <div className="space-y-3 pt-2 pb-4 sm:pb-0 border-t border-[var(--border-subtle)]">
                   {/* OPTION A: Book at Standard Fare (or Complete Locked Agreed Fare) */}
                   <button
                     type="button"

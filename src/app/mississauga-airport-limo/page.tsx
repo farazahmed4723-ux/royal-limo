@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Plane, ShieldCheck, Clock, Luggage, MapPin, Phone, CheckCircle2, ChevronRight, Star } from "lucide-react";
+import { Plane, ShieldCheck, Clock, Luggage, MapPin, Phone, CheckCircle2, ChevronRight, Star, MessageCircle } from "lucide-react";
 import QuoteForm from "@/components/QuoteForm";
 import FaqAccordion, { FaqItem } from "@/components/FaqAccordion";
 
@@ -156,45 +156,68 @@ export default function MississaugaAirportLimoPage() {
             Experience punctual, executive airport transportation from your Mississauga home, office, or hotel. Real-time flight tracking, professional chauffeurs, and spacious black SUVs for up to 6 passengers.
           </p>
 
-          {/* Highlighted Pearson Airport Flat-Rate Offer */}
-          <div className="max-w-2xl rounded-2xl bg-[var(--accent-gold)]/10 border border-[var(--accent-gold)]/45 p-4 sm:p-5 shadow-lg space-y-2">
-            <p className="text-sm sm:text-base font-bold text-[var(--accent-gold)] leading-snug">
-              Mississauga to Pearson Airport (YYZ) from <span className="whitespace-nowrap">CA$85</span> + <span className="whitespace-nowrap">10% off</span> your first ride — <span className="whitespace-nowrap">6&nbsp;passengers,</span> one flat price.
-            </p>
-            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-              Starting fare is for nearby/base-area Mississauga pickups. Final flat rate is confirmed by pickup area before you book; farther areas are charged extra. No surge pricing.
-            </p>
-            <div className="pt-2 border-t border-[var(--accent-gold)]/25 flex flex-wrap items-center gap-3 text-xs">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-500">
-                <Clock className="w-3.5 h-3.5" />
-                <span>45 minutes free wait time for airport arrivals</span>
+          {/* Highlighted Pearson Airport Flat-Rate Offer (All 6 Peak Travel Conversion Lines) */}
+          <div className="max-w-2xl rounded-2xl bg-[var(--accent-gold)]/10 border border-[var(--accent-gold)]/55 p-4 sm:p-5 shadow-lg space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-[var(--accent-gold)] text-black text-[11px] font-black uppercase tracking-wider">
+                10% off first ride with code ROYAL10
               </span>
+              <span className="text-xs font-bold text-emerald-500">
+                No holiday surge. Flat rate locked in before your trip.
+              </span>
+            </div>
+
+            <p className="text-sm sm:text-base font-bold text-[var(--accent-gold)] leading-snug">
+              Nearby Mississauga pickup within 18&nbsp;km: <span className="whitespace-nowrap">$85</span> flat. With <span className="whitespace-nowrap">ROYAL10</span> you pay <span className="whitespace-nowrap">$86.45</span> including HST. Farther areas extra — final flat rate confirmed before booking.
+            </p>
+
+            <p className="text-xs sm:text-sm text-[var(--text-primary)] leading-relaxed">
+              <strong>Pearson pickup: Terminal 1 and Terminal 3.</strong> We track your flight and meet you at arrivals. <strong className="text-emerald-500">45 minutes free wait.</strong>
+            </p>
+
+            <p className="text-xs sm:text-sm font-semibold text-[var(--accent-gold)] leading-snug">
+              Free child seat on request — mention it when booking.
+            </p>
+
+            <div className="pt-2 border-t border-[var(--accent-gold)]/25 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold text-[var(--text-primary)]">
               <a
                 href="https://g.page/r/CQYyYgEgZId3EBM/review"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 font-bold text-[var(--text-primary)] hover:text-[var(--accent-gold)] transition-colors"
+                className="inline-flex items-center gap-1.5 hover:text-[var(--accent-gold)] transition-colors"
               >
                 <Star className="w-3.5 h-3.5 text-[#F5A623] fill-[#F5A623]" />
                 <span>5.0 rating on Google</span>
-                <span className="text-[var(--accent-gold)] underline text-[11px]">Reviews</span>
               </a>
+              <span className="text-[var(--accent-gold)]">•</span>
+              <span className="whitespace-nowrap">6&nbsp;passengers, 6&nbsp;bags, one price</span>
+              <span className="text-[var(--accent-gold)]">•</span>
+              <span>Black SUV</span>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 pt-2">
-            <a
-              href="#quote-form"
-              className="px-7 py-3.5 rounded-full text-xs font-bold uppercase tracking-wider gold-button shadow-lg"
-            >
-              Request Flat Quote
-            </a>
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
             <a
               href="tel:+14372149283"
-              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-gold)] transition-colors"
+              className="min-h-[46px] px-4 sm:px-6 py-3 rounded-xl sm:rounded-full text-xs font-black uppercase tracking-wider gold-button shadow-lg inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
-              <Phone className="w-4 h-4 text-[var(--accent-gold)]" />
-              <span>Call 24/7: +1 (437) 214-9283</span>
+              <Phone className="w-4 h-4 flex-shrink-0" />
+              <span>Call (437) 214-9283</span>
+            </a>
+            <a
+              href="https://wa.me/14372149283?text=Hello%20Royal%20Twelve%20Limo%2C%20I%20need%20a%20Mississauga%20Pearson%20Airport%20flat%20rate%20(ROYAL10)."
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[46px] px-4 sm:px-6 py-3 rounded-xl sm:rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+            >
+              <MessageCircle className="w-4 h-4 flex-shrink-0" />
+              <span>WhatsApp 24/7</span>
+            </a>
+            <a
+              href="#quote-form"
+              className="col-span-2 sm:col-span-1 min-h-[46px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl sm:rounded-full text-xs font-bold uppercase tracking-wider bg-[var(--bg-secondary)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-gold)] transition-colors whitespace-nowrap"
+            >
+              <span>Get My Flat Rate</span>
             </a>
           </div>
         </div>
