@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { buildTelHref, buildWhatsAppHref } from "./formValidation";
 
 const DEFAULT_OWNER_WHATSAPP = "+14372149283";
 const DEFAULT_OWNER_EMAIL = "royaltwelve.ca@gmail.com";
@@ -421,29 +422,63 @@ export async function notifyQuoteRequested(data: {
 }) {
   const ownerWhatsapp = process.env.OWNER_WHATSAPP_NUMBER || DEFAULT_OWNER_WHATSAPP;
   const ownerEmail = process.env.OWNER_EMAIL || DEFAULT_OWNER_EMAIL;
+  const callHref = buildTelHref(data.phone) || `tel:${data.phone}`;
+  const waHref =
+    buildWhatsAppHref(
+      data.phone,
+      `Hello ${data.name}, this is Royal Twelve Limo regarding your flat-rate quote (${data.quoteId}) from ${data.pickup} to ${data.dropoff}.`
+    ) || `https://wa.me/${data.phone.replace(/\D/g, "")}`;
 
   const ownerWaText = [
-    `📋 *NEW FLAT-RATE QUOTE REQUEST: ${data.quoteId}*`,
-    `Service: ${data.serviceName || "Chauffeur Service"}`,
-    `Name: ${data.name}`,
-    `Phone: ${data.phone}`,
-    `Email: ${data.email}`,
-    `Pickup: ${data.pickup}`,
-    `Drop-off: ${data.dropoff}`,
-    `Date/Time: ${data.date || "Flexible"} ${data.time || ""}`,
-    `Vehicle: ${data.vehicle || "Chevrolet Suburban Premier"}`,
-    `Passengers: ${data.passengers || 1} | Luggage: ${data.luggage || 1}`,
-    data.flightNumber ? `Flight: ${data.flightNumber}` : null,
-    data.notes ? `Notes: ${data.notes}` : null,
+    `📋 *NEW FLAT-RATE QUOTE: ${data.quoteId}*`,
+    `👤 *Name:* ${data.name}`,
+    `📞 *Mobile:* ${data.phone}`,
+    `💬 *WhatsApp Customer:* ${waHref}`,
+    `✉️ *Email:* ${data.email}`,
+    `--- TRIP DETAILS ---`,
+    `📍 *Pickup:* ${data.pickup}`,
+    `🏁 *Drop-off:* ${data.dropoff}`,
+    `🗓 *Date/Time:* ${data.date || "Not specified"} at ${data.time || "Not specified"}`,
+    `👥 *Passengers:* ${data.passengers || 1} | *Luggage:* ${data.luggage || "Optional"}`,
+    data.flightNumber ? `✈️ *Flight:* ${data.flightNumber}` : null,
+    data.notes ? `📝 *Notes:* ${data.notes}` : null,
+    `🚘 *Vehicle:* ${data.vehicle || "Black SUV"} (${data.serviceName || "Flat-Rate Quote"})`,
     `🔔 OPEN ADMIN PORTAL: ${ADMIN_PORTAL_URL}`,
   ]
     .filter(Boolean)
     .join("\n");
 
+  const ownerEmailHtml = `
+    <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #d4af63;border-radius:14px;overflow:hidden;background:#ffffff;">
+      <div style="background:#060b14;color:#f5a623;padding:20px 24px;">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:#cbd5e1;">New Flat-Rate Quote • ${escapeHtml(data.quoteId)}</div>
+        <h2 style="margin:6px 0 4px;font-size:22px;color:#ffffff;">${escapeHtml(data.name)}</h2>
+        <div style="font-size:15px;font-weight:700;color:#f5a623;margin-bottom:4px;">Mobile: ${escapeHtml(data.phone)}</div>
+        <div style="font-size:13px;color:#e2e8f0;margin-bottom:14px;">Email: <a href="mailto:${escapeHtml(data.email)}" style="color:#f5a623;text-decoration:none;">${escapeHtml(data.email)}</a></div>
+        <div>
+          <a href="${escapeHtml(callHref)}" style="display:inline-block;background:#f5a623;color:#060b14;font-weight:800;text-decoration:none;padding:10px 18px;border-radius:9999px;font-size:13px;margin-right:8px;">Call ${escapeHtml(data.phone)}</a>
+          <a href="${escapeHtml(waHref)}" style="display:inline-block;background:#10b981;color:#ffffff;font-weight:800;text-decoration:none;padding:10px 18px;border-radius:9999px;font-size:13px;">WhatsApp Customer</a>
+        </div>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:14px;">
+        <tr><td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#334155;width:36%;">Pickup Location</td><td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;color:#0f172a;">${escapeHtml(data.pickup)}</td></tr>
+        <tr><td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#334155;">Drop-off Location</td><td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;color:#0f172a;">${escapeHtml(data.dropoff)}</td></tr>
+        <tr><td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#334155;">Date &amp; Time</td><td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;color:#0f172a;">${escapeHtml(data.date || "")} at ${escapeHtml(data.time || "")}</td></tr>
+        <tr><td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#334155;">Passengers</td><td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;color:#0f172a;">${escapeHtml(String(data.passengers || 1))}</td></tr>
+        <tr><td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#334155;">Luggage</td><td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;color:#0f172a;">${escapeHtml(String(data.luggage || "Optional (not specified)"))}</td></tr>
+        <tr><td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#334155;">Notes</td><td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;color:#0f172a;">${escapeHtml(data.notes || "None")}</td></tr>
+        <tr><td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#334155;">Service / Vehicle</td><td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;color:#0f172a;">${escapeHtml(data.serviceName || "Flat-Rate Quote")} • ${escapeHtml(data.vehicle || "Black SUV")}</td></tr>
+      </table>
+      <div style="padding:16px 24px;background:#f8fafc;text-align:center;">
+        <a href="${ADMIN_PORTAL_URL}" style="display:inline-block;background:#060b14;color:#f5a623;font-weight:700;text-decoration:none;padding:10px 22px;border-radius:9999px;font-size:13px;">Open Admin Portal →</a>
+      </div>
+    </div>
+  `;
+
   const customerWaText = [
-    `Hello ${data.name}, we received your quote request (*${data.quoteId}*) at *Royal Twelve Limo*!`,
-    `📍 ${data.pickup} → ${data.dropoff}`,
-    `Our dispatch team will send your guaranteed flat-rate quote within 2 business hours. Urgent ride? Call +1 (437) 214-9283.`,
+    `Hello ${data.name}, thank you for contacting *Royal Twelve Limo*!`,
+    `We received your flat-rate quote request (*${data.quoteId}*): ${data.pickup} → ${data.dropoff} on ${data.date || ""} at ${data.time || ""}.`,
+    `We will contact you shortly to confirm your flat rate. Urgent pickup? Call or WhatsApp (437) 214-9283.`,
   ].join("\n");
 
   return Promise.allSettled([
@@ -452,16 +487,16 @@ export async function notifyQuoteRequested(data: {
     sendEmailNotification({
       to: ownerEmail,
       replyTo: data.email,
-      subject: `New Quote Request ${data.quoteId} — ${data.name}`,
+      subject: `New Quote ${data.quoteId} — ${data.name} (${data.phone})`,
       text: ownerWaText,
-      html: `<pre style="font-family:Arial,sans-serif;white-space:pre-wrap;">${escapeHtml(ownerWaText)}</pre>`,
+      html: ownerEmailHtml,
     }),
     sendEmailNotification({
       to: data.email,
       replyTo: ownerEmail,
       subject: `Royal Twelve Limo Quote Request Received (${data.quoteId})`,
       text: customerWaText,
-      html: `<p>${escapeHtml(customerWaText).replace(/\n/g, "<br/>")}</p>`,
+      html: `<p style="font-family:Arial,sans-serif;line-height:1.6;">${escapeHtml(customerWaText).replace(/\n/g, "<br/>")}</p>`,
     }),
   ]);
 }
@@ -475,28 +510,53 @@ export async function notifyContactInquiry(data: {
 }) {
   const ownerWhatsapp = process.env.OWNER_WHATSAPP_NUMBER || DEFAULT_OWNER_WHATSAPP;
   const ownerEmail = process.env.OWNER_EMAIL || DEFAULT_OWNER_EMAIL;
+  const callHref = buildTelHref(data.phone) || (data.phone ? `tel:${data.phone}` : null);
+  const waHref = buildWhatsAppHref(
+    data.phone,
+    `Hello ${data.name}, this is Royal Twelve Limo following up on your inquiry.`
+  );
 
   const ownerText = [
     `✉️ *NEW WEBSITE INQUIRY*`,
-    `Name: ${data.name}`,
-    `Email: ${data.email}`,
-    `Phone: ${data.phone || "N/A"}`,
+    `👤 *Name:* ${data.name}`,
+    `📞 *Mobile:* ${data.phone || "Not provided"}`,
+    waHref ? `💬 *WhatsApp Customer:* ${waHref}` : null,
+    `✉️ *Email:* ${data.email}`,
     `Service: ${data.serviceType || "General Inquiry"}`,
     `Message: ${data.message}`,
     ``,
     `🔔 OPEN ADMIN PORTAL: ${ADMIN_PORTAL_URL}`,
-  ].join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const ownerHtml = `
+    <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #d4af63;border-radius:14px;overflow:hidden;background:#ffffff;">
+      <div style="background:#060b14;color:#f5a623;padding:20px 24px;">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:#cbd5e1;">${escapeHtml(data.serviceType || "Website Inquiry")}</div>
+        <h2 style="margin:6px 0 4px;font-size:22px;color:#ffffff;">${escapeHtml(data.name)}</h2>
+        ${data.phone ? `<div style="font-size:15px;font-weight:700;color:#f5a623;margin-bottom:4px;">Mobile: ${escapeHtml(data.phone)}</div>` : ""}
+        <div style="font-size:13px;color:#e2e8f0;margin-bottom:14px;">Email: <a href="mailto:${escapeHtml(data.email)}" style="color:#f5a623;text-decoration:none;">${escapeHtml(data.email)}</a></div>
+        <div>
+          ${callHref ? `<a href="${escapeHtml(callHref)}" style="display:inline-block;background:#f5a623;color:#060b14;font-weight:800;text-decoration:none;padding:10px 18px;border-radius:9999px;font-size:13px;margin-right:8px;">Call ${escapeHtml(data.phone || "")}</a>` : ""}
+          ${waHref ? `<a href="${escapeHtml(waHref)}" style="display:inline-block;background:#10b981;color:#ffffff;font-weight:800;text-decoration:none;padding:10px 18px;border-radius:9999px;font-size:13px;">WhatsApp Customer</a>` : ""}
+        </div>
+      </div>
+      <div style="padding:20px 24px;font-size:14px;color:#0f172a;white-space:pre-wrap;line-height:1.6;">${escapeHtml(data.message)}</div>
+      <div style="padding:16px 24px;background:#f8fafc;text-align:center;">
+        <a href="${ADMIN_PORTAL_URL}" style="display:inline-block;background:#060b14;color:#f5a623;font-weight:700;text-decoration:none;padding:10px 22px;border-radius:9999px;font-size:13px;">Open Admin Portal →</a>
+      </div>
+    </div>
+  `;
 
   return Promise.allSettled([
-    // 1. WhatsApp via Twilio
     sendWhatsAppMessage(ownerWhatsapp, ownerText),
-    // 2. Gmail / Resend email
     sendEmailNotification({
       to: ownerEmail,
       replyTo: data.email,
-      subject: `New Inquiry from ${data.name} — Royal Twelve Limo`,
+      subject: `New Inquiry from ${data.name}${data.phone ? ` (${data.phone})` : ""} — Royal Twelve Limo`,
       text: ownerText,
-      html: `<pre style="font-family:Arial,sans-serif;white-space:pre-wrap;">${escapeHtml(ownerText)}</pre>`,
+      html: ownerHtml,
     }),
   ]);
 }

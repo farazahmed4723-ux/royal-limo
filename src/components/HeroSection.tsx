@@ -8,7 +8,6 @@ import {
   ArrowRight,
   Car,
   Phone,
-  ArrowDownUp,
   Sparkles,
   MessageCircle,
   Star,
@@ -16,13 +15,15 @@ import {
 } from "lucide-react";
 import { BookingData } from "./BookingWidget";
 import FirstRidePromoBanner from "./FirstRidePromoBanner";
-import AddressAutocompleteInput, { SelectedPlacePayload } from "./AddressAutocompleteInput";
+import QuoteForm from "./QuoteForm";
 
 interface HeroSectionProps {
   onFindRide?: (data: BookingData) => void;
 }
 
-export default function HeroSection({ onFindRide }: HeroSectionProps) {
+export default function HeroSection({ onFindRide: _onFindRide }: HeroSectionProps) {
+  void _onFindRide;
+
   // Rotating service highlights
   const services = [
     "Airport Transfers (YYZ / YTZ)",
@@ -40,118 +41,7 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
     return () => clearInterval(interval);
   }, [services.length]);
 
-  // Quick Booking Bar State
-  const [pickup, setPickup] = useState("");
-  const [dropoff, setDropoff] = useState("");
-  const [pickupMeta, setPickupMeta] = useState<SelectedPlacePayload | null>(null);
-  const [dropoffMeta, setDropoffMeta] = useState<SelectedPlacePayload | null>(null);
-  const [date, setDate] = useState("");
-  const [time, setTime] = useState("12:00");
-  const [passengers, setPassengers] = useState(2);
-  const [isLocating, setIsLocating] = useState(false);
-  const [heroFormError, setHeroFormError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      const tomorrow = new Date();
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      setDate(tomorrow.toISOString().split("T")[0]);
-    }, 0);
-    return () => clearTimeout(timer);
-  }, []);
-
-  // Vehicle highlight in Hero Showcase
   const heroFleetLabel = "Black SUV • Black";
-
-  const handleSwap = () => {
-    const temp = pickup;
-    const tempMeta = pickupMeta;
-    setPickup(dropoff);
-    setPickupMeta(dropoffMeta);
-    setDropoff(temp);
-    setDropoffMeta(tempMeta);
-  };
-
-  const handleGetLocation = (type: "pickup" | "dropoff") => {
-    if (!navigator.geolocation) {
-      alert("Geolocation is not supported by your browser");
-      return;
-    }
-    setIsLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const coordsObj = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        try {
-          const res = await fetch(
-            `/api/places/reverse-geocode?lat=${pos.coords.latitude}&lng=${pos.coords.longitude}`
-          );
-          const data = await res.json();
-          const addr =
-            data.address || `GPS (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`;
-          if (type === "pickup") {
-            setPickup(addr);
-            setPickupMeta({ address: addr, ...coordsObj });
-          } else {
-            setDropoff(addr);
-            setDropoffMeta({ address: addr, ...coordsObj });
-          }
-        } catch {
-          const fallback = `GPS (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`;
-          if (type === "pickup") {
-            setPickup(fallback);
-            setPickupMeta({ address: fallback, ...coordsObj });
-          } else {
-            setDropoff(fallback);
-            setDropoffMeta({ address: fallback, ...coordsObj });
-          }
-        } finally {
-          setIsLocating(false);
-        }
-      },
-      (err) => {
-        console.warn("Geolocation error:", err.message);
-        setIsLocating(false);
-      },
-      { timeout: 10000, enableHighAccuracy: true }
-    );
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!pickup.trim() || !dropoff.trim()) {
-      setHeroFormError("Please enter both pickup and drop-off locations to calculate your flat rate.");
-      return;
-    }
-    setHeroFormError(null);
-
-    const bookingPayload: BookingData = {
-      pickup,
-      dropoff,
-      pickupPlaceId: pickupMeta?.placeId,
-      dropoffPlaceId: dropoffMeta?.placeId,
-      pickupLatLng:
-        typeof pickupMeta?.lat === "number" && typeof pickupMeta?.lng === "number"
-          ? { lat: pickupMeta.lat, lng: pickupMeta.lng }
-          : undefined,
-      dropoffLatLng:
-        typeof dropoffMeta?.lat === "number" && typeof dropoffMeta?.lng === "number"
-          ? { lat: dropoffMeta.lat, lng: dropoffMeta.lng }
-          : undefined,
-      date,
-      time,
-      vehicle: "Black SUV",
-      passengers,
-      luggage: Math.min(6, Math.max(2, passengers)),
-      serviceType: "One-Way Transfer",
-    };
-
-    if (onFindRide) {
-      onFindRide(bookingPayload);
-    } else {
-      const el = document.getElementById("booking-quote-engine");
-      if (el) el.scrollIntoView({ behavior: "smooth" });
-    }
-  };
 
   return (
     <section id="hero-section" className="relative pt-24 sm:pt-28 lg:pt-32 pb-8 lg:pb-12 overflow-x-clip flex flex-col justify-between">
@@ -174,9 +64,9 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
 
       {/* BALANCED MOBILE-FIRST & 2-COLUMN DESKTOP HERO */}
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full pt-1 sm:pt-2">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
           {/* LEFT COLUMN: Headline, Dec 27 Offer Box, Call & WhatsApp CTAs — All Above Fold on 390px Mobile */}
-          <div className="lg:col-span-7 space-y-2.5 sm:space-y-3.5 text-left">
+          <div className="lg:col-span-6 space-y-2.5 sm:space-y-3.5 text-left lg:pt-2">
             {/* Compact Location Pill */}
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#06101E]/95 border border-[#F5A623]/60 text-[10px] sm:text-[11px] font-bold text-[#F5A623] tracking-wider uppercase shadow-lg">
               <span className="w-1.5 h-1.5 rounded-full bg-[#F5A623] animate-pulse flex-shrink-0" />
@@ -184,14 +74,14 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
             </div>
 
             {/* Grand Headline (H1) */}
-            <h1 className="font-display text-[24px] sm:text-4xl lg:text-5xl xl:text-[52px] font-black tracking-tight text-white leading-[1.08] drop-shadow-[0_4px_24px_rgba(0,0,0,0.95)]">
+            <h1 className="font-display text-[24px] sm:text-4xl lg:text-5xl xl:text-[50px] font-black tracking-tight text-white leading-[1.08] drop-shadow-[0_4px_24px_rgba(0,0,0,0.95)]">
               Limo Service Mississauga &amp; Toronto –{" "}
               <span className="gold-gradient-text drop-shadow-[0_2px_24px_rgba(245,166,35,0.6)]">
                 Royal Twelve Limo
               </span>
             </h1>
 
-            {/* Highlighted $85 + ROYAL10 + Holiday Flat-Rate Offer Box (All 6 Peak Conversion Lines) */}
+            {/* Highlighted $85 + ROYAL10 + Holiday Flat-Rate Offer Box */}
             <div className="rounded-2xl bg-[#06101E]/94 border border-[#F5A623]/75 px-3.5 py-3 sm:px-5 sm:py-4 backdrop-blur-md shadow-xl shadow-black/80 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#F5A623] text-black text-[10px] sm:text-[11px] font-black uppercase tracking-wider">
@@ -231,7 +121,7 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
               </div>
             </div>
 
-            {/* Above-the-fold Call & WhatsApp CTAs (Visible without scrolling at 390x844!) */}
+            {/* Above-the-fold Call & WhatsApp CTAs */}
             <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2 sm:gap-3 pt-0.5">
               <a
                 href="tel:+14372149283"
@@ -255,7 +145,7 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
                 href="#booking-quote-engine"
                 className="hidden sm:inline-flex min-h-[46px] px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold uppercase tracking-wider bg-black/80 hover:bg-black border border-[#F5A623]/80 text-white hover:text-[#F5A623] items-center justify-center gap-2 backdrop-blur-md shadow-md active:scale-95 transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5A623]"
               >
-                <span>Get My Flat Rate</span>
+                <span>Live Fare Calculator</span>
                 <ArrowRight className="w-4 h-4 text-[#F5A623]" />
               </a>
             </div>
@@ -277,156 +167,15 @@ export default function HeroSection({ onFindRide }: HeroSectionProps) {
             </div>
           </div>
 
-          {/* RIGHT COLUMN: Streamlined 5-Field Quick Flat-Rate Form (Pickup, Drop-off, Date, Time, Passengers) */}
-          <div className="lg:col-span-5" id="booking-bar">
-            <div
-              id="hero-booking-console"
-              className="booking-console-container rounded-2xl sm:rounded-3xl bg-[#06101E]/95 border border-[#F5A623]/40 backdrop-blur-xl p-4 sm:p-5 shadow-2xl shadow-black/95 ring-1 ring-white/10"
-            >
-              <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#F5A623]/20">
-                <div>
-                  <h2 className="font-display text-base sm:text-lg font-bold text-white">
-                    Get My Flat Rate
-                  </h2>
-                  <p className="text-[11px] text-[#94A3B8]">
-                    10% first-ride discount (<strong className="text-[#F5A623]">ROYAL10</strong>) applied automatically
-                  </p>
-                </div>
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-[10px] font-bold text-emerald-400 uppercase tracking-wider">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>24/7 Live</span>
-                </span>
-              </div>
-
-              <form onSubmit={handleSubmit} className="space-y-3" noValidate>
-                {/* 1. Pickup Location */}
-                <div className="relative">
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-[#F5A623] mb-1">
-                    Pickup Location
-                  </label>
-                  <AddressAutocompleteInput
-                    value={pickup}
-                    onChangeText={(val) => {
-                      setPickup(val);
-                      setPickupMeta(null);
-                      setHeroFormError(null);
-                    }}
-                    onSelectPlace={(place) => {
-                      setPickup(place.address);
-                      setPickupMeta(place);
-                      setHeroFormError(null);
-                    }}
-                    placeholder="Airport, Hotel, or Street Address"
-                    required
-                    iconColorClassName="text-[#F5A623]"
-                    showGpsButton
-                    isLocating={isLocating}
-                    onRequestGps={() => handleGetLocation("pickup")}
-                    inputClassName="booking-input w-full min-h-[44px] bg-[#0A1628] border border-[#F5A623]/30 focus:border-[#F5A623] rounded-xl pl-9 pr-14 py-2.5 text-sm text-[#F8FAFC] placeholder-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#F5A623] transition-all"
-                    ariaLabel="Pickup Location"
-                  />
-                </div>
-
-                {/* Swap Button */}
-                <div className="flex justify-center -my-1.5 relative z-10">
-                  <button
-                    type="button"
-                    onClick={handleSwap}
-                    aria-label="Swap Pickup and Drop-off"
-                    className="booking-swap-btn w-8 h-8 rounded-full bg-[#0A1628] border border-[#F5A623]/40 text-[#F5A623] hover:bg-[#F5A623] hover:text-black flex items-center justify-center transition-all cursor-pointer shadow-md"
-                    title="Swap Pickup & Drop-off"
-                  >
-                    <ArrowDownUp className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                {/* 2. Drop-off Location */}
-                <div className="relative">
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-[#F5A623] mb-1">
-                    Drop-off Location
-                  </label>
-                  <AddressAutocompleteInput
-                    value={dropoff}
-                    onChangeText={(val) => {
-                      setDropoff(val);
-                      setDropoffMeta(null);
-                      setHeroFormError(null);
-                    }}
-                    onSelectPlace={(place) => {
-                      setDropoff(place.address);
-                      setDropoffMeta(place);
-                      setHeroFormError(null);
-                    }}
-                    placeholder="Pearson Airport (YYZ), Hotel, or Address"
-                    required
-                    iconColorClassName="text-[#F5A623]"
-                    showGpsButton
-                    isLocating={isLocating}
-                    onRequestGps={() => handleGetLocation("dropoff")}
-                    inputClassName="booking-input w-full min-h-[44px] bg-[#0A1628] border border-[#F5A623]/30 focus:border-[#F5A623] rounded-xl pl-9 pr-14 py-2.5 text-sm text-[#F8FAFC] placeholder-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#F5A623] transition-all"
-                    ariaLabel="Drop-off Location"
-                  />
-                </div>
-
-                {/* Date, Time & Passengers */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  <div>
-                    <label htmlFor="hero-date" className="block text-[10px] font-semibold uppercase text-[#94A3B8] mb-1">
-                      Date
-                    </label>
-                    <input
-                      id="hero-date"
-                      type="date"
-                      value={date}
-                      onChange={(e) => setDate(e.target.value)}
-                      className="booking-date-input w-full min-h-[44px] rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#F5A623] cursor-pointer"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="hero-time" className="block text-[10px] font-semibold uppercase text-[#94A3B8] mb-1">
-                      Time
-                    </label>
-                    <input
-                      id="hero-time"
-                      type="time"
-                      value={time}
-                      onChange={(e) => setTime(e.target.value)}
-                      className="booking-time-input w-full min-h-[44px] rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#F5A623] cursor-pointer"
-                    />
-                  </div>
-                  <div className="col-span-2 sm:col-span-1">
-                    <label htmlFor="hero-passengers" className="block text-[10px] font-semibold uppercase text-[#94A3B8] mb-1">
-                      Passengers
-                    </label>
-                    <select
-                      id="hero-passengers"
-                      value={passengers}
-                      onChange={(e) => setPassengers(Number(e.target.value))}
-                      className="booking-vehicle-select w-full min-h-[44px] rounded-xl px-2.5 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#F5A623] cursor-pointer"
-                    >
-                      {[1, 2, 3, 4, 5, 6].map((n) => (
-                        <option key={n} value={n}>
-                          {n} {n === 1 ? "Passenger" : "Passengers"}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {heroFormError && (
-                  <p role="alert" className="text-xs font-medium text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2">
-                    {heroFormError}
-                  </p>
-                )}
-
-                <button
-                  type="submit"
-                  className="w-full min-h-[48px] py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold uppercase tracking-wider gold-button inline-flex items-center justify-center gap-2 shadow-xl shadow-[#F5A623]/30 hover:scale-[1.01] active:scale-[0.98] transition-all cursor-pointer"
-                >
-                  <span>Get My Flat Rate</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </form>
+          {/* RIGHT COLUMN: Simple 10-Field Flat-Rate Quote Form */}
+          <div className="lg:col-span-6" id="booking-bar">
+            <div id="hero-booking-console">
+              <QuoteForm
+                variant="hero"
+                isAirport
+                defaultService="Airport & Executive Limo"
+                title="Get My Flat Rate"
+              />
             </div>
           </div>
         </div>

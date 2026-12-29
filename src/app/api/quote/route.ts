@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { supabase, supabaseAdmin } from "@/lib/supabase";
 import { notifyQuoteRequested } from "@/lib/notifications";
+import {
+  buildTelHref,
+  buildWhatsAppHref,
+  validateSimpleQuoteForm,
+} from "@/lib/formValidation";
 
 export async function POST(req: Request) {
   try {
@@ -21,54 +26,104 @@ export async function POST(req: Request) {
       serviceName,
     } = body;
 
-    if (!pickup || !dropoff) {
+    const fieldErrors = validateSimpleQuoteForm({
+      name: String(name || ""),
+      phone: String(phone || ""),
+      email: String(email || ""),
+      pickup: String(pickup || ""),
+      dropoff: String(dropoff || ""),
+      date: String(date || ""),
+      time: String(time || ""),
+      passengers: String(passengers || ""),
+      luggage: String(luggage || ""),
+      notes: String(notes || ""),
+    });
+
+    if (Object.keys(fieldErrors).length > 0) {
+      const firstError =
+        fieldErrors.name ||
+        fieldErrors.phone ||
+        fieldErrors.email ||
+        fieldErrors.pickup ||
+        fieldErrors.dropoff ||
+        fieldErrors.date ||
+        fieldErrors.time ||
+        fieldErrors.passengers ||
+        "Please complete all required fields.";
+
       return NextResponse.json(
         {
           success: false,
-          error: "Pickup address and drop-off destination are required.",
+          error: firstError,
+          fieldErrors,
         },
         { status: 400 }
       );
     }
 
-    const safeName = (name && String(name).trim()) || "Flat-Rate Quote Visitor";
-    const safePhone = (phone && String(phone).trim()) || "WhatsApp / Call Follow-Up";
-    const safeEmail = (email && String(email).trim()) || "quote-visitor@royaltwelvelimo.com";
+    const cleanName = String(name).trim();
+    const cleanPhone = String(phone).trim();
+    const cleanEmail = String(email).trim();
+    const cleanPickup = String(pickup).trim();
+    const cleanDropoff = String(dropoff).trim();
+    const cleanDate = String(date).trim();
+    const cleanTime = String(time).trim();
+    const cleanPassengers = String(passengers).trim();
+    const cleanLuggage = luggage ? String(luggage).trim() : "Not specified";
+    const cleanNotes = notes ? String(notes).trim() : "None";
 
     const quoteId = `Q-${Date.now().toString(36).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`;
+    const callHref = buildTelHref(cleanPhone) || cleanPhone;
+    const whatsappHref =
+      buildWhatsAppHref(
+        cleanPhone,
+        `Hello ${cleanName}, this is Royal Twelve Limo regarding your flat-rate quote (${quoteId}) for ${cleanPickup} to ${cleanDropoff}.`
+      ) || "";
 
-    const detailedMessage = `
---- NEW FLAT-RATE LIMO QUOTE REQUEST ---
-Quote Ref: ${quoteId}
-Customer: ${safeName}
-Phone: ${safePhone}
-Email: ${safeEmail}
-Pickup: ${pickup}
-Drop-off: ${dropoff}
-Date: ${date || "Flexible"}
-Time: ${time || "Flexible"}
-Passengers: ${passengers || 1}
-Luggage: ${luggage || 1}
-Vehicle Preference: ${vehicle || "Chevrolet Suburban Premier"}
-Flight Number: ${flightNumber || "N/A"}
-Service: ${serviceName || "Chauffeur Service"}
-Notes: ${notes || "None"}
-Destination Owner Email: royaltwelve.ca@gmail.com
-Timestamp: ${new Date().toISOString()}
-`.trim();
+    const detailedMessage = [
+      `CUSTOMER: ${cleanName}`,
+      `MOBILE / WHATSAPP: ${cleanPhone}`,
+      `CALL: ${callHref}`,
+      whatsappHref ? `WHATSAPP: ${whatsappHref}` : null,
+      `EMAIL: ${cleanEmail}`,
+      `--- FLAT-RATE QUOTE DETAILS (${quoteId}) ---`,
+      `Pickup: ${cleanPickup}`,
+      `Drop-off: ${cleanDropoff}`,
+      `Date: ${cleanDate}`,
+      `Time: ${cleanTime}`,
+      `Passengers: ${cleanPassengers}`,
+      `Luggage: ${cleanLuggage}`,
+      `Notes: ${cleanNotes}`,
+      flightNumber ? `Flight Number: ${flightNumber}` : null,
+      `Vehicle: ${vehicle || "Black SUV"}`,
+      `Service: ${serviceName || "Flat-Rate Limo Quote"}`,
+      `Timestamp: ${new Date().toISOString()}`,
+    ]
+      .filter(Boolean)
+      .join("\n");
 
-    // Persist lead to Supabase contact_inquiries / leads table
+    let savedInquiryId: string | null = null;
+
+    // Persist lead to Supabase contact_inquiries table
     try {
       const dbClient = supabaseAdmin || supabase;
       if (dbClient) {
-        await dbClient.from("contact_inquiries").insert({
-          name: safeName,
-          email: safeEmail,
-          phone: safePhone,
-          service_type: serviceName || "Quote Request",
-          message: detailedMessage,
-          status: "New Lead",
-        });
+        const { data: inserted } = await dbClient
+          .from("contact_inquiries")
+          .insert({
+            name: cleanName,
+            email: cleanEmail,
+            phone: cleanPhone,
+            service_type: serviceName || "Flat-Rate Quote Request",
+            message: detailedMessage,
+            status: "New Lead",
+          })
+          .select("id")
+          .single();
+
+        if (inserted?.id) {
+          savedInquiryId = String(inserted.id);
+        }
       }
     } catch (dbErr) {
       console.warn("DB insert notice:", dbErr);
@@ -77,29 +132,28 @@ Timestamp: ${new Date().toISOString()}
     // Send Owner + Customer Email & WhatsApp alerts
     await notifyQuoteRequested({
       quoteId,
-      name: safeName,
-      phone: safePhone,
-      email: safeEmail,
-      pickup,
-      dropoff,
-      date,
-      time,
-      passengers,
-      luggage,
-      vehicle,
+      name: cleanName,
+      phone: cleanPhone,
+      email: cleanEmail,
+      pickup: cleanPickup,
+      dropoff: cleanDropoff,
+      date: cleanDate,
+      time: cleanTime,
+      passengers: cleanPassengers,
+      luggage: cleanLuggage,
+      vehicle: vehicle || "Black SUV",
       flightNumber,
-      notes,
-      serviceName,
+      notes: cleanNotes === "None" ? "" : cleanNotes,
+      serviceName: serviceName || "Flat-Rate Limo Quote",
     });
 
-    // In production, also forwards to royaltwelve.ca@gmail.com
-    console.log(`[DISPATCH LEAD TO royaltwelve.ca@gmail.com]: Quote ${quoteId} for ${safeName} (${safePhone})`);
+    console.log(`[DISPATCH LEAD TO royaltwelve.ca@gmail.com]: Quote ${quoteId} for ${cleanName} (${cleanPhone} | ${cleanEmail})`);
 
     return NextResponse.json({
       success: true,
       quoteId,
-      message: "We reply fast on WhatsApp. For urgent pickup call (437) 214-9283.",
-      replyTime: "We reply fast on WhatsApp. For urgent pickup call (437) 214-9283.",
+      inquiryId: savedInquiryId,
+      message: "Thank you! We will contact you shortly to confirm your flat rate.",
     });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Failed to process quote request";

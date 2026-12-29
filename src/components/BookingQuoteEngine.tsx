@@ -38,6 +38,11 @@ import {
   getNegotiationBounds,
   normalizeVehicleCategory,
 } from "@/lib/pricing";
+import {
+  validateCustomerEmail,
+  validateCustomerName,
+  validateMobileNumber,
+} from "@/lib/formValidation";
 
 interface ExpressCategoryTollQuote {
   status: "verified" | "no_407_etr" | "pending_confirmation";
@@ -713,8 +718,11 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
       setOfferError("Please enter a valid fare amount in CAD.");
       return;
     }
-    if (!customerName.trim() || !customerEmail.trim() || !customerPhone.trim()) {
-      setOfferError("Please enter your full name, email address, and phone number so we can notify you once reviewed.");
+    const offerNameErr = validateCustomerName(customerName);
+    const offerPhoneErr = validateMobileNumber(customerPhone);
+    const offerEmailErr = validateCustomerEmail(customerEmail);
+    if (offerNameErr || offerPhoneErr || offerEmailErr) {
+      setOfferError(offerNameErr || offerPhoneErr || offerEmailErr);
       return;
     }
 
@@ -2028,7 +2036,7 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="booking-customer-name" className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1">
-                    Full Name *
+                    Your Name *
                   </label>
                   <input
                     id="booking-customer-name"
@@ -2040,8 +2048,8 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                       setCustomerName(e.target.value);
                       if (step2Errors.name) setStep2Errors((p) => ({ ...p, name: undefined }));
                     }}
-                    placeholder="e.g. James Kensington"
-                    className="w-full min-h-[46px] bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] focus:ring-2 focus:ring-[var(--accent-gold)]/40 rounded-xl px-4 py-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none transition-colors"
+                    placeholder="Your full name"
+                    className="w-full min-h-[48px] bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] focus:ring-2 focus:ring-[var(--accent-gold)]/40 rounded-xl px-4 py-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none transition-colors"
                   />
                   {step2Errors.name && (
                     <p role="alert" className="text-xs text-rose-400 mt-1">{step2Errors.name}</p>
@@ -2050,7 +2058,7 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
 
                 <div>
                   <label htmlFor="booking-customer-phone" className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1">
-                    Mobile Phone *
+                    Mobile / WhatsApp Number *
                   </label>
                   <input
                     id="booking-customer-phone"
@@ -2063,8 +2071,8 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                       setCustomerPhone(e.target.value);
                       if (step2Errors.phone) setStep2Errors((p) => ({ ...p, phone: undefined }));
                     }}
-                    placeholder="(416) 555-0192"
-                    className="w-full min-h-[46px] bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] focus:ring-2 focus:ring-[var(--accent-gold)]/40 rounded-xl px-4 py-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none transition-colors"
+                    placeholder="+1 (437) 555-0192"
+                    className="w-full min-h-[48px] bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] focus:ring-2 focus:ring-[var(--accent-gold)]/40 rounded-xl px-4 py-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none transition-colors"
                   />
                   {step2Errors.phone && (
                     <p role="alert" className="text-xs text-rose-400 mt-1">{step2Errors.phone}</p>
@@ -2074,20 +2082,21 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
 
               <div>
                 <label htmlFor="booking-customer-email" className="block text-xs font-semibold text-[var(--text-secondary)] uppercase mb-1">
-                  Email Address (Optional — for invoice copy)
+                  Email *
                 </label>
                 <input
                   id="booking-customer-email"
                   type="email"
                   inputMode="email"
                   autoComplete="email"
+                  required
                   value={customerEmail}
                   onChange={(e) => {
                     setCustomerEmail(e.target.value);
                     if (step2Errors.email) setStep2Errors((p) => ({ ...p, email: undefined }));
                   }}
-                  placeholder="name@example.com (optional)"
-                  className="w-full min-h-[46px] bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] focus:ring-2 focus:ring-[var(--accent-gold)]/40 rounded-xl px-4 py-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none transition-colors"
+                  placeholder="name@email.com"
+                  className="w-full min-h-[48px] bg-[var(--bg-secondary)] border border-[var(--border-subtle)] focus:border-[var(--accent-gold)] focus:ring-2 focus:ring-[var(--accent-gold)]/40 rounded-xl px-4 py-3 text-sm text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 focus:outline-none transition-colors"
                 />
                 {step2Errors.email && (
                   <p role="alert" className="text-xs text-rose-400 mt-1">{step2Errors.email}</p>
@@ -2140,15 +2149,12 @@ export default function BookingQuoteEngine({ initialData }: BookingQuoteEnginePr
                   type="button"
                   onClick={() => {
                     const errs: { name?: string; phone?: string; email?: string } = {};
-                    if (!customerName.trim()) {
-                      errs.name = "Please enter your full name.";
-                    }
-                    if (!customerPhone.trim() || customerPhone.replace(/\D/g, "").length < 7) {
-                      errs.phone = "Please enter a valid mobile phone number so dispatch can reach you.";
-                    }
-                    if (customerEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim())) {
-                      errs.email = "Please enter a valid email address or leave this field blank.";
-                    }
+                    const nameErr = validateCustomerName(customerName);
+                    const phoneErr = validateMobileNumber(customerPhone);
+                    const emailErr = validateCustomerEmail(customerEmail);
+                    if (nameErr) errs.name = nameErr;
+                    if (phoneErr) errs.phone = phoneErr;
+                    if (emailErr) errs.email = emailErr;
                     if (errs.name || errs.phone || errs.email) {
                       setStep2Errors(errs);
                       return;

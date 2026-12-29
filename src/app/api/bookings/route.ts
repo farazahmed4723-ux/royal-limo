@@ -27,6 +27,11 @@ import {
   saveTollRouteSettings,
   upsertTollReconciliation,
 } from "@/lib/tollSettingsStore";
+import {
+  validateCustomerEmail,
+  validateCustomerName,
+  validateMobileNumber,
+} from "@/lib/formValidation";
 
 export async function POST(req: Request) {
   try {
@@ -66,9 +71,14 @@ export async function POST(req: Request) {
         ? bookingRef.trim()
         : `R12-${Math.floor(100000 + Math.random() * 900000)}`;
 
+    const nameErr = validateCustomerName(customerName);
+    const phoneErr = validateMobileNumber(customerPhone);
+    const emailErr = validateCustomerEmail(customerEmail);
+
     if (
-      !customerName?.trim() ||
-      !customerPhone?.trim() ||
+      nameErr ||
+      phoneErr ||
+      emailErr ||
       !pickup?.trim() ||
       !dropoff?.trim() ||
       !date ||
@@ -78,7 +88,10 @@ export async function POST(req: Request) {
         {
           success: false,
           error:
-            "Required details missing: Please provide customer name, phone number, pickup location, dropoff location, date, and time.",
+            nameErr ||
+            phoneErr ||
+            emailErr ||
+            "Required details missing: Please provide pickup location, drop-off location, date, and time.",
         },
         { status: 400 }
       );

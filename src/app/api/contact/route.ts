@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabase, supabaseAdmin } from "@/lib/supabase";
 import { notifyContactInquiry } from "@/lib/notifications";
 import { isAuthorizedAdminPasscode } from "@/lib/fareSecurity";
+import {
+  validateCustomerEmail,
+  validateCustomerName,
+  validateMobileNumber,
+} from "@/lib/formValidation";
 
 export async function GET(req: NextRequest) {
   try {
@@ -25,6 +30,33 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: true, inquiries: data || [] });
   } catch (error: unknown) {
     const errMsg = error instanceof Error ? error.message : "Failed to load inquiries.";
+    return NextResponse.json({ success: false, error: errMsg }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const passcode =
+      req.headers.get("x-admin-passcode") || req.nextUrl.searchParams.get("passcode") || "";
+    if (!isAuthorizedAdminPasscode(passcode)) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+    }
+
+    const id = req.nextUrl.searchParams.get("id")?.trim();
+    if (!id) {
+      return NextResponse.json({ success: false, error: "Inquiry id is required." }, { status: 400 });
+    }
+
+    const dbClient = supabaseAdmin || supabase;
+    const { error } = await dbClient.from("contact_inquiries").delete().eq("id", id);
+
+    if (error) {
+      return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    }
+
+    return NextResponse.json({ success: true, deletedId: id });
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : "Failed to delete inquiry.";
     return NextResponse.json({ success: false, error: errMsg }, { status: 500 });
   }
 }
@@ -55,9 +87,16 @@ export async function POST(req: Request) {
       message = String(formData.get("message") || "").trim();
     }
 
-    if (!name || !email || !message) {
+    const nameErr = validateCustomerName(name);
+    const phoneErr = validateMobileNumber(phone);
+    const emailErr = validateCustomerEmail(email);
+
+    if (nameErr || phoneErr || emailErr || !message) {
       return NextResponse.json(
-        { success: false, error: "Name, email, and message are required." },
+        {
+          success: false,
+          error: nameErr || phoneErr || emailErr || "Please enter your message.",
+        },
         { status: 400 }
       );
     }
@@ -71,7 +110,7 @@ export async function POST(req: Request) {
           .insert({
             name,
             email,
-            phone: phone || null,
+            phone,
             service_type: serviceType,
             message,
             status: "New",
@@ -89,7 +128,6 @@ export async function POST(req: Request) {
       }
     }
 
-    // Dispatches single clean Formspree + WhatsApp + Email alert with Admin Portal link
     await notifyContactInquiry({
       name,
       email,
@@ -105,7 +143,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       success: true,
-      message: "Thank you. Your message has been directly delivered to dispatch.",
+      message: "Thank you! We will contact you shortly to confirm your flat rate.",
       inquiry: inquiryData,
     });
   } catch (error: unknown) {
